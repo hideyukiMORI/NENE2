@@ -2,7 +2,7 @@
 
 > **Scénarios connexes** : DX Scénario 03, 18, 22, 25, 29, 30, 33, 37, 38, 41, 47, 48 — le howto manquant le plus fréquemment cité sur 50 scénarios DX.
 
-De nombreux endpoints de liste acceptent des paramètres de requête optionnels qui se traduisent en conditions SQL. Le défi clé : quand un paramètre est absent (`null`), la condition doit être **totalement ignorée** — pas comparée à `NULL` en SQL.
+De nombreux endpoints de liste acceptent des paramètres de requête facultatifs qui se traduisent en conditions SQL. Le défi clé : quand un paramètre est absent (`null`), la condition doit être **totalement ignorée** — pas comparée à `NULL` en SQL.
 
 Ce guide montre le pattern canonique utilisé dans les howtos NENE2.
 
@@ -46,8 +46,8 @@ public function search(
 
 **Pourquoi cela fonctionne** :
 - `$conditions` a toujours au moins un élément (la condition requise), donc `implode(' AND ', $conditions)` ne produit jamais une chaîne vide.
-- Chaque bloc optionnel ajoute à la fois le fragment SQL et sa valeur de binding — ils restent synchronisés.
-- Si tous les paramètres optionnels sont `null`, la requête se réduit à `WHERE deleted_at IS NULL`.
+- Chaque bloc facultatif ajoute à la fois le fragment SQL et sa valeur de binding — ils restent synchronisés.
+- Si tous les paramètres facultatifs sont `null`, la requête se réduit à `WHERE deleted_at IS NULL`.
 
 ---
 
@@ -117,7 +117,7 @@ public function searchProperties(
 }
 ```
 
-Utiliser des conditions `min` et `max` séparées plutôt que `BETWEEN` ; cela permet au client de fournir une seule borne (ex. "prix jusqu'à 5M, pas de limite inférieure").
+Utiliser des conditions `min` et `max` séparées plutôt que `BETWEEN` ; cela permet au client de fournir une seule borne (ex. « prix jusqu'à 5M, pas de limite inférieure »).
 
 ---
 
@@ -252,7 +252,7 @@ Construire `$bindings` pour les conditions de filtre en premier, puis les déplo
 
 ---
 
-## Parsing des paramètres de requête optionnels
+## Analyse des paramètres de requête facultatifs
 
 Utiliser les helpers `QueryStringParser` pour obtenir des valeurs typées null-safe depuis la requête :
 
@@ -271,12 +271,12 @@ Tous les helpers retournent `null` quand le paramètre est absent ou ne peut pas
 
 ---
 
-## Erreurs courantes
+## Pièges courants
 
 | Erreur | Problème | Correction |
 |--------|---------|-----------|
 | `WHERE status = ?` avec binding `null` | SQLite évalue `status = NULL` → jamais true (devrait être `IS NULL`) | Ignorer la condition quand la valeur est `null` ; utiliser `IS NULL` uniquement quand on veut explicitement des lignes NULL |
-| `WHERE 1=1` sans condition requise | Expose toutes les lignes si tous les paramètres optionnels sont absents et qu'il n'y a pas de filtre tenant/owner | Toujours inclure au moins une condition requise (tenant, owner, deleted_at) |
+| `WHERE 1=1` sans condition requise | Expose toutes les lignes si tous les paramètres facultatifs sont absents et qu'il n'y a pas de filtre tenant/owner | Toujours inclure au moins une condition requise (tenant, owner, deleted_at) |
 | Interpoler `$status` directement | Injection SQL | Toujours utiliser le paramètre de binding `?` |
 | `IN (implode(',', $ids))` | Injection SQL | Utiliser `array_fill` + placeholders `?` |
 | Ajouter `LIMIT`/`OFFSET` à `$bindings` avant `COUNT(*)` | COUNT retourne des résultats incorrects | Construire `$bindings` de filtre en premier ; déployer (spread) dans COUNT, puis ajouter LIMIT/OFFSET pour la requête de données |

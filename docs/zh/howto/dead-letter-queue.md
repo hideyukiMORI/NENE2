@@ -26,7 +26,7 @@
 
 ---
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 描述 |
 |------|------|------|
@@ -212,7 +212,7 @@ CREATE TABLE messages (
 
 关键设计决策：
 - `payload` 是不透明字符串——队列不检查或校验消息内容。
-- `last_error` 存储最近一次失败的错误信息，用于调试。
+- `last_error` 存储最近一次失败的错误消息，用于调试。
 - 对于新消息，`retry_after` 为 `NULL`，重放时也会被清空；认领查询除了 `retry_after <= now` 之外，也将 `NULL` 视为可认领。
 
 ---
@@ -245,7 +245,7 @@ while (true) {
 
 ## 相关操作指南
 
-- [`job-queue.md`](job-queue.md) ——不含 DLQ 的基本任务队列
-- [`notification-queue.md`](notification-queue.md) ——通知队列模式
-- [`idempotency.md`](idempotency.md) ——至少一次投递的幂等处理
-- [`webhook-delivery.md`](webhook-delivery.md) ——Webhook 重试模式
+- [`job-queue.md`](job-queue.md)——不含 DLQ 的基本任务队列
+- [`notification-queue.md`](notification-queue.md)——通知队列模式
+- [`idempotency.md`](idempotency.md)——至少一次投递的幂等处理
+- [`webhook-delivery.md`](webhook-delivery.md)——Webhook 重试模式

@@ -27,10 +27,10 @@ CREATE INDEX IF NOT EXISTS idx_invitations_inviter ON invitations (inviter_id, i
 ```
 
 关键点：
-- `token TEXT UNIQUE` — 在 DB 层面确保任意两行的令牌都不相同
+- `token TEXT UNIQUE`——在 DB 层面确保任意两行的令牌都不相同
 - `invitee_id` 兑换前为 `NULL`
 - `status` — `'pending'` | `'used'`
-- `used_at` — 兑换时设置，提供审计时间戳
+- `used_at`——兑换时设置，提供审计时间戳
 
 ## 端点
 
@@ -63,9 +63,9 @@ if (!preg_match(self::ISO_DATE_PATTERN, $expiresAt)) {
 }
 ```
 
-正则仅验证格式。时区处理（UTC 与本地时间）由应用程序负责——使用一致的时区（例如 UTC）可避免边界情况。
+正则仅校验格式。时区处理（UTC 与本地时间）由应用程序负责——使用一致的时区（例如 UTC）可避免边界情况。
 
-## 状态生命周期
+## 状态机
 
 ```
 pending → used（单向，不可逆）

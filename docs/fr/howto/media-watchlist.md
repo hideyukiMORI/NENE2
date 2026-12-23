@@ -2,11 +2,11 @@
 
 > **Référence FT** : FT59 (`NENE2-FT/watchlog`) — API de liste de visionnage
 
-Ce guide présente une liste de visionnage personnelle avec des enums backed de type `string` pour le statut et le type, des champs nullable optionnels utilisant `array_key_exists`, l'archivage/restauration via des endpoints d'action POST, et une note entière de 1 à 5. Toute la validation de statut et de type utilise `BackedEnum::tryFrom()` de PHP pour garantir que seules les valeurs connues sont acceptées.
+Ce guide présente une liste de visionnage personnelle avec des enums backed de type `string` pour le statut et le type, des champs nullable facultatifs utilisant `array_key_exists`, l'archivage/restauration via des endpoints d'action POST, et une note entière de 1 à 5. Toute la validation de statut et de type utilise `BackedEnum::tryFrom()` de PHP pour garantir que seules les valeurs connues sont acceptées.
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
@@ -53,7 +53,7 @@ if ($statusRaw === null) {
 }
 ```
 
-La vérification en deux étapes distingue "champ absent" (required) de "champ présent mais invalide" (invalid_value), produisant de meilleurs messages d'erreur.
+La vérification en deux étapes distingue « champ absent » (required) de « champ présent mais invalide » (invalid_value), produisant de meilleurs messages d'erreur.
 
 ---
 
@@ -151,7 +151,7 @@ Les contraintes `CHECK` DB reflètent les cas de l'enum — si un nouveau statut
 
 `rating CHECK(rating IS NULL OR ...)` autorise correctement la colonne à être `NULL` tout en imposant la plage 1–5 quand une valeur est présente.
 
-`archived_at TEXT` (nullable) agit comme indicateur d'archivage : `NULL` = actif, non-null = archivé. C'est le pattern minimal d'archivage logique — pas besoin d'une colonne `is_archived BOOLEAN` séparée.
+`archived_at TEXT` (nullable) agit comme flag d'archivage : `NULL` = actif, non-null = archivé. C'est le pattern minimal d'archivage logique — pas besoin d'une colonne `is_archived BOOLEAN` séparée.
 
 ---
 
@@ -193,6 +193,6 @@ private function serialize(WatchEntry $entry): array
 ## Guides associés
 
 - [`content-draft-lifecycle.md`](content-draft-lifecycle.md) — machine à états avec transitions de statut
-- [`soft-delete.md`](soft-delete.md) — suppression douce avec horodatage `deleted_at`
+- [`soft-delete.md`](soft-delete.md) — suppression logique avec horodatage `deleted_at`
 - [`implement-patch-endpoint.md`](implement-patch-endpoint.md) — mises à jour partielles avec `array_key_exists`
 - [`add-custom-route.md`](add-custom-route.md) — pattern d'endpoint d'action POST (`/archive`, `/restore`, `/publish`)

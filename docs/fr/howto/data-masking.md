@@ -21,7 +21,7 @@ CREATE TABLE mask_audit_log (
 );
 ```
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
@@ -78,7 +78,7 @@ Exemples :
 
 ## Démasquage basé sur le rôle
 
-Le gestionnaire vérifie l'en-tête `X-Role`. L'accès admin nécessite `X-Accessor` pour imposer une piste d'audit :
+Le handler vérifie l'en-tête `X-Role`. L'accès admin nécessite `X-Accessor` pour imposer une piste d'audit :
 
 ```php
 $role     = $request->getHeaderLine('X-Role');
@@ -97,7 +97,7 @@ return $this->json->create($this->masker->applyMask($customer));  // masqué
 
 ## Journal d'audit
 
-Chaque démasquage effectué par un admin ajoute une entrée dans `mask_audit_log`. Le journal d'audit n'a pas de route DELETE ou UPDATE — il est en ajout uniquement par conception.
+Chaque démasquage effectué par un admin ajoute une entrée dans `mask_audit_log`. Le journal d'audit n'a pas de route DELETE ou UPDATE — il est en ajout seul par conception.
 
 ```php
 public function logAccess(int $customerId, string $accessor, string $now): void

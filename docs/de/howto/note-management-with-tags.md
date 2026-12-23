@@ -2,13 +2,13 @@
 
 ## Übersicht
 
-Diese Anleitung behandelt den Aufbau einer Notizverwaltungs-API mit Tags auf Basis von NENE2. Zu den Funktionen gehören benutzerbezogene Isolation, Tag-basierte Filterung, Schlüsselwortsuche und CRUD mit erzwungener Eigentümerprüfung.
+Diese Anleitung behandelt den Aufbau einer Notizverwaltungs-API mit Tags auf Basis von NENE2. Zu den Funktionen gehören benutzerbezogene Isolation, tagbasierte Filterung, Schlüsselwortsuche und CRUD mit erzwungener Eigentümerprüfung.
 
 **Referenzimplementierung**: `../NENE2-FT/notelog/`
 
 ---
 
-## Schema-Design
+## Schema
 
 ```sql
 CREATE TABLE IF NOT EXISTS notes (
@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS note_tags (
 
 ---
 
-## Routentabelle
+## Endpunkte
 
 | Methode | Pfad | Auth | Beschreibung |
 |--------|------|------|-------------|
@@ -92,7 +92,7 @@ private function parseTags(mixed $raw): ?array
 
 ---
 
-## IDOR / Eigentümerschaftsmuster
+## IDOR / Eigentümermuster
 
 Alle Lese- und Schreiboperationen werden auf `user_id` beschränkt. Bei Lesevorgängen 404 (nicht 403) zurückgeben, um nicht preiszugeben, dass die Notiz existiert; bei Schreibvorgängen 403 zurückgeben, damit der Benutzer weiß, dass die Ressource existiert, er aber keine Berechtigung hat:
 
@@ -110,7 +110,7 @@ if ((int) $note['user_id'] !== $userId) {
 
 ---
 
-## Teilupdate (PUT)
+## Teil-Update (PUT)
 
 Ein fehlendes Feld oder den Wert `null` als "keine Änderung" behandeln:
 

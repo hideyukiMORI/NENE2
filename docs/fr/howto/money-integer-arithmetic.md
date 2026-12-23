@@ -193,7 +193,7 @@ Stocker `amountYen` (entier) pour les calculs ultérieurs ; n'utiliser `displayA
 
 ---
 
-## Résumé : checklist de décision
+## Résumé : liste de contrôle de décision
 
 Avant d'écrire tout calcul monétaire, répondre à ces questions :
 

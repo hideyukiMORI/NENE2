@@ -8,7 +8,7 @@ Diese Anleitung behandelt den Aufbau einer Ressourcenbuchungs-API mit NENE2. Zu 
 
 ---
 
-## Schema-Design
+## Schema
 
 ```sql
 CREATE TABLE IF NOT EXISTS resources (
@@ -33,12 +33,12 @@ CREATE TABLE IF NOT EXISTS bookings (
 
 Wichtige Constraints:
 - `UNIQUE (resource_id, user_id, slot_date, slot_hour)` — eine Buchung pro Benutzer und Slot.
-- `cancelled` als Soft-Delete-Flag — die Historie bleibt erhalten, während andere Benutzer den Slot erneut buchen können (der `UNIQUE`-Constraint erfasst auch stornierte Zeilen, daher kann derselbe Benutzer das nicht).
+- `cancelled` als Soft-Delete-Flag — der Verlauf bleibt erhalten, während andere Benutzer den Slot erneut buchen können (der `UNIQUE`-Constraint erfasst auch stornierte Zeilen, daher kann derselbe Benutzer das nicht).
 - Kapazität wird zur Abfragezeit geprüft (Anzahl aktiver Buchungen vs. resource.capacity).
 
 ---
 
-## Routentabelle
+## Endpunkte
 
 | Methode | Pfad | Auth | Beschreibung |
 |---|---|---|---|
@@ -77,7 +77,7 @@ if ($count >= (int) $resource['capacity']) {
 
 ---
 
-## IDOR-Isolation
+## IDOR-Prävention
 
 Benutzer können nur ihre eigenen Buchungen lesen/stornieren. Beim Lesen 404 (nicht 403) zurückgeben, um nicht preiszugeben, dass die Buchung existiert (das Stornieren der Buchung eines anderen Benutzers gibt 403 zurück):
 
@@ -112,7 +112,7 @@ $result = $this->repo->cancel($id, $uid ?? 0, $isAdmin);
 | `slot_date` | Regex `/\A\d{4}-\d{2}-\d{2}\z/` |
 | `slot_hour` | `is_int()` + 0–23 |
 | `capacity` | `is_int()` + positiv |
-| `name` | nicht-leerer String |
+| `name` | nicht leerer String |
 
 ---
 
@@ -129,7 +129,7 @@ $result = $this->repo->cancel($id, $uid ?? 0, $isAdmin);
 | slot_hour außerhalb 0–23 | 422 |
 | Ressource nicht gefunden | 404 |
 | Buchung nicht gefunden | 404 |
-| Kein Admin-Key | 403 |
+| Kein Admin-Schlüssel | 403 |
 | Eigene Buchung stornieren | 200 |
 | Buchung eines anderen stornieren | 403 |
 | Doppelbuchung | 409 |
@@ -145,7 +145,7 @@ $result = $this->repo->cancel($id, $uid ?? 0, $isAdmin);
 | B | Negative resource_id | `is_int() + > 0`-Prüfung |
 | C | slot_hour 0 (Mitternacht) | Bereich 0-23 erlaubt 0 |
 | D | SQL-Injection in slot_date | Regex-Validierung + parametrisierte Abfrage |
-| E | Type Juggling mit String-resource_id | `is_int()` strenge Prüfung |
+| E | Type-Juggling mit String-resource_id | `is_int()` strenge Prüfung |
 | F | Doppelbuchung | Existenzprüfung vor INSERT |
 | G | Kapazitätsüberlauf | Prüfung von COUNT gegen die Kapazität |
 | H | Kein X-User-Id | 400 mit Meldung |

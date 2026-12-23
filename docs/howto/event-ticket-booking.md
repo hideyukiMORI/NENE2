@@ -9,7 +9,7 @@ related: [resource-booking, prevent-double-booking, resource-reservation]
 # How-To: Event Ticket Booking
 
 Demonstrates event capacity management with per-user ticket purchasing.
-Field trial: FT196 (`../NENE2-FT/ticketlog/`). It includes the ATK-01 through ATK-12 cracker attack tests.
+Field Trial: FT196 (`../NENE2-FT/ticketlog/`). It includes the ATK-01 through ATK-12 cracker attack tests.
 
 ## Pattern summary
 
@@ -21,4 +21,4 @@ Field trial: FT196 (`../NENE2-FT/ticketlog/`). It includes the ATK-01 through AT
 | IDOR on cancellation | `user_id` ownership check → 403 if mismatch |
 | Admin key | `hash_equals()` fail-closed |
 
-## ATK-01~12 results: ALL PASS
+## ATK-01 through ATK-12 results: ALL PASS

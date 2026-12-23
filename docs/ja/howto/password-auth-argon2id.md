@@ -49,7 +49,7 @@ POST /register  {"email": "alice@example.com"}
 → 400  // password フィールドなし
 
 POST /register  {"email": "alice@example.com", "password": "battery-staple"}
-// (alice が既に登録済みの場合)
+// (alice がすでに登録済みの場合)
 → 409  {"type": ".../email-taken", "detail": "Email already registered"}
 ```
 
@@ -144,7 +144,7 @@ private function toPublic(array $user): array
 
 ---
 
-## してはいけないこと
+## やってはいけないこと
 
 | アンチパターン | リスク |
 |---|---|

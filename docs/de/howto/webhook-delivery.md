@@ -4,8 +4,8 @@ Ausgehende Webhooks benachrichtigen Drittsysteme, wenn Ereignisse in der Anwendu
 
 ## Kernkomponenten
 
-- **Endpoint-Registry**: speichert URL, Event-Filter und ein gehashtes Secret pro Subscriber.
-- **Delivery-Queue**: ein Datensatz pro (Endpoint, Event)-Paar, verfolgt Versuchsanzahl und Status.
+- **Endpunkt-Registry**: speichert URL, Event-Filter und ein gehashtes Secret pro Subscriber.
+- **Delivery-Queue**: ein Datensatz pro (Endpunkt, Event)-Paar, verfolgt Versuchsanzahl und Status.
 - **Signer**: generiert HMAC-SHA256-Signaturen, die der Empfänger verifizieren kann.
 - **URL-Validator**: blockiert SSRF-Ziele vor der Speicherung von Endpunkten.
 
@@ -58,7 +58,7 @@ public function sign(string $rawSecret, string $body, string $timestamp): string
 }
 ```
 
-Der Timestamp im signierten Inhalt verhindert Replay-Angriffe: Ein Angreifer, der einen gültigen Webhook erfasst, kann ihn nicht später wiederverwenden, weil der Timestamp veraltet wäre. Empfänger sollten Signaturen ablehnen, die älter als ein Schwellenwert (z. B. 5 Minuten) sind.
+Der Zeitstempel im signierten Inhalt verhindert Replay-Angriffe: Ein Angreifer, der einen gültigen Webhook erfasst, kann ihn nicht später wiederverwenden, weil der Zeitstempel veraltet wäre. Empfänger sollten Signaturen ablehnen, die älter als ein Schwellenwert (z. B. 5 Minuten) sind.
 
 ## SSRF-Prävention
 
@@ -107,9 +107,9 @@ public function toArray(): array
 }
 ```
 
-Dies gilt für Antworten auf GET /webhooks/{id}, für Listenantworten und für jedes Audit-Log, das Endpoint-Metadaten aufzeichnet.
+Dies gilt für Antworten auf GET /webhooks/{id}, für Listenantworten und für jedes Audit-Log, das Endpunkt-Metadaten aufzeichnet.
 
-## Wiederholungslogik
+## Retry-Logik
 
 ```php
 public function markFailed(int $id, string $error, ?int $httpStatus, string $now, int $maxRetries): ?WebhookDelivery
@@ -144,8 +144,8 @@ Das gibt Subscribern eine Möglichkeit, die Zustellung zu pausieren, ohne ihre R
 **Warum `secret_hash` statt des rohen Secrets speichern?**
 Wenn die DB kompromittiert wird, kann der Angreifer die Secrets nicht extrahieren und damit keine Signaturen für an Empfänger gesendete Webhooks fälschen. Das rohe Secret wird einmalig bei der Erstellung zurückgegeben und muss vom Aufrufer sicher gespeichert werden.
 
-**Warum den Timestamp in die Signatur einbeziehen?**
-Signaturen ohne Timestamps sind unbegrenzt wiederholbar. Da `{timestamp}.{body}` in den HMAC eingeht, kann ein Angreifer, der einen Webhook abfängt, ihn später nicht erneut senden — Empfänger können Timestamps außerhalb eines ±5-Minuten-Fensters ablehnen.
+**Warum den Zeitstempel in die Signatur einbeziehen?**
+Signaturen ohne Zeitstempel sind unbegrenzt wiederholbar. Da `{timestamp}.{body}` in den HMAC eingeht, kann ein Angreifer, der einen Webhook abfängt, ihn später nicht erneut senden — Empfänger können Zeitstempel außerhalb eines ±5-Minuten-Fensters ablehnen.
 
 **Warum die URL bei der Registrierung und nicht beim Dispatch validieren?**
 Das Blockieren ungültiger URLs bei der Registrierung gibt dem Subscriber sofortiges Feedback und verhindert, dass fehlerhafte Daten in die Delivery-Queue gelangen. Der Schutz vor DNS-Rebinding-Angriffen erfordert eine zusätzliche Validierung zum Zeitpunkt der Zustellung.

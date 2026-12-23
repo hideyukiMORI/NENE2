@@ -17,7 +17,7 @@ comma-separated (`?tags=php,api`) and PHP-style array (`?tags[]=php&tags[]=api`)
 
 ---
 
-## Routes
+## Endpoints
 
 | Method | Path          | Description                                       |
 |--------|---------------|---------------------------------------------------|
@@ -94,7 +94,7 @@ $this->txManager->transactional(function (DatabaseQueryExecutorInterface $tx) us
 ```
 
 `array_unique()` + `sort()` deduplicates and alphabetizes in PHP before writing.
-`INSERT OR IGNORE` is a second-layer defence — if the composite PK constraint fires
+`INSERT OR IGNORE` is a second-layer defense — if the composite PK constraint fires
 (e.g., a concurrent write), the insert is skipped rather than throwing.
 
 The response returns tags in sorted order so callers always see a stable list.

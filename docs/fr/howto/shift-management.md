@@ -3,12 +3,12 @@
 > **Référence FT** : FT43 (`NENE2-FT/shiftlog`) — API de planification des horaires employés
 > **VULN** : FT225 — audit de sécurité / vulnérabilité (V-01 à V-12)
 
-Ce guide présente une API de planification des horaires employés avec détection des chevauchements, vérifications transactionnelles, comparaisons de dates ISO 8601, et handlers d'exceptions personnalisés pour les erreurs de domaine.
+Ce guide présente une API de planification des horaires employés avec détection des chevauchements, vérifications transactionnelles, comparaisons de dates ISO 8601, et gestionnaires d'exceptions personnalisés pour les erreurs de domaine.
 La section VULN évalue systématiquement chaque surface d'attaque et enregistre les résultats.
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
@@ -209,7 +209,7 @@ de validation principale — la validation au niveau applicatif doit retourner 4
 
 ---
 
-## VULN — Audit de sécurité (FT225)
+## Évaluation des vulnérabilités (FT225)
 
 Chaque constat consigne le vecteur d'attaque, le résultat observé et le verdict :
 **BLOCKED** (sécurisé), **EXPOSED** (vulnérabilité réelle), **PARTIALLY EXPOSED**,
@@ -226,7 +226,7 @@ POST /employees
 DELETE /shifts/1
 ```
 
-**Observé** : Les deux réussissent. Aucun token, session ou clé API n'est requis.
+**Observé** : Les deux réussissent. Aucun token, session ou clé d'API n'est requis.
 
 **Verdict** : **EXPOSED** (par conception pour la démo FT43).
 Les systèmes de planification en production DOIVENT protéger les mutations par une authentification.
@@ -420,7 +420,7 @@ Documenter le contrat dans la spec OpenAPI.
 
 ---
 
-### V-12 — IDs de chemin non numériques
+### V-12 — ID de chemin non numériques
 
 **Attaque** : Passer des valeurs non numériques ou négatives comme `{id}`.
 
@@ -435,7 +435,7 @@ avec ID 0 ou négatif n'existe, donc `findShiftById(0)` lève `ShiftNotFoundExce
 que le handler mappe en 404.
 
 **Verdict** : **BLOCKED** en pratique. Note : `(int) "9abc"` = `9` — si un enregistrement avec
-l'ID 9 existe, il est retourné. Utiliser `ctype_digit()` pour la validation stricte des IDs de chemin
+l'ID 9 existe, il est retourné. Utiliser `ctype_digit()` pour la validation stricte des ID de chemin
 quand la différence est importante.
 
 ---
@@ -455,7 +455,7 @@ quand la différence est importante.
 | V-09 | Nom/rôle employé non borné | EXPOSED |
 | V-10 | Champ location non borné | EXPOSED |
 | V-11 | Stockage d'un payload XSS | ACCEPTED BY DESIGN |
-| V-12 | IDs de chemin non numériques | BLOCKED |
+| V-12 | ID de chemin non numériques | BLOCKED |
 
 **Vulnérabilités réelles à corriger avant la production** :
 1. **V-01/02** — Ajouter l'authentification et l'autorisation basée sur les rôles

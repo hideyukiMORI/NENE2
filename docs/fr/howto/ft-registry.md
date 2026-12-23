@@ -117,8 +117,8 @@ Quand un nouveau FT est ajouté, ajouter la ligne suivante (en conservant l'ordr
 
 | Type | Critère |
 |------|---------|
-| **ATK** | Contient un test d'attaque cracker (ATK-01 à 12) |
-| **VULN** | Contient un diagnostic de vulnérabilités (VULN-A à L / V-01 à 10) |
+| **ATK** | Contient un test d'attaque cracker (ATK-01 à ATK-12) |
+| **VULN** | Contient un diagnostic de vulnérabilités (VULN-A à VULN-L / V-01 à V-10) |
 | **Standard** | How-to d'implémentation ne relevant pas des types ci-dessus |
 
 ### Commande de génération automatique (comme point de départ)

@@ -35,7 +35,7 @@ services:
       retries: 10
 ```
 
-## Dockerfile — pdo_pgsql 扩展
+## Dockerfile——pdo_pgsql 扩展
 
 `pdo_pgsql` 扩展在 `php:8.4-cli` 基础镜像中默认未启用。将其添加到 `Dockerfile`：
 

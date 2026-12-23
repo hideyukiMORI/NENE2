@@ -11,13 +11,13 @@ related: [batch-api-partial-success, bulk-status-update, implement-bulk-endpoint
 > **FT reference**: FT258 (`NENE2-FT/bulklog`) — Bulk create / bulk delete with partial-success semantics and HTTP 207 Multi-Status
 
 Demonstrates how to handle bulk API operations where some items may succeed and others may fail.
-Each item is processed independently — a validation failure for item N does not stop items N+1 onwards from being processed.
+Each item is processed independently — a validation failure for item N does not stop items N+1 onward from being processed.
 The response carries two arrays: `created` (succeeded) and `errors` (failed with reasons).
 HTTP 207 Multi-Status is returned when any item fails; 201 Created when all succeed.
 
 ---
 
-## Routes
+## Endpoints
 
 | Method   | Path          | Description                                   |
 |----------|---------------|-----------------------------------------------|
@@ -266,7 +266,7 @@ each error back to the original input without scanning the payload.
 
 ## Design trade-offs
 
-| Approach | Behaviour | When to use |
+| Approach | Behavior | When to use |
 |---|---|---|
 | All-or-nothing | Roll back all if any fails | Financial, inventory — consistency required |
 | Partial success (this pattern) | Process each item independently | Import/export, data ingestion |

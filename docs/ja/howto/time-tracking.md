@@ -6,7 +6,7 @@
 
 ---
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |--------|------|------|
@@ -138,7 +138,7 @@ public function stop(string $endTime): TimeEntry
 SUM(strftime('%s', end_time) - strftime('%s', start_time)) AS total_seconds
 ```
 
-`strftime('%s', ...)` は ISO 日時文字列（`±HH:MM` オフセットがあれば UTC に正規化）を解析し、整数のエポック秒を返します。2 つを引くと正確な秒数の差が得られ、PHP 側の `getTimestamp()` の差分と一致します。
+`strftime('%s', ...)` は ISO 日時文字列（`±HH:MM` オフセットがあれば UTC に正規化）をパースし、整数のエポック秒を返します。2 つを引くと正確な秒数の差が得られ、PHP 側の `getTimestamp()` の差分と一致します。
 
 > **落とし穴 — 秒精度に `julianday()` を使わないこと。** `CAST((julianday(end_time) - julianday(start_time)) * 86400 AS INTEGER)` という式を使いたくなりますが、`julianday` の差は浮動小数点値で、ちょうどの秒数をわずかに下回ることがあるため、`CAST(... AS INTEGER)` の切り捨てで 60 秒のエントリが **59 秒**になることがあります。整数エポック秒を返す `strftime('%s', ...)` を使えば正確です。（FT246 `timelog` サンプルの PHPUnit スイートで発見）
 
@@ -220,7 +220,7 @@ return $this->json->create(['running' => true, 'entry' => $this->serialize($entr
 
 ---
 
-## 関連 howto
+## 関連ハウツー
 
 - [`shift-management.md`](shift-management.md) — nullable な終了時間を持つシフトの出退勤
 - [`scheduled-reminders.md`](scheduled-reminders.md) — タイムゾーン対応の日時バリデーション

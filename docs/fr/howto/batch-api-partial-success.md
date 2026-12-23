@@ -28,7 +28,7 @@ Traiter les deux couches de la même façon mène soit à un rejet excessif (un 
 | Tous les éléments valides | `200` | `{created: [...], errors: [], ...}` |
 | Tous les éléments invalides | `200` | `{created: [], errors: [...], ...}` |
 
-**Pourquoi 200 quand tous les éléments sont invalides ?** L'opération de lot elle-même a réussi — le serveur a traité chaque élément et pris une décision sur chacun. L'appelant sait ce qui s'est passé en inspectant `total_created` et `errors`. Utiliser 422 pour "certains éléments invalides" confondrait deux types d'échec différents.
+**Pourquoi 200 quand tous les éléments sont invalides ?** L'opération de lot elle-même a réussi — le serveur a traité chaque élément et pris une décision sur chacun. L'appelant sait ce qui s'est passé en inspectant `total_created` et `errors`. Utiliser 422 pour « certains éléments invalides » confondrait deux types d'échec différents.
 
 ---
 
@@ -140,7 +140,7 @@ La garde `!is_array($rawItem) || array_is_list($rawItem)` intercepte les scalair
 Sans limite supérieure, un appelant pourrait envoyer des milliers d'éléments dans une seule requête, consommant une mémoire et un CPU illimités.
 
 ```php
-const MAX_BATCH = 50; // ajuster selon votre cas d'utilisation
+const MAX_BATCH = 50; // ajuster selon votre cas d'usage
 
 if (count($rawItems) > self::MAX_BATCH) {
     return $this->responseFactory->create(
@@ -171,7 +171,7 @@ $intIndex = (int) $index;
 
 ---
 
-## Schéma de réponse
+## Forme de la réponse
 
 ```json
 {

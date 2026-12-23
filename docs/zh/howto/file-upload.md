@@ -4,7 +4,7 @@ NENE2 是一个 JSON 优先的框架，没有内置的 multipart/form-data 解�
 
 ## requestMaxBodyBytes——首要配置项
 
-base64 编码会将负载大小增加约 33%。一个 2 MiB 的文件会变成约 2.7 MiB 的 base64 字符（尚未计入 JSON 封装开销）。
+base64 编码会将载荷大小增加约 33%。一个 2 MiB 的文件会变成约 2.7 MiB 的 base64 字符（尚未计入 JSON 封装开销）。
 
 NENE2 默认的 `requestMaxBodyBytes` 为 **1 MiB**。这意味着超过约 750 KB 的文件在路由处理器被调用之前就会被拒绝，返回 `413 Request Entity Too Large`。
 

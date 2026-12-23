@@ -7,7 +7,7 @@ L'API REST obtenue propose une recherche multi-champs avec LIKE, un score de per
 
 ---
 
-## Schéma DB
+## Schéma
 
 ```sql
 CREATE TABLE products (
@@ -22,7 +22,7 @@ CREATE TABLE products (
 
 ---
 
-## Conception des endpoints
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---|---|---|
@@ -33,7 +33,7 @@ CREATE TABLE products (
 
 **GET /search**
 
-| Paramètre | Requis | Défaut | Description |
+| Paramètre | Obligatoire | Valeur par défaut | Description |
 |---|---|---|---|
 | `q` | ✓ | — | Requête de recherche (2 à 100 caractères) |
 | `category` | — | — | Filtre de catégorie |
@@ -42,7 +42,7 @@ CREATE TABLE products (
 
 **GET /autocomplete**
 
-| Paramètre | Requis | Défaut | Description |
+| Paramètre | Obligatoire | Valeur par défaut | Description |
 |---|---|---|---|
 | `q` | ✓ | — | Préfixe (2 à 100 caractères) |
 | `limit` | — | 5 | Maximum 10 |
@@ -160,11 +160,11 @@ private function handleSearch(ServerRequestInterface $request): ResponseInterfac
 
 ---
 
-## Points clés de conception
+## Notes de conception
 
 ### Échappement des caractères spéciaux LIKE
 
-`%` et `_` sont des wildcards SQL LIKE. Passer l'entrée utilisateur directement peut causer une correspondance involontaire avec tous les enregistrements ou un comportement similaire à l'injection SQL.
+`%` et `_` sont des jokers SQL LIKE. Passer l'entrée utilisateur directement peut causer une correspondance involontaire avec tous les enregistrements ou un comportement similaire à l'injection SQL.
 
 ```php
 // Incorrect : si l'utilisateur saisit "%_", tout correspond
@@ -202,7 +202,7 @@ Les paramètres sont passés dans l'ordre `[$lq (chaîne de correspondance exact
 ### L'autocomplétion utilise uniquement la correspondance de préfixe
 
 La recherche (`%query%`) et l'autocomplétion (`query%`) ont des objectifs différents.
-Si l'autocomplétion renvoie des correspondances de type "contient", les suggestions paraissent peu naturelles.
+Si l'autocomplétion retourne des correspondances de type « contient », les suggestions paraissent peu naturelles.
 
 ```php
 // Correspondance de préfixe uniquement : "Apple" → ["Apple iPhone 15", "Apple Watch Series 9"]
@@ -299,4 +299,4 @@ LIKE suffit pour les prototypes et les petits volumes. Migrer vers FTS à partir
 
 ## Implémentation de référence
 
-`../NENE2-FT/searchlog/` — Field trial FT157 (22 tests)
+`../NENE2-FT/searchlog/` — Field Trial FT157 (22 tests)

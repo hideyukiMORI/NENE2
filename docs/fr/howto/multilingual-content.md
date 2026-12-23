@@ -3,17 +3,17 @@
 > **Référence FT** : FT232 (`NENE2-FT/i18nlog`) — API de contenu multilingue
 > **ATK** : FT232 — test d'attaque dans l'esprit d'un cracker (ATK-01 à ATK-12)
 
-Ce guide présente une API d'articles multilingues où le contenu est stocké sous forme de traductions indexées par locale, séparées de l'enregistrement de l'article lui-même. L'API prend en charge la validation de locale BCP 47, la sémantique upsert pour les traductions, le fallback de locale pour la négociation de contenu, et l'état publié/brouillon par article.
+Ce guide présente une API d'articles multilingues où le contenu est stocké sous forme de traductions indexées par locale, séparées de l'enregistrement de l'article lui-même. L'API prend en charge la validation de locale BCP 47, la sémantique upsert pour les traductions, le repli de locale pour la négociation de contenu, et l'état publié/brouillon par article.
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
 | `POST` | `/articles` | Créer un article (brouillon ou publié) |
-| `GET` | `/articles` | Lister les articles publiés (`?locale=` optionnel) |
-| `GET` | `/articles/{id}` | Obtenir un seul article (`?locale=` optionnel) |
+| `GET` | `/articles` | Lister les articles publiés (`?locale=` facultatif) |
+| `GET` | `/articles/{id}` | Obtenir un seul article (`?locale=` facultatif) |
 | `PUT` | `/articles/{id}/translations/{locale}` | Créer ou mettre à jour une traduction (upsert) |
 
 ---
@@ -27,7 +27,7 @@ Ce guide présente une API d'articles multilingues où le contenu est stocké so
 }
 ```
 
-`default_locale` définit la langue de fallback quand une locale demandée n'est pas disponible. `published` contrôle la visibilité dans la liste — seuls les articles publiés apparaissent dans `GET /articles`.
+`default_locale` définit la langue de repli quand une locale demandée n'est pas disponible. `published` contrôle la visibilité dans la liste — seuls les articles publiés apparaissent dans `GET /articles`.
 
 ```php
 $defaultLocale = isset($body['default_locale']) && is_string($body['default_locale'])
@@ -115,7 +115,7 @@ if ($text === '') {
 
 ---
 
-## Fallback de locale pour la négociation de contenu
+## Repli de locale pour la négociation de contenu
 
 Quand l'appelant passe `?locale=fr`, l'entité `Article` recherche la locale demandée et se replie sur `default_locale` si aucune traduction n'existe :
 
@@ -146,7 +146,7 @@ public function toArray(?string $locale = null): array
 }
 ```
 
-Le champ `locale` dans la réponse indique à l'appelant quelle locale a effectivement été servie — utile quand un fallback a eu lieu (`?locale=zh` → la traduction `en` est servie parce qu'aucune traduction chinoise n'existe encore).
+Le champ `locale` dans la réponse indique à l'appelant quelle locale a effectivement été servie — utile quand un repli a eu lieu (`?locale=zh` → la traduction `en` est servie parce qu'aucune traduction chinoise n'existe encore).
 
 ---
 
@@ -181,7 +181,7 @@ Choix de design clés :
 
 ---
 
-## ATK — Test d'attaque dans l'esprit d'un cracker (FT232)
+## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker (FT232)
 
 ### ATK-01 — Aucune authentification sur les endpoints
 
@@ -273,7 +273,7 @@ curl -s -X PUT http://localhost:8200/articles/1/translations/fr \
 
 **Observé** : Le contenu est stocké tel quel et retourné verbatim en JSON. L'API elle-même n'encode pas la sortie en HTML — c'est une API JSON, pas un moteur de rendu HTML.
 
-**Verdict** : **ACCEPTED BY DESIGN** — les APIs JSON retournent du contenu brut ; la couche de rendu (navigateur, application mobile) est responsable de l'échappement HTML. Documenter cela clairement dans la spécification API pour que les consommateurs ne rendent pas de contenu non fiable sans assainissement.
+**Verdict** : **ACCEPTED BY DESIGN** — les API JSON retournent du contenu brut ; la couche de rendu (navigateur, application mobile) est responsable de l'échappement HTML. Documenter cela clairement dans la spécification API pour que les consommateurs ne rendent pas de contenu non fiable sans assainissement.
 
 ---
 
@@ -360,9 +360,9 @@ curl -s -X PUT http://localhost:8200/articles/99999/translations/en \
 GET /articles/1?locale=zh-TW
 ```
 
-**Observé** : `getTranslationWithFallback('zh-TW')` ne trouve pas de traduction chinoise et se replie sur `default_locale` (ex. `en`). Le champ `locale` dans la réponse affiche `en` — indiquant qu'un fallback a eu lieu. Aucun 404 ni erreur n'est retourné.
+**Observé** : `getTranslationWithFallback('zh-TW')` ne trouve pas de traduction chinoise et se replie sur `default_locale` (ex. `en`). Le champ `locale` dans la réponse affiche `en` — indiquant qu'un repli a eu lieu. Aucun 404 ni erreur n'est retourné.
 
-**Verdict** : **ACCEPTED BY DESIGN** — le fallback silencieux est correct pour la livraison de contenu. Les appelants peuvent détecter le fallback en comparant la locale demandée avec `locale` dans la réponse. Si le respect strict de la locale est nécessaire, ajouter un paramètre `?strict=1`.
+**Verdict** : **ACCEPTED BY DESIGN** — le repli silencieux est correct pour la livraison de contenu. Les appelants peuvent détecter le repli en comparant la locale demandée avec `locale` dans la réponse. Si le respect strict de la locale est nécessaire, ajouter un paramètre `?strict=1`.
 
 ---
 
@@ -408,7 +408,7 @@ if (!ctype_digit((string) ($params['id'] ?? ''))) {
 | ATK-11 | `?locale=` inconnu se replie silencieusement | ACCEPTED BY DESIGN |
 | ATK-12 | ID d'article non numérique | PARTIALLY BLOCKED |
 
-**Vraies vulnérabilités à corriger avant la production** :
+**Vulnérabilités réelles à corriger avant la production** :
 1. **ATK-01 / ATK-04 / ATK-10** — Ajouter une authentification, des vérifications de propriété et une action de publication séparée
 2. **ATK-07** — Ajouter des limites de longueur pour le titre et le corps
 3. **ATK-12** — Ajouter une vérification `ctype_digit()` pour les paramètres d'ID
@@ -419,4 +419,4 @@ if (!ctype_digit((string) ($params['id'] ?? ''))) {
 
 - [`approval-workflow.md`](approval-workflow.md) — machine à états pour la revue de contenu avant publication
 - [`bulk-status-update.md`](bulk-status-update.md) — patterns de mutation en masse avec succès partiel
-- [`media-watchlist.md`](media-watchlist.md) — statut reposant sur un enum et champs nullable optionnels
+- [`media-watchlist.md`](media-watchlist.md) — statut reposant sur un enum et champs nullable facultatifs

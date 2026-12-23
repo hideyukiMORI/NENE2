@@ -6,7 +6,7 @@
 
 本指南展示如何使用 NENE2 通过 JWT 令牌构建基于角色的访问控制（RBAC）系统。
 
-## 功能
+## 功能特性
 
 - 邮箱 + 密码登录（Argon2id 哈希）
 - 角色声明嵌入 JWT（`user` / `admin`）
@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS posts (
 
 ## 端点
 
-| 方法 | 路径 | 认证 | 说明 |
+| 方法 | 路径 | 认证 | 描述 |
 |--------|------|------|-------------|
 | `POST` | `/auth/login` | 无 | 登录，获取 JWT |
 | `GET` | `/posts` | 无 | 列出所有帖子（公开） |
@@ -106,7 +106,7 @@ private function requireRole(ServerRequestInterface $request, Role $required): a
 | `401 Unauthorized` | 未认证 | 无令牌、令牌无效、令牌过期 |
 | `403 Forbidden` | 已认证但角色不足 | 令牌有效，角色错误 |
 
-这个区分对客户端很重要：`401` 应提示重新登录；`403` 应显示"拒绝访问"消息。
+这个区分对客户端很重要：`401` 应提示重新登录；`403` 应显示“拒绝访问”消息。
 
 ## 带回退的 BearerTokenMiddleware
 
@@ -145,12 +145,12 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 
 ---
 
-## VULN 评估——漏洞诊断
+## 漏洞评估
 
 ### V-01 — 通过伪造 JWT 声明提升角色 ✅ SAFE
 
 **威胁**：攻击者创建带 `"role": "admin"` 的 JWT 并用随机密钥签名。
-**防御**：`LocalBearerTokenVerifier` 使用服务器密钥验证 HS256 签名。密钥不匹配导致 `TokenVerificationException` → 401。
+**防御**：`LocalBearerTokenVerifier` 使用服务器密钥校验 HS256 签名。密钥不匹配导致 `TokenVerificationException` → 401。
 **结果**：✅ SAFE——签名验证防止声明伪造。
 
 ---
@@ -247,16 +247,16 @@ Argon2id 哈希、HMAC 签名的 JWT、`Role::tryFrom()` 守卫检查和参数�
 
 ---
 
-## 不应做的事
+## 反模式
 
 | 反模式 | 风险 |
 |---|---|
 | 将角色存储在 DB 并每次请求查找 | 每次请求需额外 DB 查询（不过角色变更会立即生效） |
 | 使用 `Role::from()` 而非 `Role::tryFrom()` | 未知角色字符串抛出 `ValueError`——500 而非 403 |
-| 对未认证请求返回 403 | 误导客户端——403 应表示"已认证但禁止"，而非"未登录" |
-| 对角色不符的访问返回 401 | 客户端可能尝试重新登录而非显示"拒绝访问" |
+| 对未认证请求返回 403 | 误导客户端——403 应表示“已认证但禁止”，而非“未登录” |
+| 对角色不符的访问返回 401 | 客户端可能尝试重新登录而非显示“拒绝访问” |
 | 登录时跳过哑值哈希 | 时序攻击暴露有效邮箱地址 |
 | 以 MD5/SHA1/明文存储密码 | 暴力破解或彩虹表攻击在 DB 被攻破时暴露所有密码 |
-| 在 JWT 中嵌入权限（而非角色） | 权限集变更需要重新颁发令牌；角色相对稳定，而权限经常变化 |
+| 在 JWT 中嵌入权限（而非角色） | 权限集变更需要重新签发令牌；角色相对稳定，而权限经常变化 |
 | 允许 `alg: none` JWT | 攻击者可以完全删除签名来伪造令牌 |
 | 使用 `str_contains($role, 'admin')` 而非枚举检查 | `"not-admin"` 或 `"superadmin"` 可能意外匹配 |

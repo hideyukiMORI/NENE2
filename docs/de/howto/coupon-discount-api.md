@@ -10,7 +10,7 @@ Diese Anleitung zeigt, wie ein Gutscheinsystem aufgebaut wird, bei dem Admins Ra
 CREATE TABLE IF NOT EXISTS coupons (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     code        TEXT    NOT NULL UNIQUE,
-    discount    INTEGER NOT NULL,          -- in Cent, z.B. 500 = 5,00 €
+    discount    INTEGER NOT NULL,          -- in Cent, z. B. 500 = 5,00 €
     max_uses    INTEGER NOT NULL DEFAULT 1,
     used_count  INTEGER NOT NULL DEFAULT 0,
     expires_at  TEXT    NOT NULL,
@@ -145,7 +145,7 @@ Mehrere verschiedene Benutzer können denselben Gutschein einlösen (bis zu `max
 
 ---
 
-## Was Sie NICHT tun sollten
+## Was man NICHT tun sollte
 
 | Anti-Pattern | Risiko |
 |---|---|
@@ -154,8 +154,8 @@ Mehrere verschiedene Benutzer können denselben Gutschein einlösen (bis zu `max
 | Code-Suche mit Unterscheidung von Groß- und Kleinschreibung | `"summer50"` und `"SUMMER50"` werden als unterschiedliche Gutscheine behandelt |
 | `discount` ohne `is_int()` | Float `9.99` wird akzeptiert; Cent-Bruchteile verfälschen das Ledger |
 | 422 für abgelaufen/erschöpft | Dies sind Geschäftszustands-Konflikte, keine Validierungsfehler — 409 verwenden |
-| Kein `UNIQUE(coupon_id, user_id)` | Race Condition erlaubt demselben Benutzer, gleichzeitig zweimal einzulösen |
+| Kein `UNIQUE(coupon_id, user_id)` | Race-Condition erlaubt demselben Benutzer, gleichzeitig zweimal einzulösen |
 | Keine `max_uses`-Obergrenze | Angreifer erstellt Gutschein mit `max_uses: 999999999` für effektiv unbegrenzten Rabatt |
-| Prüfung `strlen > N` bei der Benutzer-ID überspringen | Bei sehr großen Ganzzahl-Strings läuft der `(int)`-Cast stillschweigend über |
+| Prüfung `strlen > N` bei der Benutzer-ID überspringen | Bei sehr großen Integer-Strings läuft der `(int)`-Cast stillschweigend über |
 | Kein Index auf `code`-Spalte | Vollständiger Tabellen-Scan bei jeder Gutschein-Suche |
 | Einlösungsliste an Nicht-Admin zurückgeben | Enthüllt, welche Benutzer-IDs den Gutschein eingelöst haben — Datenschutzverletzung |

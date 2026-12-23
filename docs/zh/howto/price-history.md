@@ -1,13 +1,13 @@
 # 操作指南：产品价格历史 API
 
 > **FT 参考**：FT67（`NENE2-FT/pricelog`）——产品价格历史 API
-> **ATK**：FT228——破解者思维攻击测试（ATK-01 到 ATK-12）
+> **ATK**：FT228——攻击者思维攻击测试（ATK-01 至 ATK-12）
 
 本文演示一个价格历史 API，其中每个产品都维护一条价格档位（生效期间）时间线。可以查询当前价格以及任意时间点的价格。ATK 部分记录了十二个攻击向量及其通过/失败结论。
 
 ---
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 描述 |
 |--------|------|------|
@@ -23,7 +23,7 @@
 
 ## 价格档位模型
 
-每个价格都有 `effective_from` 和 `effective_to` 时间戳。满足以下条件时，该档位为"有效"状态：
+每个价格都有 `effective_from` 和 `effective_to` 时间戳。满足以下条件时，该档位为“有效”状态：
 
 ```
 effective_from <= now  AND  (effective_to IS NULL  OR  effective_to > now)
@@ -120,11 +120,11 @@ if ($amount === null || $amount < 0) {
 
 ---
 
-## ATK——破解者攻击测试（FT228）
+## ATK 评估——攻击者思维攻击测试（FT228）
 
 ### ATK-01 — 无认证
 
-**攻击**：无凭证为任意产品设置价格。
+**攻击**：无凭据为任意产品设置价格。
 
 ```http
 POST /products/1/prices
@@ -133,7 +133,7 @@ POST /products/1/prices
 
 **实际结果**：`201 Created`——无需令牌。
 
-**结论**：**EXPOSED**（FT67 演示版本按设计如此）。
+**结论**：**EXPOSED**（FT67 演示版本设计如此）。
 在生产环境中通过管理员角色或 API 密钥限制价格修改。
 
 ---
@@ -176,7 +176,7 @@ GET /products/1/prices/at?datetime=2026-01-01' OR '1'='1
 
 **实际结果**：`201 Created`。
 
-**结论**：**ACCEPTED BY DESIGN**——`amount === 0` 是有意允许的（试用计划、促销）。请在文档中说明 `amount` 以分为单位，且 0 表示免费。如果您的业务领域不允许零价格，请将 `$amount < 0` 改为 `$amount <= 0`。
+**结论**：**ACCEPTED BY DESIGN**——`amount === 0` 是有意允许的（试用计划、促销）。请在文档中说明 `amount` 以分为单位，且 0 表示免费。如果你的业务领域不允许零价格，请将 `$amount < 0` 改为 `$amount <= 0`。
 
 ---
 
@@ -317,7 +317,7 @@ POST /products/0/prices
 
 | # | 攻击向量 | 结论 |
 |---|---|---|
-| ATK-01 | 无认证 | EXPOSED（按设计） |
+| ATK-01 | 无认证 | EXPOSED（设计如此） |
 | ATK-02 | 回溯价格操纵 | EXPOSED |
 | ATK-03 | 通过 `?datetime=` 的 SQL 注入 | BLOCKED |
 | ATK-04 | 零金额价格 | ACCEPTED BY DESIGN |
@@ -339,9 +339,9 @@ POST /products/0/prices
 
 ---
 
-## 相关指南
+## 相关操作指南
 
-- [`expense-tracker.md`](expense-tracker.md) — `is_int()` 金额校验和 ISO 8601 日期往返转换
-- [`habit-tracker.md`](habit-tracker.md) — ATK-01~12 模式（之前的 ATK 周期）
-- [`prevent-double-booking.md`](prevent-double-booking.md) — 事务性读-检查-写
-- [`iso-datetime-validation.md`](iso-datetime-validation.md) — 严格 ISO 8601 校验
+- [`expense-tracker.md`](expense-tracker.md)——`is_int()` 金额校验和 ISO 8601 日期往返转换
+- [`habit-tracker.md`](habit-tracker.md)——ATK-01 至 ATK-12 模式（之前的 ATK 周期）
+- [`prevent-double-booking.md`](prevent-double-booking.md)——事务性读-检查-写
+- [`iso-datetime-validation.md`](iso-datetime-validation.md)——严格 ISO 8601 校验

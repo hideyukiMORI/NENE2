@@ -8,7 +8,7 @@
 
 ---
 
-## 数据库结构设计
+## 数据库结构
 
 ```sql
 CREATE TABLE IF NOT EXISTS items (
@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS stock_history (
 
 ---
 
-## 路由表
+## 端点
 
 | 方法 | 路径 | 描述 |
 |------|------|------|
@@ -112,8 +112,8 @@ if (!is_int($qty) || $qty <= 0) {
 
 ---
 
-## 注意事项
+## 说明
 
 - **原子性更新**：在 SQL 中使用 `stock = stock + :qty` 和 `stock = stock - :qty`，即使在并发访问下也能保持库存数量一致。
-- **审计追踪**：每次库存变更都向 `stock_history` 写入一行记录以供追溯。
+- **审计跟踪**：每次库存变更都向 `stock_history` 写入一行记录以供追溯。
 - **软约束**：应用程序在减少库存前检查余量。对于并发场景的严格正确性，可在 DB 中添加 `CHECK (stock >= 0)` 列约束，或使用带行锁的事务。

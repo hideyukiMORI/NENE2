@@ -17,7 +17,7 @@ all with optional date-range filtering, `COALESCE` for `NULL`-safe aggregations,
 
 ---
 
-## Routes
+## Endpoints
 
 | Method | Path                 | Description                                          |
 |--------|----------------------|------------------------------------------------------|

@@ -6,7 +6,7 @@ NENE2 の `DatabaseTransactionManagerInterface::transactional()` の正しいパ
 
 ---
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |--------|------|------|
@@ -124,7 +124,7 @@ public function decrement(int $productId, int $qty): void
 
 ```sql
 UPDATE inventory SET stock = stock - ? WHERE product_id = ? AND stock >= ?
--- 次に影響行 == 1 を確認する; 0 なら InsufficientStockException をスロー
+-- 次に影響行 == 1 を確認する。0 なら InsufficientStockException をスロー
 ```
 
 SQLite は `SELECT FOR UPDATE` をサポートしないため、`CHECK(stock >= 0)` 制約が DB レベルで競合状態を検出します — 2 番目の UPDATE が制約違反をスローし、例外として伝播してロールバックをトリガーします。
@@ -143,7 +143,7 @@ return $orders->create($items); // すべての減少が成功した場合のみ
 **最初**のアイテムが失敗した場合、在庫変更は行われません。**最後**のアイテムが失敗した場合、それまでの減算がすべてロールバックされます。テストスイートは両方のケースを検証します:
 
 ```php
-// Widget: 在庫 10; Gadget: 在庫 1。注文 [Widget×3, Gadget×5] は Gadget で失敗する。
+// Widget: 在庫 10。Gadget: 在庫 1。注文 [Widget×3, Gadget×5] は Gadget で失敗する。
 $this->assertSame(10, $inventory->getStock(1)); // Widget は 10 に復元される
 $this->assertSame(0, $orders->count());          // 注文は作成されない
 ```
@@ -206,12 +206,12 @@ foreach ($body['items'] as $i => $item) {
 |---|---|
 | コールバック内でリポジトリを作成する | クラス構築時にリポジトリを注入する |
 | コールバックの `$executor` を新しいリポジトリに渡す | コンストラクターで注入された `$this->executor` を使用する |
-| ロールバックをトリガーするために例外を伝播させる | コールバック内で例外をサイレントにキャッチする |
+| ロールバックをトリガーするために例外を伝播させる | コールバック内で例外を黙ってキャッチする |
 | コールバックから値を返す | 挿入された ID が必要なときに `void` を返す |
 
 ---
 
-## 関連 howto
+## 関連ハウツー
 
 - [`transactions.md`](transactions.md) — `DatabaseTransactionManagerInterface` API リファレンス
 - [`use-transactions.md`](use-transactions.md) — 既存のエンドポイントへのトランザクションの追加

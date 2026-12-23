@@ -168,7 +168,7 @@ V::str($body['slug'] ?? null, 20)            // → null für Nicht-String
 
 ### VULN-C — SQL-Injection
 
-Alle Abfragen verwenden parametrisierte PDO-Statements:
+Alle Abfragen verwenden parametrisierte PDO-Anweisungen:
 
 ```php
 'SELECT ... FROM links WHERE slug = :slug LIMIT 1'
@@ -218,7 +218,7 @@ Slug-Validierung verwendet einen einfachen verankerten Regex ohne verschachtelte
 ✅ PASS — kein Regex mit exponentiellem Backtracking auf nicht vertrauenswürdiger Eingabe
 ```
 
-### VULN-G — Pfad-Traversal
+### VULN-G — Path-Traversal
 
 Kein Dateisystemzugriff in dieser API. Nicht anwendbar.
 
@@ -226,7 +226,7 @@ Kein Dateisystemzugriff in dieser API. Nicht anwendbar.
 N/A
 ```
 
-### VULN-H — Timing-Angriffe auf Geheimnis-Vergleich
+### VULN-H — Timing-Angriffe auf Secret-Vergleich
 
 `V::secret()` delegiert an `hash_equals()` — mit konstanter Laufzeit, unabhängig davon, wo
 sich die Strings unterscheiden. Dies vermeidet einen vorzeitig abbrechenden String-Vergleich, der Längen-/Präfixinformationen
@@ -236,7 +236,7 @@ sich die Strings unterscheiden. Dies vermeidet einen vorzeitig abbrechenden Stri
 ✅ PASS — hash_equals() verhindert Timing-Oracle
 ```
 
-### VULN-I — Umgehung durch leeres erwartetes Geheimnis
+### VULN-I — Umgehung durch leeres erwartetes Secret
 
 `V::secret('', '')` → `false`. Ein nicht konfigurierter API-Schlüssel gewährt niemals Zugriff:
 
@@ -285,7 +285,7 @@ Mit `UrlValidator`:
 ✅ PASS — Schema-Allowlist + IP-Bereichsfilter blockiert alle SSRF-Vektoren
 ```
 
-### VULN-L — Mass Assignment
+### VULN-L — Mass-Assignment
 
 `click_count` und `created_at` werden serverseitig in `LinkRepository::create()` gesetzt.
 Request-Body-Schlüssel `click_count: 999999` und `created_at: "2000-01-01..."` werden
@@ -297,7 +297,7 @@ einfach ignoriert — der Controller liest sie nie.
 
 ---
 
-## Zusammenfassung der VULN-Bewertung
+## VULN-Zusammenfassung
 
 | ID | Schwachstelle | Status |
 |----|---------------|--------|
@@ -307,12 +307,12 @@ einfach ignoriert — der Controller liest sie nie.
 | VULN-D | Parameter-Pollution | ✅ PASS |
 | VULN-E | IDOR | ✅ PASS |
 | VULN-F | ReDoS | ✅ PASS |
-| VULN-G | Pfad-Traversal | N/A |
+| VULN-G | Path-Traversal | N/A |
 | VULN-H | Timing-Angriffe | ✅ PASS |
-| VULN-I | Umgehung durch leeres Geheimnis | ✅ PASS |
+| VULN-I | Umgehung durch leeres Secret | ✅ PASS |
 | VULN-J | DateTime-Überlauf | ✅ PASS |
 | VULN-K | SSRF | ✅ PASS |
-| VULN-L | Mass Assignment | ✅ PASS |
+| VULN-L | Mass-Assignment | ✅ PASS |
 
 **Alle anwendbaren Schwachstellen: PASS (11/11)**
 
@@ -351,4 +351,4 @@ Quantoren — er kann nicht für ReDoS ausgenutzt werden.
 | URL-Typ-Durchsetzung | `V::str()` → `is_string()` vor URL-Parsing |
 | Ablauf-Validierung | `V::isoDatetime()` mit Round-Trip + Offset-Bereichsprüfung |
 | IDOR-Prävention | `WHERE slug = ? AND user_id = ?` in jeder Schreib-Abfrage |
-| Mass Assignment | Serverseitige Felder im Repository gesetzt, im Controller ignoriert |
+| Mass-Assignment | Serverseitige Felder im Repository gesetzt, im Controller ignoriert |

@@ -4,12 +4,12 @@
 
 Ce guide présente une API de ressources imbriquées à deux niveaux où les tâches appartiennent à des projets,
 avec validation d'existence du parent, mises à jour sélectives via PATCH avec `array_key_exists()`,
-allowlist de statut via contrainte CHECK, priorité sous forme d'entier, et `204 No Content`
+liste blanche de statut via contrainte CHECK, priorité sous forme d'entier, et `204 No Content`
 pour les réponses DELETE.
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
@@ -74,8 +74,8 @@ private function listTasks(ServerRequestInterface $request): ResponseInterface
 
 Un gestionnaire d'exceptions enregistré associe `ProjectNotFoundException` à
 `404 Not Found`. Cela signifie que `/projects/99/tasks` retourne `404` quand le projet 99 n'existe
-pas — le même statut qu'une tâche manquante. Les appelants ne peuvent pas distinguer "projet
-manquant" de "tâche manquante" sans lire le champ `detail` du Problem Details.
+pas — le même statut qu'une tâche manquante. Les appelants ne peuvent pas distinguer « projet
+manquant » de « tâche manquante » sans lire le champ `detail` du Problem Details.
 
 Le repository de tâches restreint également les requêtes au projet concerné au niveau SQL :
 
@@ -101,7 +101,7 @@ public function findByProjectAndId(int $projectId, int $taskId): Task
 ## PATCH : mise à jour sélective de champ avec `array_key_exists()`
 
 `PATCH /projects/{projectId}/tasks/{taskId}` accepte tout sous-ensemble de `title`, `status`
-et `priority`. Les champs absents du body de la requête sont conservés.
+et `priority`. Les champs absents du corps de la requête sont conservés.
 
 `isset()` ne peut pas distinguer `"clé absente"` de `"clé présente avec null"`. Pour la
 sémantique PATCH, `array_key_exists()` est le bon outil :
@@ -138,7 +138,7 @@ if (array_key_exists('priority', $body)) {
 ```
 
 `$title`, `$status` et `$priority` restent `null` quand la clé est absente. Le
-repository interprète `null` comme "ne pas changer" :
+repository interprète `null` comme « ne pas changer » :
 
 ```php
 public function update(int $projectId, int $taskId, ?string $title, ?string $status, ?int $priority, string $now): Task
@@ -179,14 +179,14 @@ if (isset($body['priority'])) {
 ```
 
 `is_numeric()` accepterait `"1"` et `1.0` — utiliser `is_int()` pour une validation stricte qui n'accepte que les entiers.
-Note : `priority` est optionnel à la création (vaut par défaut `0`) ; pour PATCH, la
+Note : `priority` est facultatif à la création (vaut par défaut `0`) ; pour PATCH, la
 même vérification s'applique à l'intérieur du bloc `array_key_exists('priority', $body)`.
 
 ---
 
-## Validation de l'allowlist de statut
+## Validation de la liste blanche de statut
 
-Le statut est validé contre une allowlist explicite avant d'atteindre la DB :
+Le statut est validé contre une liste blanche explicite avant d'atteindre la DB :
 
 ```php
 $validStatuses = ['open', 'in_progress', 'done'];
@@ -197,7 +197,7 @@ if (!is_string($body['status']) || !in_array($body['status'], $validStatuses, tr
 
 `in_array(..., true)` — comparaison stricte — garantit que la valeur est une chaîne égale à l'un
 des états autorisés. La contrainte `CHECK` de la DB fournit une deuxième couche de défense,
-mais la vérification au niveau applicatif renvoie un `422` structuré avec un message d'erreur explicite
+mais la vérification au niveau applicatif retourne un `422` structuré avec un message d'erreur explicite
 plutôt qu'une erreur DB brute.
 
 ---
@@ -250,7 +250,7 @@ Les tâches sont triées par `priority DESC` (priorité plus élevée en premier
 
 ## `204 No Content` pour DELETE
 
-Les réponses DELETE n'ont pas de body. `JsonResponseFactory::createEmpty(204)` produit une
+Les réponses DELETE n'ont pas de corps. `JsonResponseFactory::createEmpty(204)` produit une
 réponse `204 No Content` :
 
 ```php
@@ -284,15 +284,15 @@ est levée avant l'exécution du DELETE, et le client reçoit `404 Not Found`.
 
 ## Fonctionnalités intégrées de NENE2 utilisées
 
-| Fonctionnalité | Usage |
+| Fonctionnalité | Rôle  |
 |---|---|
 | `PaginationQueryParser::parse()` | Lit `?limit=` et `?offset=` avec des valeurs par défaut sûres |
 | `PaginationResponse` | Produit l'enveloppe `{ items, total, limit, offset }` |
 | `ValidationException` / `ValidationError` | `422` structuré avec tableau `errors` |
 | `QueryStringParser::string()` | Lit un paramètre de chaîne de requête nommé, retourne `null` si absent |
-| `JsonRequestBodyParser::parse()` | Décode le body JSON |
+| `JsonRequestBodyParser::parse()` | Décode le corps JSON |
 | `JsonResponseFactory::create()` | Encode la réponse JSON |
-| `JsonResponseFactory::createEmpty()` | Produit une réponse sans body (ex. `204`) |
+| `JsonResponseFactory::createEmpty()` | Produit une réponse sans corps (ex. `204`) |
 | `Router::PARAMETERS_ATTRIBUTE` | Clé de l'attribut de requête qui sert à lire les paramètres de chemin |
 
 ---
@@ -301,5 +301,5 @@ est levée avant l'exécution du DELETE, et le client reçoit `404 Not Found`.
 
 - [`note-management-ownership.md`](note-management-ownership.md) — Prévention IDOR avec `WHERE id = ? AND owner_id = ?`
 - [`contact-management.md`](contact-management.md) — Associations plusieurs-à-plusieurs, filtrage par recherche
-- [`document-versioning.md`](document-versioning.md) — Versionnage append-only avec flag `is_current`
+- [`document-versioning.md`](document-versioning.md) — Versionnage en ajout seul avec flag `is_current`
 - [`scheduled-reminders.md`](scheduled-reminders.md) — Pattern de validation d'en-tête V::userId()

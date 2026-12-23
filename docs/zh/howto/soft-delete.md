@@ -22,7 +22,7 @@ CREATE TABLE articles (
 
 ## 关键规则：始终过滤 deleted_at
 
-**每个应该只返回活跃记录的查询都必须包含 `AND deleted_at IS NULL`。** 缺少这个过滤器是最常见的错误——代码看起来正常，但已删除的数据泄漏到 API 响应中。
+**每个应该只返回活跃记录的查询都必须包含 `AND deleted_at IS NULL`。** 缺少这个过滤器是最常见的错误——代码看起来正常，但已删除的数据泄露到 API 响应中。
 
 ```php
 // ❌ 缺少过滤器——也返回已删除记录
@@ -59,7 +59,7 @@ final readonly class Article
 }
 ```
 
-## Repository 模式
+## 仓储模式
 
 使用 `$includeTrashed = false` 参数。默认值 `false` 意味着调用者必须显式选择才能看到已删除记录，这防止了意外泄露：
 
@@ -145,7 +145,7 @@ $id = $this->executor->insert('INSERT INTO articles ...', [...]);
 
 典型的软删除 API：
 
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |---|---|---|
 | `POST` | `/articles` | 创建 |
 | `GET` | `/articles` | 仅活跃记录 |
@@ -179,7 +179,7 @@ return $this->json->create([
 - 如果存在引用该记录的行，硬删除（清除）可能会违反约束
 - 清除之前，先检查是否存在依赖记录，或将软删除级联到依赖记录
 
-## 代码审查检查清单
+## 代码审查清单
 
 - [ ] 每个活跃记录查询都包含 `AND deleted_at IS NULL`
 - [ ] `findById()` 默认是 `$includeTrashed = false`——调用者须显式选择才能包含已删除记录

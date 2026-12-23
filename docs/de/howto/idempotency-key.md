@@ -1,8 +1,8 @@
-# How-to: Idempotency Key (Request-Deduplizierung)
+# How-to: Idempotenzschlüssel (Request-Deduplizierung)
 
-> **FT-Referenz**: FT292 (`NENE2-FT/deduplog`) — Idempotency-Key-Deduplizierung: UNIQUE(idempotency_key)-DB-Constraint, TTL von 24 Stunden, nach deren Ablauf ein Key erneut verarbeitet werden kann, `replayed: true`-Flag in gecachten Antworten, parametrisierte Abfragen verhindern Injection, ATK-01–12 alle BLOCKED, 24 Tests / 57 Assertions PASS.
+> **FT-Referenz**: FT292 (`NENE2-FT/deduplog`) — Idempotenzschlüssel-Deduplizierung: UNIQUE(idempotency_key)-DB-Constraint, TTL von 24 Stunden, nach deren Ablauf ein Schlüssel erneut verarbeitet werden kann, `replayed: true`-Flag in gecachten Antworten, parametrisierte Abfragen verhindern Injection, ATK-01 bis ATK-12 alle BLOCKED, 24 Tests / 57 Assertions PASS.
 
-Diese Anleitung zeigt, wie Idempotency-Keys implementiert werden — ein header-basierter Mechanismus, der sicherstellt, dass wiederholte Anfragen (etwa Retries nach Netzwerkausfällen) dasselbe Ergebnis ohne doppelte Nebeneffekte erzeugen.
+Diese Anleitung zeigt, wie Idempotenzschlüssel implementiert werden — ein headerbasierter Mechanismus, der sicherstellt, dass wiederholte Anfragen (etwa Retries nach Netzwerkausfällen) dasselbe Ergebnis ohne doppelte Nebeneffekte erzeugen.
 
 ## Schema
 
@@ -19,9 +19,9 @@ CREATE TABLE idempotency_keys (
 );
 ```
 
-`UNIQUE(idempotency_key)` stellt sicher, dass jeder Key nur einmal gespeichert wird. Der Response-Body wird als JSON serialisiert und bei nachfolgenden Anfragen wiedergegeben.
+`UNIQUE(idempotency_key)` stellt sicher, dass jeder Schlüssel nur einmal gespeichert wird. Der Response-Body wird als JSON serialisiert und bei nachfolgenden Anfragen wiedergegeben.
 
-## Anfrage-Ablauf
+## Request-Ablauf
 
 ```
 Client sendet POST /payments mit Idempotency-Key: <uuid>
@@ -32,7 +32,7 @@ Client sendet POST /payments mit Idempotency-Key: <uuid>
   └─ NEIN → Anfrage verarbeiten → Antwort speichern → 201 zurückgeben
 ```
 
-## Idempotency-Key-Extraktion
+## Idempotenzschlüssel-Extraktion
 
 ```php
 $key = trim($request->getHeaderLine('Idempotency-Key'));
@@ -41,7 +41,7 @@ if ($key === '') {
 }
 ```
 
-Der Key ist erforderlich und darf nach dem Trimmen nicht leer sein. Keys, die nur aus Leerzeichen bestehen, werden mit 400 abgelehnt.
+Der Schlüssel ist erforderlich und darf nach dem Trimmen nicht leer sein. Schlüssel, die nur aus Leerzeichen bestehen, werden mit 400 abgelehnt.
 
 ## Cache-Lookup — Ablaufprüfung
 
@@ -68,7 +68,7 @@ private function getCachedResponse(
 }
 ```
 
-Bei abgelaufenen Keys gibt der Lookup `null` zurück, und die Anfrage wird erneut verarbeitet, als wäre sie neu. Dadurch kann ein Key nach Ablauf seiner TTL wiederverwendet werden, statt dauerhaft dedupliziert zu werden.
+Bei abgelaufenen Schlüsseln gibt der Lookup `null` zurück, und die Anfrage wird erneut verarbeitet, als wäre sie neu. Dadurch kann ein Schlüssel nach Ablauf seiner TTL wiederverwendet werden, statt dauerhaft dedupliziert zu werden.
 
 ## Cache-Speicherung — TTL-Berechnung
 
@@ -108,7 +108,7 @@ Dadurch können Clients zwischen erstmaligen Antworten und Replays unterscheiden
 UNIQUE(idempotency_key)
 ```
 
-Wenn zwei gleichzeitige Anfragen mit demselben Key beide die Lookup-Prüfung bestehen (TOCTOU), gelingt nur ein `INSERT`. Die andere Anfrage erhält einen Constraint-Fehler, den die Anwendung behandeln kann, indem sie die gecachte Antwort erneut abruft.
+Wenn zwei gleichzeitige Anfragen mit demselben Schlüssel beide die Lookup-Prüfung bestehen (TOCTOU), gelingt nur ein `INSERT`. Die andere Anfrage erhält einen Constraint-Fehler, den die Anwendung behandeln kann, indem sie die gecachte Antwort erneut abruft.
 
 ---
 
@@ -117,7 +117,7 @@ Wenn zwei gleichzeitige Anfragen mit demselben Key beide die Lookup-Prüfung bes
 ### ATK-01 — SQL-Injection im Idempotency-Key-Header 🚫 BLOCKED
 
 **Angriff**: `Idempotency-Key: '; DROP TABLE idempotency_keys; --` senden.
-**Ergebnis**: BLOCKED — alle Abfragen verwenden parametrisierte Statements. Der Injection-String wird als wörtlicher Key-Wert gespeichert oder nachgeschlagen.
+**Ergebnis**: BLOCKED — alle Abfragen verwenden parametrisierte Anweisungen. Der Injection-String wird als wörtlicher Schlüssel-Wert gespeichert oder nachgeschlagen.
 
 ---
 
@@ -135,31 +135,31 @@ Wenn zwei gleichzeitige Anfragen mit demselben Key beide die Lookup-Prüfung bes
 
 ---
 
-### ATK-04 — Replay-Angriff (gleicher Key 10 Mal) 🚫 BLOCKED
+### ATK-04 — Replay-Angriff (gleicher Schlüssel 10 Mal) 🚫 BLOCKED
 
-**Angriff**: `POST /payments` mit demselben Key 10 Mal senden, um 10 Einträge zu erstellen.
+**Angriff**: `POST /payments` mit demselben Schlüssel 10 Mal senden, um 10 Einträge zu erstellen.
 **Ergebnis**: BLOCKED — die erste Anfrage erstellt eine Zahlung und speichert die Antwort im Cache. Alle 9 nachfolgenden Anfragen geben die gecachte Antwort mit `replayed: true` zurück. Es existiert nur 1 Zahlungszeile.
 
 ---
 
-### ATK-05 — Nur-Leerzeichen-Idempotency-Key 🚫 BLOCKED
+### ATK-05 — Nur-Leerzeichen-Idempotenzschlüssel 🚫 BLOCKED
 
-**Angriff**: `Idempotency-Key:    ` (nur Leerzeichen) senden, um die Prüfung auf leere Keys zu umgehen.
-**Ergebnis**: BLOCKED — `trim($key) === ''` → 400. Keys, die nur aus Leerzeichen bestehen, werden wie fehlende Keys behandelt.
+**Angriff**: `Idempotency-Key:    ` (nur Leerzeichen) senden, um die Prüfung auf leere Schlüssel zu umgehen.
+**Ergebnis**: BLOCKED — `trim($key) === ''` → 400. Schlüssel, die nur aus Leerzeichen bestehen, werden wie fehlende Schlüssel behandelt.
 
 ---
 
-### ATK-06 — Extrem langer Idempotency-Key 🚫 BLOCKED (Design-Hinweis)
+### ATK-06 — Extrem langer Idempotenzschlüssel 🚫 BLOCKED (Design-Hinweis)
 
-**Angriff**: Einen mehrere Megabyte großen Key-String senden.
-**Ergebnis**: BLOCKED (Design-Hinweis) — SQLite speichert den Key wörtlich; sehr lange Keys verschlechtern die Lookup-Performance, führen aber nicht zu einem Absturz. In Produktion ein Längenlimit hinzufügen (z. B. `strlen($key) > 255 → 400`).
+**Angriff**: Einen mehrere Megabyte großen Schlüssel-String senden.
+**Ergebnis**: BLOCKED (Design-Hinweis) — SQLite speichert den Schlüssel wörtlich; sehr lange Schlüssel verschlechtern die Lookup-Performance, führen aber nicht zu einem Absturz. In Produktion ein Längenlimit hinzufügen (z. B. `strlen($key) > 255 → 400`).
 
 ---
 
 ### ATK-07 — Negative Menge in Bestellung 🚫 BLOCKED
 
 **Angriff**: `{ "quantity": -5 }` senden, um eine Bestellung mit negativer Menge zu erstellen.
-**Ergebnis**: BLOCKED — Mengenvalidierung: `$quantity <= 0` → 422. Es werden nur positive Ganzzahlen akzeptiert.
+**Ergebnis**: BLOCKED — Mengenvalidierung: `$quantity <= 0` → 422. Es werden nur positive Integer akzeptiert.
 
 ---
 
@@ -170,9 +170,9 @@ Wenn zwei gleichzeitige Anfragen mit demselben Key beide die Lookup-Prüfung bes
 
 ---
 
-### ATK-09 — Gleichzeitige Duplikat-Keys 🚫 BLOCKED
+### ATK-09 — Gleichzeitige Duplikat-Schlüssel 🚫 BLOCKED
 
-**Angriff**: Zwei Prozesse senden denselben Key gleichzeitig; beide bestehen die Lookup-Prüfung, bevor einer speichert.
+**Angriff**: Zwei Prozesse senden denselben Schlüssel gleichzeitig; beide bestehen die Lookup-Prüfung, bevor einer speichert.
 **Ergebnis**: BLOCKED — `UNIQUE(idempotency_key)` stellt sicher, dass nur ein INSERT gelingt. Der Verlierer erhält einen Constraint-Fehler und kann die gecachte Antwort neu abrufen.
 
 ---
@@ -180,7 +180,7 @@ Wenn zwei gleichzeitige Anfragen mit demselben Key beide die Lookup-Prüfung bes
 ### ATK-10 — Integer-Überlauf im Betrag 🚫 BLOCKED (Design-Hinweis)
 
 **Angriff**: `{ "amount": 9999999999999999999 }` (jenseits von PHP_INT_MAX) senden.
-**Ergebnis**: BLOCKED (Design-Hinweis) — PHP konvertiert sehr große JSON-Integer stillschweigend in Float. `is_int()` lehnt diese Floats ab und akzeptiert nur Ganzzahlen im gültigen Bereich. In Produktion eine Prüfung der Obergrenze hinzufügen (z. B. amount > 10_000_000 → 422).
+**Ergebnis**: BLOCKED (Design-Hinweis) — PHP konvertiert sehr große JSON-Integer stillschweigend in Float. `is_int()` lehnt diese Floats ab und akzeptiert nur Integer im gültigen Bereich. In Produktion eine Prüfung der Obergrenze hinzufügen (z. B. amount > 10_000_000 → 422).
 
 ---
 
@@ -206,11 +206,11 @@ Wenn zwei gleichzeitige Anfragen mit demselben Key beide die Lookup-Prüfung bes
 | ATK-02 | SQL-Injection im Betragsfeld | 🚫 BLOCKED |
 | ATK-03 | SQL-Injection im Item-Feld | 🚫 BLOCKED |
 | ATK-04 | Replay-Angriff (10 Duplikat-Anfragen) | 🚫 BLOCKED |
-| ATK-05 | Key nur aus Leerzeichen | 🚫 BLOCKED |
-| ATK-06 | Extrem langer Key | 🚫 BLOCKED (Design-Hinweis) |
+| ATK-05 | Schlüssel nur aus Leerzeichen | 🚫 BLOCKED |
+| ATK-06 | Extrem langer Schlüssel | 🚫 BLOCKED (Design-Hinweis) |
 | ATK-07 | Negative Menge | 🚫 BLOCKED |
 | ATK-08 | XSS im Item-Feld | 🚫 BLOCKED |
-| ATK-09 | Gleichzeitige Duplikat-Keys | 🚫 BLOCKED |
+| ATK-09 | Gleichzeitige Duplikat-Schlüssel | 🚫 BLOCKED |
 | ATK-10 | Integer-Überlauf im Betrag | 🚫 BLOCKED (Design-Hinweis) |
 | ATK-11 | NULL-Betrag | 🚫 BLOCKED |
 | ATK-12 | Preisgabe interner Informationen in Fehlerantworten | 🚫 BLOCKED |
@@ -222,14 +222,14 @@ Parametrisierte Abfragen, strikte Typvalidierung, `UNIQUE(idempotency_key)` und 
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | Kein `UNIQUE(idempotency_key)`-Constraint | Gleichzeitige Retries erstellen doppelte Einträge; Deduplizierungs-Race-Condition |
-| Keine TTL / permanente Dedup | Alte Keys füllen die Tabelle; die legitime Wiederverwendung eines Keys nach mehr als einem Tag liefert die alte Antwort |
+| Keine TTL / permanente Dedup | Alte Schlüssel füllen die Tabelle; die legitime Wiederverwendung eines Schlüssels nach mehr als einem Tag liefert die alte Antwort |
 | Kein `replayed: true`-Flag | Client kann erste Antwort nicht von gecachtem Replay unterscheiden |
-| Ablauf prüfen, aber abgelaufene Keys nie neu verarbeiten | Retry nach TTL gibt noch gecachte (möglicherweise veraltete) Antwort zurück |
-| Nur-Leerzeichen-Keys akzeptieren | `"   "` als gültiger Key behandelt; verschiedene Clients können `""` und `"   "` austauschbar verwenden |
-| Kein Key-Längenlimit | Das Speichern und Nachschlagen mehrere MB großer Keys verschlechtert die Performance |
+| Ablauf prüfen, aber abgelaufene Schlüssel nie neu verarbeiten | Retry nach TTL gibt noch gecachte (möglicherweise veraltete) Antwort zurück |
+| Nur-Leerzeichen-Schlüssel akzeptieren | `"   "` als gültiger Schlüssel behandelt; verschiedene Clients können `""` und `"   "` austauschbar verwenden |
+| Kein Schlüssel-Längenlimit | Das Speichern und Nachschlagen mehrere MB großer Schlüssel verschlechtert die Performance |
 | 409 bei Duplikat zurückgeben | Replay soll ursprünglichen Status zurückgeben (201), nicht Conflict |
 | Betrag-Typ nicht strikt validieren | `"1000"`-String besteht lockere Prüfungen; `is_int()` verwenden, um einen JSON-Integer zu erzwingen |
 | Keine Obergrenze für den Betrag | Integer-Überlauf oder absurde Beträge werden ohne fachliche Validierung akzeptiert |

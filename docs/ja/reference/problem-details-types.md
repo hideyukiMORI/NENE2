@@ -86,7 +86,7 @@ NENE2 はすべてのエラーレスポンスを `application/problem+json` で�
 ## カスタム型の追加
 
 1. ドメイン例外クラスを作成します（例: `ProductNotFoundException`）。
-2. `DomainExceptionHandlerInterface` を実装し、`ProblemDetailsResponseFactory::create()` に型スラグを渡します。
+2. `DomainExceptionHandlerInterface` を実装し、`ProblemDetailsResponseFactory::create()` に型スラッグを渡します。
 3. `RuntimeApplicationFactory` の `domainExceptionHandlers` 引数でハンドラーを登録します。
 
 具体的な実装例は `NoteNotFoundExceptionHandler` および `TagNotFoundExceptionHandler` を参照してください。

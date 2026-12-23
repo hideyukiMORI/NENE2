@@ -1,11 +1,11 @@
 # PIN 认证与锁定
 
 > **FT 参考**：FT252（`NENE2-FT/pinverifylog`）——带锁定的 PIN 验证
-> **ATK**：FT252——破解者思维攻击测试（ATK-01 到 ATK-12）
+> **ATK**：FT252——攻击者思维攻击测试（ATK-01 至 ATK-12）
 
 6 位 PIN 的暴力破解防护、时序攻击对策以及管理员解锁的实现指南。讲解 HMAC-SHA256 哈希存储、恒定时间比较以及尝试次数锁定。
 
-**FT192 安全性已验证**：VULN-A~L 全部通过 / ATK-01~12 全部通过。
+**FT192 安全性已验证**：VULN-A 至 VULN-L 全部通过 / ATK-01 至 ATK-12 全部通过。
 
 ## 概述
 
@@ -24,7 +24,7 @@
 | `POST` | `/pins/{id}/unlock` | `X-Admin-Key` | 解除锁定 |
 | `DELETE` | `/pins/{id}` | `X-Admin-Key` | 删除 PIN |
 
-## 数据库设计
+## 数据库结构
 
 ```sql
 CREATE TABLE IF NOT EXISTS pins (
@@ -223,7 +223,7 @@ public function toAdminArray(): array
 { "unlocked": true }
 ```
 
-## 安全要点（VULN-A~L / ATK-01~12 全部通过）
+## 安全要点（VULN-A 至 VULN-L / ATK-01 至 ATK-12 全部通过）
 
 | 威胁 | 类别 | 对策 |
 |---|---|---|
@@ -241,13 +241,13 @@ public function toAdminArray(): array
 | BIDI/Unicode 标签 | ATK-12 / VULN-L | `mb_strlen` 长度检查，通过 PDO 安全存储 |
 | ReDoS | VULN-D | `ctype_digit()` O(n)，无正则表达式 |
 | 类型混淆 | VULN-G | `!is_string($pin)` 检查 |
-| max_attempts 溢出 | VULN-F | 范围检查 1~20 |
-| SSRF | VULN-K | 无外部 HTTP 通信（不适用） |
-| 路径遍历 | VULN-C | 无文件操作（不适用） |
+| max_attempts 溢出 | VULN-F | 范围检查 1–20 |
+| SSRF | VULN-K | 无外部 HTTP 通信（N/A） |
+| 路径遍历 | VULN-C | 无文件操作（N/A） |
 
-## 相关指南
+## 相关操作指南
 
-- [账户锁定](account-lockout.md) — 按账户统计失败次数、423 设计
-- [OTP 认证系统](otp-authentication.md) — 类似的锁定模式（只有最新 OTP 有效）
-- [Webhook 签名验证](webhook-signature.md) — `hash_equals()` 模式
-- [数字验证码](numeric-verification-code.md) — 6 位验证码的生成与验证流程
+- [账户锁定](account-lockout.md)——按账户统计失败次数、423 设计
+- [OTP 认证系统](otp-authentication.md)——类似的锁定模式（只有最新 OTP 有效）
+- [Webhook 签名验证](webhook-signature.md)——`hash_equals()` 模式
+- [数字验证码](numeric-verification-code.md)——6 位验证码的生成与验证流程

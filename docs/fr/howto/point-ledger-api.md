@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT300 (`NENE2-FT/pointlog`) — API de grand livre de points : transactions earn/spend/adjust/expire, suivi du solde, prévention du découvert (CHECK balance_after >= 0), ajustement admin uniquement, idempotence reference_id, plafonds MAX_EARN=10000 / MAX_ADJUST=100000, ATK-01 à ATK-12 tous BLOCKED, 30 tests / 66 assertions PASS.
 
-Ce guide montre comment créer un grand livre de points de fidélité où les utilisateurs gagnent et dépensent des points, les admins ajustent les soldes, et les IDs de référence empêchent les transactions en double.
+Ce guide montre comment créer un grand livre de points de fidélité où les utilisateurs gagnent et dépensent des points, les admins ajustent les soldes, et les ID de référence empêchent les transactions en double.
 
 ## Schéma
 
@@ -61,7 +61,7 @@ private function isAdmin(ServerRequestInterface $request): bool
 }
 ```
 
-Chaque gestionnaire appelle d'abord `requireUserId()` :
+Chaque handler appelle d'abord `requireUserId()` :
 
 ```php
 $actorId = $this->requireUserId($request);
@@ -148,7 +148,7 @@ private function handleAdjust(ServerRequestInterface $request): ResponseInterfac
 }
 ```
 
-Le gestionnaire adjust vérifie `isAdmin()` **avant** de vérifier l'utilisateur cible — un non-admin obtient 403 immédiatement quelle que soit la cible. Le champ `adjust_type` (`'add'` par défaut / `'subtract'`) permet aux admins d'accorder et de déduire des points sans avoir besoin d'endpoints séparés.
+Le handler adjust vérifie `isAdmin()` **avant** de vérifier l'utilisateur cible — un non-admin obtient 403 immédiatement quelle que soit la cible. Le champ `adjust_type` (`'add'` par défaut / `'subtract'`) permet aux admins d'accorder et de déduire des points sans avoir besoin d'endpoints séparés.
 
 ## Idempotence reference_id
 
@@ -165,7 +165,7 @@ Quand un `reference_id` est fourni :
 - Premier appel → 201 Created avec nouvelle transaction
 - Appel répété avec le même `reference_id` → 200 OK avec la transaction originale (pas de nouvelle transaction créée)
 
-Cela évite les doubles crédits lors des réessais réseau. La recherche de reference_id est **limitée à l'utilisateur** (`findByReferenceId($targetUserId, ...)`) donc le même reference_id peut être utilisé par différents utilisateurs sans conflit.
+Cela évite les doubles crédits lors des nouvelles tentatives réseau. La recherche de reference_id est **limitée à l'utilisateur** (`findByReferenceId($targetUserId, ...)`) donc le même reference_id peut être utilisé par différents utilisateurs sans conflit.
 
 ## Calcul du solde
 
@@ -312,7 +312,7 @@ Aucune vulnérabilité critique. La chaîne d'authentification (401→403), la v
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|
@@ -321,7 +321,7 @@ Aucune vulnérabilité critique. La chaîne d'authentification (401→403), la v
 | `$amount > 0` sans `is_int()` | Float `10.5` passe ; les points fractionnaires corrompent l'intégrité du grand livre |
 | Pas de plafond MAX_EARN | L'attaquant gagne INT_MAX points en une seule requête |
 | Pas de vérification de découvert avant spend | Le solde devient négatif ; la contrainte CHECK en DB est le dernier recours, pas la protection principale |
-| Pas d'idempotence `reference_id` | Un réessai réseau double les crédits ou les débits |
+| Pas d'idempotence `reference_id` | Une nouvelle tentative réseau double les crédits ou les débits |
 | Espace `reference_id` partagé entre utilisateurs | `order-1` de l'utilisateur A empêche l'utilisateur B d'utiliser la même référence |
 | `getBalance()` via agrégation SUM sur grandes tables | Scan complet de la table à chaque requête ; utiliser le total courant `balance_after` à la place |
 | Ajustement admin sans vérification de rôle en premier | Un non-admin soumet un ajustement important ; vérifier le rôle avant toute logique métier |

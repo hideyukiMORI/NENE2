@@ -11,14 +11,14 @@ Diese Anleitung führt durch den Aufbau eines zeitlich begrenzten Flash-Sale-Sys
 ## Was wir bauen
 
 - `POST /products` — ein Produkt erstellen
-- `POST /sales` — einen Flash Sale erstellen (product_id, price, quantity, starts_at, ends_at)
+- `POST /sales` — einen Flash-Sale erstellen (product_id, price, quantity, starts_at, ends_at)
 - `GET /sales/{saleId}` — Sale-Details mit verbleibender Menge und Status anzeigen
 - `POST /sales/{saleId}/purchase` — innerhalb des aktiven Fensters kaufen (ein Kauf pro Benutzer)
 - `GET /sales/{saleId}/purchases` — alle Käufer auflisten
 
 ---
 
-## Datenbankschema
+## Schema
 
 ```sql
 CREATE TABLE flash_sales (
@@ -135,13 +135,13 @@ Drei Zustände: `upcoming`, `active`, `ended`. Der `match`-Ausdruck ist erschöp
 
 ---
 
-## Cracker-Angriffstestergebnisse (FT140)
+## Ergebnisse der Cracker-Angriffstests (FT140)
 
 | ID | Angriff | Erwartet | Ergebnis |
 |----|---------|----------|----------|
 | ATK-01 | SQL-Injection im Produktnamen | 201 (wörtlich gespeichert) | Pass |
 | ATK-02 | Kauf ohne X-User-Id | 400 | Pass |
-| ATK-03 | Nicht-numerischer X-User-Id | nicht 201 | Pass |
+| ATK-03 | Nicht numerischer X-User-Id | nicht 201 | Pass |
 | ATK-04 | Negative saleId in URL | nicht 201 | Pass |
 | ATK-05 | Kaufen vor Sale-Start | 422 | Pass |
 | ATK-06 | Kaufen nach Sale-Ende | 422 | Pass |
@@ -149,7 +149,7 @@ Drei Zustände: `upcoming`, `active`, `ended`. Der `match`-Ausdruck ist erschöp
 | ATK-08 | Lagerbestand erschöpfen, dann kaufen | 422 sold out | Pass |
 | ATK-09 | Sale mit quantity=0 erstellen | 422 | Pass |
 | ATK-10 | Sale mit negativem Preis erstellen | 422 | Pass |
-| ATK-11 | Kauf als nicht-existierender Benutzer | 404 | Pass |
+| ATK-11 | Kauf als nicht existierender Benutzer | 404 | Pass |
 | ATK-12 | ends_at vor starts_at | 422 | Pass |
 
 Alle 12 Angriffstests bestanden.

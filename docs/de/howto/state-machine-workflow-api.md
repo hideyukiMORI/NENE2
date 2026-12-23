@@ -1,19 +1,19 @@
 # How-to: Zustandsautomaten-Workflow-API
 
 > **FT-Referenz**: FT349 (`NENE2-FT/workflowlog`) — Zustandsautomaten-Workflow-Instanzen mit
-> fest codierter Übergangs-Map, `allowed_next` in Antworten, Übergangshistorie-Protokoll, Erzwingung
+> fest codierter Übergangs-Map, `allowed_next` in Antworten, Übergangsverlaufsprotokoll, Erzwingung
 > terminaler Zustände, Zustandsfilter beim Auflisten; 13 Tests PASS.
 
 Diese Anleitung zeigt, wie eine Workflow-Engine mit einem Zustandsautomaten aufgebaut wird: erlaubte
 Zustandsübergänge definieren, Workflow-Instanzen erstellen, sie unter Angabe des Akteurs durch die Zustände
-führen und die vollständige Übergangshistorie protokollieren.
+führen und den vollständigen Übergangsverlauf protokollieren.
 
 ## Schema
 
 ```sql
 CREATE TABLE instances (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
-    workflow      TEXT    NOT NULL,          -- z.B. "order"
+    workflow      TEXT    NOT NULL,          -- z. B. "order"
     current_state TEXT    NOT NULL,
     context       TEXT    NOT NULL DEFAULT '{}',  -- JSON
     created_at    TEXT    NOT NULL,
@@ -55,7 +55,7 @@ draft ──┬──► submitted ──┬──► approved ──► fulfill
 |---------|------------------------------------------------|-------------------------------|
 | `POST`  | `/workflows/{workflow}/instances`              | Workflow-Instanz erstellen     |
 | `GET`   | `/workflows/{workflow}/instances`              | Instanzen auflisten            |
-| `GET`   | `/workflows/{workflow}/instances/{id}`         | Instanz mit Historie abrufen   |
+| `GET`   | `/workflows/{workflow}/instances/{id}`         | Instanz mit Verlauf abrufen   |
 | `POST`  | `/workflows/{workflow}/instances/{id}/transition` | Zustandsübergang auslösen  |
 
 ## Instanz erstellen
@@ -97,7 +97,7 @@ GET /workflows/order/instances?state=draft
 → 200  {"instances": [{...}]}  // nur draft-Instanzen
 ```
 
-## Instanz abrufen (mit Historie)
+## Instanz abrufen (mit Verlauf)
 
 ```php
 GET /workflows/order/instances/1
@@ -256,11 +256,11 @@ public function transition(int $id, string $toState, string $actor): ?WorkflowIn
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | `allowed_next` in DB speichern | Veraltete Daten, wenn sich die Übergangs-Map ändert; immer aus aktuellem Zustand berechnen |
 | Freie `to_state`-Eingabe ohne Allowlist-Prüfung erlauben | Angreifer kann Zustand auf beliebigen Wert setzen und Workflow-Logik umgehen |
-| Übergangsprotokollierung weglassen | Kein Audit-Protokoll; die Workflow-Historie lässt sich nicht rekonstruieren, und hängende Instanzen lassen sich nicht debuggen |
+| Übergangsprotokollierung weglassen | Kein Audit-Log; der Workflow-Verlauf lässt sich nicht rekonstruieren, und hängende Instanzen lassen sich nicht debuggen |
 | Für terminale Zustände ein nicht leeres `allowed_next` zurückgeben | Führt Aufrufer irre; terminale Zustände haben stets ein leeres `allowed_next` |
 | 404 für ungültigen Übergang zurückgeben | 404 verbirgt den Unterschied zwischen „Instanz nicht gefunden“ und „Übergang nicht erlaubt“; für Letzteres 409 verwenden |
 | Kein `workflow`-Feld in Instanzen-Tabelle | Instanzen verschiedener Workflow-Typen können nicht unterschieden werden; keine workflow-übergreifende Abfrage möglich |

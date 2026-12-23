@@ -1,6 +1,6 @@
 # ハウツー: ショッピングカート API
 
-> **FT リファレンス**: FT269 (`NENE2-FT/cartlog`) — ショッピングカート: UNIQUE (user_id, product_id) ユーザーごとのカート、アップサート商品追加（数量累積）、quantity=0 自動削除セマンティクス、整数価格/小計、X-User-Id ヘッダー識別
+> **FT リファレンス**: FT269 (`NENE2-FT/cartlog`) — ショッピングカート: UNIQUE (user_id, product_id) ユーザーごとのカート、upsert 商品追加（数量累積）、quantity=0 自動削除セマンティクス、整数価格/小計、X-User-Id ヘッダー識別
 >
 > FT155 (`NENE2-FT/cartlog` 前身) でも検証済み — 同じカートパターン、SQLite、PHP 8.4。
 
@@ -8,7 +8,7 @@
 
 ---
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |--------|------|------|
@@ -58,7 +58,7 @@ CREATE TABLE cart_items (
 
 ---
 
-## アップサート商品追加パターン
+## upsert 商品追加パターン
 
 すでにカートにある商品を追加すると数量が累積されます:
 
@@ -152,7 +152,7 @@ return $this->json->create([
 
 ## X-User-Id ヘッダーによるユーザー識別
 
-FT はカートオーナーを識別するためにシンプルな `X-User-Id` ヘッダー（JWT なし）を使用します:
+FT はカートの所有者を識別するためにシンプルな `X-User-Id` ヘッダー（JWT なし）を使用します:
 
 ```php
 private function requireUserId(ServerRequestInterface $request): ?int
@@ -235,7 +235,7 @@ private function parseAddBody(array $body): array
 
 ---
 
-## AppFactory ワイヤリング例
+## AppFactory 配線例
 
 テストまたは軽量なエントリポイント用にアプリをブートストラップします:
 
@@ -276,7 +276,7 @@ class AppFactory
 }
 ```
 
-`RuntimeApplicationFactory` を使用することで、バリデーション例外 → 422 マッピング、エラーハンドリング、セキュリティヘッダーが自動的に提供されます。
+`RuntimeApplicationFactory` を使用することで、バリデーション例外 → 422 マッピング、エラー処理、セキュリティヘッダーが自動的に提供されます。
 
 ---
 
@@ -300,13 +300,13 @@ $this->assertSame(0, $this->json($res)['count']);
 
 ---
 
-## してはいけないこと
+## やってはいけないこと
 
 | アンチパターン | リスク |
 |---|---|
-| 追加時に `cart_items` に `price` を保存する | 商品価格が変わると古い価格になる; 返金/過剰請求をめぐるトラブル |
+| 追加時に `cart_items` に `price` を保存する | 商品価格が変わると古い価格になる。返金/過剰請求をめぐるトラブル |
 | 価格に `FLOAT` を使用する | 金額の合計で浮動小数点の丸め誤差が生じる |
-| 公開 API で `X-User-Id` を使用する | 簡単に偽装できる; 代わりに JWT/セッションを使用する |
-| `quantity: 0` で数量ゼロの行を保存できるようにする | `CHECK (quantity > 0)` に違反; セマンティクスが紛らわしい |
-| アップサートに `INSERT OR REPLACE` を使用する | `id` と `added_at` がリセットされる; 追加順を保つソートが崩れる |
+| 公開 API で `X-User-Id` を使用する | 簡単に偽装できる。代わりに JWT/セッションを使用する |
+| `quantity: 0` で数量ゼロの行を保存できるようにする | `CHECK (quantity > 0)` に違反。セマンティクスが紛らわしい |
+| upsert に `INSERT OR REPLACE` を使用する | `id` と `added_at` がリセットされる。追加順を保つソートが崩れる |
 | `UNIQUE (user_id, product_id)` 制約なし | 競合状態でカートに重複行が作成される |

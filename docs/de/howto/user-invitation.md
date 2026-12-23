@@ -2,7 +2,7 @@
 
 Neue Benutzer per E-Mail einladen, Ablauf durchsetzen und Missbrauch mit tokenbasierten Einladungen verhindern.
 
-## Überblick
+## Übersicht
 
 Ein Einladungssystem ermöglicht es bestehenden Benutzern, die Erstellung neuer Konten zu veranlassen. Die wichtigsten Invarianten sind:
 
@@ -11,7 +11,7 @@ Ein Einladungssystem ermöglicht es bestehenden Benutzern, die Erstellung neuer 
 - Nur der ursprüngliche Einlader kann eine Einladung stornieren.
 - Angenommene und stornierte Tokens können nicht wiederverwendet werden.
 
-## Datenbankschema
+## Schema
 
 ```sql
 CREATE TABLE users (
@@ -42,7 +42,7 @@ Immer `bin2hex(random_bytes(32))` verwenden — 64 Hex-Zeichen, 256 Bit Entropie
 $token = bin2hex(random_bytes(32));
 ```
 
-Niemals sequenzielle IDs, UUIDs oder kurze Strings als Einladungstoken verwenden. Ein erratbares Token lässt einen Angreifer jede ausstehende Einladung annehmen.
+Niemals sequenzielle IDs, UUIDs oder kurze Strings als Einladungs-Token verwenden. Ein erratbares Token lässt einen Angreifer jede ausstehende Einladung annehmen.
 
 ## Einladung senden
 
@@ -83,7 +83,7 @@ if (!$invite->isPending()) {
 }
 ```
 
-`isExpired` vergleicht die Timestamp-Strings direkt — bei Datetime-Strings im Format `Y-m-d H:i:s` entspricht die lexikografische der chronologischen Reihenfolge:
+`isExpired` vergleicht die Zeitstempel-Strings direkt — bei Datetime-Strings im Format `Y-m-d H:i:s` entspricht die lexikografische der chronologischen Reihenfolge:
 
 ```php
 public function isExpired(string $now): bool
@@ -111,9 +111,9 @@ if (!$invite->isPending()) {
 }
 ```
 
-403 (nicht 404) zurückgeben, wenn die Eigentümerschaftsprüfung fehlschlägt — 404 würde zwar verbergen, dass der Angreifer ein echtes Token gefunden hat, aber 403 ist hier semantisch korrekt, da die Ressource existiert, die Aktion aber verboten ist.
+403 (nicht 404) zurückgeben, wenn die Eigentümerprüfung fehlschlägt — 404 würde zwar verbergen, dass der Angreifer ein echtes Token gefunden hat, aber 403 ist hier semantisch korrekt, da die Ressource existiert, die Aktion aber verboten ist.
 
-## Zustandsmaschine
+## Zustandsautomat
 
 ```
 pending ──accept──► accepted
@@ -134,7 +134,7 @@ Sobald eine Einladung `pending` verlässt, sind keine weiteren Übergänge erlau
 | Kein E-Mail-PII-Leak | 409-Body enthüllt die eingeladene E-Mail nicht |
 | SQL-Injection | Durchgehend parametrisierte PDO-Abfragen |
 
-## Routenübersicht
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |---------|------|--------------|

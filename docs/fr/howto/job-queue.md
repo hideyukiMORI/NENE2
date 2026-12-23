@@ -1,14 +1,14 @@
-# File de travaux en arrière-plan avec relance et idempotence
+# File de jobs en arrière-plan avec nouvelles tentatives et idempotence
 
-Ce guide couvre l'implémentation d'une file de travaux en arrière-plan persistante dans les applications NENE2. Le pattern prend en charge les files de priorité, la relance automatique avec un compteur de relances et la création idempotente de travaux.
+Ce guide couvre l'implémentation d'une file de jobs en arrière-plan persistante dans les applications NENE2. Le pattern prend en charge les files de priorité, les nouvelles tentatives automatiques avec un compteur de tentatives et la création idempotente de jobs.
 
-## Concepts fondamentaux
+## Concepts clés
 
-Une file de travaux découple le travail des cycles de requêtes HTTP. Le gestionnaire HTTP met en file un travail et retourne immédiatement ; un processus worker séparé réclame et exécute les travaux.
+Une file de jobs découple le travail des cycles de requêtes HTTP. Le handler HTTP met en file un job et retourne immédiatement ; un processus worker séparé réclame et exécute les jobs.
 
-États clés : `pending` → `running` → `completed` ou `failed` (avec remise en file automatique s'il reste des relances).
+États clés : `pending` → `running` → `completed` ou `failed` (avec remise en file automatique s'il reste des tentatives).
 
-## Conception du schéma
+## Schéma
 
 ```sql
 CREATE TABLE IF NOT EXISTS jobs (
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 
 `idempotency_key UNIQUE` est appliqué au niveau de la base de données, pas seulement au niveau de l'application. Cela évite les conditions de course dans lesquelles deux requêtes HTTP concurrentes passent la vérification au niveau de l'application et tentent toutes deux un INSERT.
 
-## Cycle de vie du travail
+## Cycle de vie du job
 
 ```
 POST /jobs                  → pending (retry_count=0)
@@ -40,9 +40,9 @@ POST /jobs/{id}/fail        → pending (retry_count+1) si des relances restent
                             → failed si retry_count >= max_retries
 ```
 
-## Logique de relance
+## Logique de nouvelle tentative
 
-Quand un worker appelle `fail`, le repository décide de remettre le travail en file ou de le marquer comme définitivement échoué :
+Quand un worker appelle `fail`, le repository décide de remettre le job en file ou de le marquer comme définitivement échoué :
 
 ```php
 public function fail(int $id, string $error, string $now): ?Job
@@ -69,11 +69,11 @@ public function fail(int $id, string $error, string $now): ?Job
 }
 ```
 
-Le champ `error` stocke la raison du dernier échec même lors d'une remise en file, ce qui donne aux opérateurs des informations de diagnostic dans l'enregistrement du travail.
+Le champ `error` stocke la raison du dernier échec même lors d'une remise en file, ce qui donne aux opérateurs des informations de diagnostic dans l'enregistrement du job.
 
 ## Idempotence
 
-Passer une `idempotency_key` lors de la création d'un travail pour que le client HTTP puisse réessayer l'opération sans risque :
+Passer une `idempotency_key` lors de la création d'un job pour que le client HTTP puisse réessayer l'opération sans risque :
 
 ```http
 POST /jobs
@@ -86,8 +86,8 @@ Content-Type: application/json
 }
 ```
 
-- Premier appel : `201 Created` — travail créé.
-- Appels suivants avec la même clé : `200 OK` — travail existant retourné, aucun doublon créé.
+- Premier appel : `201 Created` — job créé.
+- Appels suivants avec la même clé : `200 OK` — job existant retourné, aucun doublon créé.
 
 La contrainte `UNIQUE` de la base de données sur `idempotency_key` est le filet de sécurité. Vérifier d'abord au niveau de l'application, pour ne pas faire de la gestion d'exceptions le chemin d'exécution principal :
 
@@ -104,7 +104,7 @@ return $this->json->create($job->toArray(), 201);
 
 ## File de priorité
 
-Les travaux sont réclamés par priorité DESC, puis created_at ASC (FIFO au sein d'un même niveau) :
+Les jobs sont réclamés par priorité DESC, puis created_at ASC (FIFO au sein d'un même niveau) :
 
 ```sql
 SELECT * FROM jobs
@@ -138,34 +138,34 @@ boucle:
     POST /jobs/{job.id}/fail { error: erreur.message }
 ```
 
-Les workers s'identifient avec `worker_id` pour que les opérateurs puissent voir quel worker détient un travail et diagnostiquer les workers bloqués.
+Les workers s'identifient avec `worker_id` pour que les opérateurs puissent voir quel worker détient un job et diagnostiquer les workers bloqués.
 
-## Détection de travaux bloqués
+## Détection de jobs bloqués
 
-Les travaux en statut `running` avec un horodatage `claimed_at` antérieur à un certain seuil sont considérés comme bloqués (le worker a probablement planté). Un processus de maintenance devrait les détecter et les remettre en file :
+Les jobs en statut `running` avec un horodatage `claimed_at` antérieur à un certain seuil sont considérés comme bloqués (le worker a probablement planté). Un processus de maintenance devrait les détecter et les remettre en file :
 
 ```sql
 UPDATE jobs
 SET status = 'pending', retry_count = retry_count + 1,
     claimed_at = NULL, worker_id = NULL, updated_at = ?
 WHERE status = 'running'
-  AND claimed_at < ?             -- plus vieux que le seuil de timeout
+  AND claimed_at < ?             -- plus vieux que le seuil du délai d'expiration
   AND retry_count < max_retries
 ```
 
-## max_retries=0 pour les travaux non relançables
+## max_retries=0 pour les jobs à ne pas réessayer
 
-Certains travaux ne doivent pas être relancés (ex. paiements, webhooks externes où le replay causerait des dommages). Définir `max_retries: 0` lors de la création :
+Certains jobs ne doivent pas être réessayés (ex. paiements, webhooks externes où le rejeu causerait des dommages). Définir `max_retries: 0` lors de la création :
 
 ```json
 { "type": "charge-card", "max_retries": 0, "idempotency_key": "charge-order-99" }
 ```
 
-Le premier appel `fail` fait passer immédiatement le travail à `failed`.
+Le premier appel `fail` fait passer immédiatement le job à `failed`.
 
 ## Décisions de conception
 
-**Pourquoi la logique de relance dans le repository et non dans le worker ?** La décision de remettre en file est un invariant de la couche de données (retry_count < max_retries), pas de la logique métier. La placer dans le repository garde les workers simples et évite les incohérences dues à des workers qui implémenteraient la vérification différemment.
+**Pourquoi la logique de nouvelle tentative dans le repository et non dans le worker ?** La décision de remettre en file est un invariant de la couche de données (retry_count < max_retries), pas de la logique métier. La placer dans le repository garde les workers simples et évite les incohérences dues à des workers qui implémenteraient la vérification différemment.
 
 **Pourquoi la contrainte UNIQUE sur idempotency_key au niveau DB ?** Les vérifications au niveau de l'application sont sujettes à des conditions de course en cas de requêtes concurrentes. La contrainte DB est la garde faisant autorité ; la vérification au niveau de l'application est une optimisation pour éviter de dépendre de la gestion d'exceptions.
 

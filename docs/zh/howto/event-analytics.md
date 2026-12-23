@@ -6,7 +6,7 @@
 
 ---
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 描述 |
 |------|------|------|
@@ -198,7 +198,7 @@ $properties = isset($body['properties']) && is_array($body['properties'])
 
 ## 相关操作指南
 
-- [`admin-report-aggregation.md`](admin-report-aggregation.md) ——管理员报告的 SQL 聚合模式
-- [`shift-management.md`](shift-management.md) ——日期范围限制、聚合查询
-- [`pagination.md`](pagination.md) ——`PaginationQueryParser` 和 `PaginationResponse`
-- [`iso-datetime-validation.md`](iso-datetime-validation.md) ——`occurred_at` 的 ISO 8601 往返校验
+- [`admin-report-aggregation.md`](admin-report-aggregation.md)——管理员报告的 SQL 聚合模式
+- [`shift-management.md`](shift-management.md)——日期范围限制、聚合查询
+- [`pagination.md`](pagination.md)——`PaginationQueryParser` 和 `PaginationResponse`
+- [`iso-datetime-validation.md`](iso-datetime-validation.md)——`occurred_at` 的 ISO 8601 往返校验

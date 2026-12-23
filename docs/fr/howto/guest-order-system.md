@@ -2,7 +2,7 @@
 
 Ce guide explique comment construire un flux de commande e-commerce où les utilisateurs ajoutent des produits à un panier, vérifient le stock et passent une commande qui capture des instantanés de prix dans les articles de commande.
 
-**Essai sur le terrain** : FT139  
+**Field Trial** : FT139  
 **Version NENE2** : ^1.5  
 **Sujets couverts** : jointures multi-tables, validation du stock, instantané de prix dans order_items, isolation du panier, calcul du total avec `array_sum`
 
@@ -19,7 +19,7 @@ Ce guide explique comment construire un flux de commande e-commerce où les util
 
 ---
 
-## Schéma de base de données
+## Schéma
 
 ```sql
 CREATE TABLE products (
@@ -159,7 +159,7 @@ Le total est calculé en PHP à partir du résultat de la requête avec jointure
 
 ## Isolation du panier par utilisateur
 
-Les articles du panier sont toujours filtrés par `user_id`. Chaque utilisateur ne voit et ne modifie que son propre panier. Le gestionnaire `GET /cart` retourne une liste vide pour les utilisateurs sans articles — jamais le panier d'un autre utilisateur.
+Les articles du panier sont toujours filtrés par `user_id`. Chaque utilisateur ne voit et ne modifie que son propre panier. Le handler `GET /cart` retourne une liste vide pour les utilisateurs sans articles — jamais le panier d'un autre utilisateur.
 
 ---
 

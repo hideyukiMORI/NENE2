@@ -16,7 +16,7 @@ CREATE TABLE documents (
 );
 ```
 
-`version` est le jeton de concurrence qui fait foi. L'ETag est `"v{version}"`.
+`version` est le token de concurrence qui fait foi. L'ETag est `"v{version}"`.
 
 ## Endpoints
 
@@ -64,7 +64,7 @@ PUT /documents/1
 {"title": "No lock"}
 → 428 Precondition Required
 
-// Wildcard — contourne la vérification de version
+// Joker — contourne la vérification de version
 PUT /documents/1  If-Match: *
 → 200  // réussit toujours si le document existe
 ```
@@ -110,7 +110,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
         return $this->json->create(['error' => 'Not found'], 404);
     }
 
-    // Vérification du wildcard ou de la correspondance exacte de version
+    // Vérification du joker ou de la correspondance exacte de version
     $currentETag = '"v' . $doc['version'] . '"';
     if ($ifMatch !== '*' && $ifMatch !== $currentETag) {
         return $this->problems->create(
@@ -132,24 +132,24 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker
 
-### ATK-01 — Brute force d'ETag pour contourner la précondition ✅ SAFE
+### ATK-01 — Force brute d'ETag pour contourner la précondition ✅ SAFE
 
 **Attaque** : L'attaquant essaie successivement `"v1"`, `"v2"`, `"v3"` jusqu'à trouver la version courante pour forcer une mise à jour.
-**Résultat** : SAFE — Le brute force d'ETag est possible sur un compteur séquentiel simple, mais la mise à jour reste une écriture légitime. La réponse 412 ne révèle rien sur la version courante ; l'attaquant doit faire un GET pour confirmer. Dans les scénarios à haute valeur, utiliser des ETags opaques (ex. `hash('sha256', $version . $secret)`).
+**Résultat** : SAFE — La force brute d'ETag est possible sur un compteur séquentiel simple, mais la mise à jour reste une écriture légitime. La réponse 412 ne révèle rien sur la version courante ; l'attaquant doit faire un GET pour confirmer. Dans les scénarios à haute valeur, utiliser des ETags opaques (ex. `hash('sha256', $version . $secret)`).
 
 ---
 
 ### ATK-02 — Omission de If-Match pour forcer une écriture inconditionnelle 🚫 BLOCKED
 
 **Attaque** : L'attaquant envoie un PUT sans en-tête `If-Match`, espérant que le serveur accepte les écritures inconditionnelles.
-**Résultat** : BLOCKED — Un en-tête `If-Match` manquant retourne 428 Precondition Required. L'endpoint rejette toutes les écritures sans jeton de verrou.
+**Résultat** : BLOCKED — Un en-tête `If-Match` manquant retourne 428 Precondition Required. L'endpoint rejette toutes les écritures sans token de verrou.
 
 ---
 
-### ATK-03 — Wildcard If-Match: * pour contourner la vérification de version 🚫 BLOCKED
+### ATK-03 — Joker If-Match: * pour contourner la vérification de version 🚫 BLOCKED
 
 **Attaque** : L'attaquant envoie `If-Match: *` pour écraser inconditionnellement, ignorant la concurrence.
-**Résultat** : BLOCKED — Le wildcard est accepté par conception (correspond à toute version existante) mais le document doit exister (404 sinon). C'est conforme à la spec HTTP : `*` signifie "existe" ; acceptable pour les opérations admin. Pour les mutations utilisateur, restreindre le wildcard aux rôles admin.
+**Résultat** : BLOCKED — Le joker est accepté par conception (correspond à toute version existante) mais le document doit exister (404 sinon). C'est conforme à la spec HTTP : `*` signifie « existe » ; acceptable pour les opérations admin. Pour les mutations utilisateur, restreindre le joker aux rôles admin.
 
 ---
 
@@ -188,17 +188,17 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ---
 
-### ATK-09 — Replay du précédent ETag réussi ✅ SAFE
+### ATK-09 — Rejeu du précédent ETag réussi ✅ SAFE
 
 **Attaque** : Après une mise à jour réussie (`v1→v2`), l'attaquant rejoue `If-Match: "v2"` pour faire une autre mise à jour.
-**Résultat** : SAFE — C'est un comportement valide — l'attaquant a un jeton courant. Le problème est qu'un tiers ne devrait pas pouvoir utiliser le jeton d'un autre utilisateur. L'autorisation (vérification de propriété) est le garde-fou ; l'ETag ne prévient que les collisions concurrentes.
+**Résultat** : SAFE — C'est un comportement valide — l'attaquant a un token courant. Le problème est qu'un tiers ne devrait pas pouvoir utiliser le token d'un autre utilisateur. L'autorisation (vérification de propriété) est le garde-fou ; l'ETag ne prévient que les collisions concurrentes.
 
 ---
 
 ### ATK-10 — Dépassement du compteur de version 🚫 BLOCKED
 
 **Attaque** : Forcer le compteur de version à déborder en faisant des millions de mises à jour.
-**Résultat** : BLOCKED — Les entiers PHP sont en 64 bits (max ~9,2 × 10^18). Atteindre le dépassement est infaisable en pratique. Le rate limiting protège contre les boucles de mises à jour rapides.
+**Résultat** : BLOCKED — Les entiers PHP sont en 64 bits (max ~9,2 × 10^18). Atteindre le dépassement est infaisable en pratique. La limitation de débit protège contre les boucles de mises à jour rapides.
 
 ---
 
@@ -220,15 +220,15 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 | ID | Attaque | Résultat |
 |----|---------|----------|
-| ATK-01 | Brute force d'ETag | ✅ SAFE (séquentiel, voir note) |
+| ATK-01 | Force brute d'ETag | ✅ SAFE (séquentiel, voir note) |
 | ATK-02 | Omission de If-Match | 🚫 BLOCKED |
-| ATK-03 | Contournement wildcard If-Match | 🚫 BLOCKED |
+| ATK-03 | Contournement joker If-Match | 🚫 BLOCKED |
 | ATK-04 | Condition de course entre écritures concurrentes | 🚫 BLOCKED |
 | ATK-05 | ETag arbitraire injecté | 🚫 BLOCKED |
 | ATK-06 | Injection d'en-tête via If-Match | 🚫 BLOCKED |
 | ATK-07 | Suppression avec ETag périmé | 🚫 BLOCKED |
 | ATK-08 | Version négative/zéro dans ETag | 🚫 BLOCKED |
-| ATK-09 | Replay de l'ETag précédent | ✅ SAFE (problème d'autorisation, pas d'ETag) |
+| ATK-09 | Rejeu de l'ETag précédent | ✅ SAFE (problème d'autorisation, pas d'ETag) |
 | ATK-10 | Dépassement du compteur de version | 🚫 BLOCKED |
 | ATK-11 | Usurpation d'ETag dans la réponse | 🚫 BLOCKED |
 | ATK-12 | DELETE sans If-Match | 🚫 BLOCKED |
@@ -237,12 +237,12 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|
-| Autoriser PUT/DELETE sans If-Match | Toute écriture sans jeton de verrou peut causer des mises à jour perdues |
+| Autoriser PUT/DELETE sans If-Match | Toute écriture sans token de verrou peut causer des mises à jour perdues |
 | Retourner 200 sur ETag périmé (écrasement silencieux) | Mise à jour perdue : le dernier à écrire l'emporte, les modifications concurrentes sont perdues silencieusement |
 | Utiliser un ETag basé sur un horodatage (ex. une valeur `Last-Modified`) | Un décalage d'horloge cause des 412 intempestifs ou de fausses correspondances |
-| Ne pas supporter le wildcard `*` de If-Match | Casse les outils admin et la conformité RFC 7232 |
+| Ne pas supporter le joker `*` de If-Match | Casse les outils admin et la conformité RFC 7232 |
 | Pas de vérification de version au niveau DB dans la clause WHERE | La vérification applicative réussit, mais une écriture DB concurrente s'intercale |

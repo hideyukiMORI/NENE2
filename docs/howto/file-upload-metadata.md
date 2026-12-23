@@ -1,16 +1,16 @@
 ---
-title: "How-to: File Upload Metadata API (VULN-A~L)"
+title: "How-to: File Upload Metadata API (VULN-A through VULN-L)"
 category: security
 tags: [file-upload, metadata, vulnerability-assessment, ownership]
 difficulty: advanced
 related: [file-upload, file-metadata-sharing, file-sharing-api]
 ---
 
-# How-to: File Upload Metadata API (VULN-A~L)
+# How-to: File Upload Metadata API (VULN-A through VULN-L)
 
 This guide demonstrates how to manage file upload metadata securely, covering selected items from the VULN-A through VULN-L checklist.
 
-## Pattern Overview
+## Overview
 
 Files are not stored by this API — only their metadata (filename, MIME type, size) is recorded. The actual file transfer is handled separately (e.g., direct-to-S3). This is a common pattern for tracking upload history and enforcing constraints.
 
@@ -99,7 +99,7 @@ Zero and negative sizes are rejected.
 - `size_bytes` must pass `is_int()` — string `"1024"` and float `100.5` are rejected.
 - `is_public` must pass `is_bool()` — string `"true"` and integer `1` are rejected.
 
-## Validation Summary
+## Validation Rules
 
 | Field | Rule |
 |---|---|
@@ -109,7 +109,7 @@ Zero and negative sizes are rejected.
 | `size_bytes` | Integer 1–104,857,600 (100 MiB) |
 | `is_public` | Boolean only |
 
-## Routes
+## Endpoints
 
 ```
 POST   /uploads              Register upload metadata (X-User-Id required)
@@ -118,7 +118,7 @@ DELETE /uploads/{id}         Delete record (owner or admin)
 GET    /users/{userId}/uploads  List user's uploads (owner or admin)
 ```
 
-## See Also
+## Related
 
 - FT210 source: `../NENE2-FT/uploadlog/`
 - Related: `docs/howto/wish-list-api.md` (FT207, which also includes a VULN assessment)

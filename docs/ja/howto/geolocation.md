@@ -1,4 +1,4 @@
-# ジオロケーション検索の追加方法
+# 位置情報検索の追加方法
 
 緯度/経度の地点を保存し、近接検索（nearby、半径指定）またはバウンディングボックスで検索します。
 
@@ -15,7 +15,7 @@ CREATE TABLE places (
 );
 ```
 
-## ハーバーサイン距離（GeoCalculator）
+## Haversine 距離（GeoCalculator）
 
 SQLite の三角関数はすべてのビルドで利用できるわけではないため、SQL のバウンディングボックスによる事前フィルターの後に PHP で距離を計算します。
 
@@ -63,7 +63,7 @@ $candidates = $this->repo->findInBoundingBox(
     $box['min_lat'], $box['max_lat'], $box['min_lng'], $box['max_lng'],
 );
 
-// 2. 正確なハーバーサインフィルター + ソート
+// 2. 正確な Haversine フィルター + ソート
 $results = [];
 foreach ($candidates as $place) {
     $dist = $this->geo->haversineKm($lat, $lng, (float) $place['latitude'], (float) $place['longitude']);
@@ -76,7 +76,7 @@ usort($results, static fn(array $a, array $b) => $a['distance_km'] <=> $b['dista
 
 ## ルート登録順序
 
-`nearby`/`bbox` がパターンパスの `{id}` として解析されないよう、固定パスを**先に**登録してください:
+`nearby`/`bbox` がパターンパスの `{id}` としてパースされないよう、固定パスを**先に**登録してください:
 
 ```php
 $router->get('/places/nearby', $this->handleNearby(...));  // 固定 — 先に登録
@@ -106,7 +106,7 @@ if ($vals['min_lat'] > $vals['max_lat']) { throw new ValidationException([...]);
 if ($vals['min_lng'] > $vals['max_lng']) { throw new ValidationException([...]); }
 ```
 
-## セキュリティノート
+## セキュリティ上の注意
 
 - すべての座標入力は数値かつ範囲内であることを検証し、クエリはパラメーター化して SQL インジェクションを防止。
 - 半径は `MAX_RADIUS_KM`（20,000 km）にクランプして異常なバウンディングボックスを防止。

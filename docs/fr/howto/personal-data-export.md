@@ -25,7 +25,7 @@ CREATE TABLE data_exports (
 
 ## Génération du token
 
-Utiliser `bin2hex(random_bytes(32))` — 64 caractères hex, 256 bits d'entropie. Les IDs séquentiels, horodatages ou tokens basés sur MD5 sont devinables et ne doivent pas être utilisés pour les tokens de téléchargement.
+Utiliser `bin2hex(random_bytes(32))` — 64 caractères hex, 256 bits d'entropie. Les ID séquentiels, horodatages ou tokens basés sur MD5 sont devinables et ne doivent pas être utilisés pour les tokens de téléchargement.
 
 ```php
 $token = bin2hex(random_bytes(32));
@@ -33,7 +33,7 @@ $token = bin2hex(random_bytes(32));
 
 ## Exclusion des champs sensibles
 
-Le payload d'export ne doit jamais contenir de credentials ni de champs dont l'utilisateur n'a pas explicitement accepté l'export. Les exclure au niveau du repository, pas au niveau HTTP :
+Le payload d'export ne doit jamais contenir d'identifiants ni de champs dont l'utilisateur n'a pas explicitement accepté l'export. Les exclure au niveau du repository, pas au niveau HTTP :
 
 ```php
 public function processExport(string $token, User $user, array $activities, string $now): DataExport
@@ -74,7 +74,7 @@ if ($export->isExpired($now)) {
 
 Sans la vérification dans `processExport`, un worker qui reçoit un job périmé écrirait les données de l'utilisateur en DB même si la fenêtre de téléchargement est fermée, créant des enregistrements orphelins contenant des données sensibles dans leur payload.
 
-## Flux de statut
+## Machine à états
 
 ```
 pending ──(process appelé, non expiré)──▶ ready ──(download appelé)──▶ [payload servi]
@@ -90,10 +90,10 @@ pending ──(process appelé, non expiré)──▶ ready ──(download appe
 ## Décisions de conception
 
 **Pourquoi une étape `process` séparée plutôt qu'une génération synchrone ?**
-Les payloads d'export peuvent être volumineux (des années de données d'activité). Générer de façon synchrone dans le gestionnaire HTTP risque de provoquer des timeouts et mobilise un worker. Le pattern asynchrone permet à l'utilisateur de demander un export et de revenir le consulter plus tard. Dans ce field trial (FT), l'étape de traitement est exposée comme une API pour simuler l'invocation d'un worker.
+Les payloads d'export peuvent être volumineux (des années de données d'activité). Générer de façon synchrone dans le handler HTTP risque de provoquer des délais d'expiration et mobilise un worker. Le pattern asynchrone permet à l'utilisateur de demander un export et de revenir le consulter plus tard. Dans ce Field Trial (FT), l'étape de traitement est exposée comme une API pour simuler l'invocation d'un worker.
 
 **Pourquoi utiliser le token dans l'URL de téléchargement plutôt que l'ID d'export ?**
 Un ID entier séquentiel est vulnérable aux IDOR — l'utilisateur 1 pourrait télécharger l'export de l'utilisateur 2 en incrémentant l'ID. Un token aléatoire opaque rend l'URL de téléchargement impossible à deviner.
 
 **L'endpoint `process` devrait-il être public ?**
-En production, non. L'endpoint de traitement ne devrait être appelé que par des workers internes (via clé API, réseau interne ou file d'attente). Dans ce FT, il est exposé pour faciliter les tests. L'entropie du token offre une certaine protection mais ne remplace pas une authentification de worker appropriée.
+En production, non. L'endpoint de traitement ne devrait être appelé que par des workers internes (via clé d'API, réseau interne ou file d'attente). Dans ce FT, il est exposé pour faciliter les tests. L'entropie du token offre une certaine protection mais ne remplace pas une authentification de worker appropriée.

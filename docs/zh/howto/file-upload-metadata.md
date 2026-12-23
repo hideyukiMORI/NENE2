@@ -1,8 +1,8 @@
-# 操作指南：文件上传元数据 API（VULN-A~L）
+# 操作指南：文件上传元数据 API（VULN-A 至 VULN-L）
 
 本指南演示如何安全地管理文件上传元数据，涵盖 VULN-A 至 VULN-L 检查清单中的部分项目。
 
-## 模式概述
+## 概述
 
 此 API 不存储文件本身——只记录元数据（文件名、MIME 类型、大小）。实际文件传输由其他方式处理（例如直传 S3）。这是追踪上传历史并强制执行约束的常见模式。
 
@@ -87,11 +87,11 @@ if (!is_int($sizeBytes) || $sizeBytes < 1 || $sizeBytes > self::MAX_SIZE) {
 
 ## VULN-J：类型混淆
 
-- `mime_type` 必须通过 `is_string()` 检查 — 整数 `123` 会被拒绝。
-- `size_bytes` 必须通过 `is_int()` 检查 — 字符串 `"1024"` 和浮点数 `100.5` 会被拒绝。
-- `is_public` 必须通过 `is_bool()` 检查 — 字符串 `"true"` 和整数 `1` 会被拒绝。
+- `mime_type` 必须通过 `is_string()` 检查——整数 `123` 会被拒绝。
+- `size_bytes` 必须通过 `is_int()` 检查——字符串 `"1024"` 和浮点数 `100.5` 会被拒绝。
+- `is_public` 必须通过 `is_bool()` 检查——字符串 `"true"` 和整数 `1` 会被拒绝。
 
-## 校验汇总
+## 校验规则
 
 | 字段 | 规则 |
 |------|------|
@@ -101,7 +101,7 @@ if (!is_int($sizeBytes) || $sizeBytes < 1 || $sizeBytes > self::MAX_SIZE) {
 | `size_bytes` | 整数 1–104,857,600（100 MiB） |
 | `is_public` | 仅布尔型 |
 
-## 路由
+## 端点
 
 ```
 POST   /uploads              注册上传元数据（需要 X-User-Id）
@@ -110,7 +110,7 @@ DELETE /uploads/{id}         删除记录（所有者或管理员）
 GET    /users/{userId}/uploads  列出用户的上传（所有者或管理员）
 ```
 
-## 参见
+## 相关内容
 
 - FT210 源码：`../NENE2-FT/uploadlog/`
 - 相关：`docs/howto/wish-list-api.md`（FT207，也包含 VULN 评估）

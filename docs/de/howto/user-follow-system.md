@@ -19,7 +19,7 @@ Eine REST-API, die es Benutzern ermöglicht:
 
 ---
 
-## Datenbankschema
+## Schema
 
 ```sql
 CREATE TABLE users (
@@ -47,7 +47,7 @@ Zwei Constraints leisten die Hauptarbeit auf DB-Ebene:
 
 ---
 
-## API-Endpunkte
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |---------|------|--------------|

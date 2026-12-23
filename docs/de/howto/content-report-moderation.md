@@ -3,7 +3,7 @@
 Implementierungsleitfaden für ein System zum Melden und Moderieren von Inhalten (Artikeln).
 Erläutert RBAC (rollenbasierte Zugriffskontrolle), IDOR-Prävention, idempotente Meldungen und Statusübergänge in nur eine Richtung.
 
-## Überblick
+## Übersicht
 
 - Benutzer melden Artikel (idempotent: erneutes Melden desselben Artikels gibt 200 zurück)
 - Nur Moderatoren können die Meldungsliste einsehen, Meldungen erledigen oder abweisen
@@ -20,7 +20,7 @@ Erläutert RBAC (rollenbasierte Zugriffskontrolle), IDOR-Prävention, idempotent
 | `PUT` | `/reports/{id}/resolve` | Meldung erledigen (nur Moderatoren) |
 | `PUT` | `/reports/{id}/dismiss` | Meldung abweisen (nur Moderatoren) |
 
-## Datenbankdesign
+## Schema
 
 ```sql
 CREATE TABLE users (

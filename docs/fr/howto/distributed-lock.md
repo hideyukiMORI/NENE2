@@ -99,7 +99,7 @@ Utiliser un enum (pas des chaînes magiques) garantit une gestion exhaustive dan
 { "acquired": false, "resource": "payment:42" }
 ```
 
-`acquired: false` n'est pas une erreur — cela signifie "réessayez plus tard." Pas de statut 4xx ; l'appelant devrait réessayer.
+`acquired: false` n'est pas une erreur — cela signifie « réessayez plus tard. » Pas de statut 4xx ; l'appelant devrait réessayer.
 
 ---
 
@@ -207,7 +207,7 @@ Utiliser un enum (pas des chaînes magiques) garantit une gestion exhaustive dan
 | ATK-12 | Nom de ressource extrêmement long | ⚠️ DESIGN NOTE |
 
 **10 BLOCKED, 1 ALLOWED (par conception), 1 DESIGN NOTE, 0 EXPOSED**
-La vérification de propriétaire, la protection `UNIQUE(resource)` contre les conditions de concurrence, la validation TTL et les requêtes paramétrées bloquent tous les vecteurs d'attaque critiques.
+La vérification de propriétaire, la protection `UNIQUE(resource)` contre les conditions de course, la validation TTL et les requêtes paramétrées bloquent tous les vecteurs d'attaque critiques.
 
 ---
 
@@ -219,7 +219,7 @@ La vérification de propriétaire, la protection `UNIQUE(resource)` contre les c
 | Libération sans vérification de propriétaire | N'importe quel processus peut libérer n'importe quel verrou ; aucune garantie d'exclusivité |
 | Pas de TTL sur les verrous | Le verrou d'un détenteur planté persiste indéfiniment ; deadlock système |
 | Accepter un TTL de 0 ou négatif | Le verrou est déjà expiré à la création ; immédiatement réacquérable |
-| Retourner 404 en cas de non-concordance du propriétaire (libération) | L'appelant ne peut pas distinguer "le verrou n'existe pas" de "mauvais propriétaire" ; utiliser 403 |
+| Retourner 404 en cas de non-concordance du propriétaire (libération) | L'appelant ne peut pas distinguer « le verrou n'existe pas » de « mauvais propriétaire » ; utiliser 403 |
 | Accepter chaîne/float comme TTL | `"3600"` semble valide mais `is_int` échoue ; une vérification stricte du type prévient les bugs subtils |
 | Stocker le propriétaire sans validation | Un propriétaire vide contourne la vérification de propriété ; toujours vérifier que le propriétaire n'est pas vide |
 | Pas de limite de longueur sur resource | La limite de chemin du serveur web est le seul garde-fou ; ajouter une validation explicite |

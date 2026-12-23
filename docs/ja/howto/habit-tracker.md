@@ -7,7 +7,7 @@
 
 ---
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |----------|-------------------------------|------------------------------------|
@@ -177,7 +177,7 @@ CREATE TABLE completions (
 
 ---
 
-## ATK — クラッカー攻撃テスト（FT224）
+## ATK アセスメント — クラッカー視点の攻撃テスト（FT224）
 
 以下の各結果は、攻撃ベクター、観察結果、および判定を記録します: **BLOCKED**（安全）、**EXPOSED**（実際の脆弱性）、**PARTIALLY EXPOSED**（一部のケースが未対応）、**ACCEPTED BY DESIGN**（文書化された意図的なトレードオフ）。
 
@@ -195,12 +195,12 @@ Content-Type: application/json
 **観察結果**: `201 Created` — トークン、セッション、キーなしで成功。
 
 **判定**: **EXPOSED**（FT24 デモの設計上）。
-本番の習慣トラッカーはミューテーションを認証で保護しなければなりません。
+本番の習慣トラッカーは変更操作を認証で保護しなければなりません。
 NENE2 の `MachineApiKeyMiddleware` または JWT Bearer ミドルウェアがこれをカバーします。
 
 ---
 
-### ATK-02 — オーナーシップなし: 任意の習慣を読む/削除する
+### ATK-02 — 所有権なし: 任意の習慣を読む/削除する
 
 **攻撃**: 誰の習慣かを知らずに、すべての習慣を列挙して削除する。
 
@@ -212,7 +212,7 @@ DELETE /habits/1    → 誰が作成したかにかかわらず習慣 #1 を削�
 **観察結果**: 一覧表示で `200 OK`、削除で `200 OK`。
 
 **判定**: **EXPOSED**（FT24 デモの設計上）。
-`user_id` カラムと書き込みパスでのオーナーシップチェックを追加し、未認可アクセスには 404（403 ではなく）を返してください（IDOR 保護 — FT222 `notificationlog` 参照）。
+`user_id` カラムと書き込みパスでの所有権チェックを追加し、未認可アクセスには 404（403 ではなく）を返してください（IDOR 防止 — FT222 `notificationlog` 参照）。
 
 ---
 
@@ -390,7 +390,7 @@ GET /habits?frequency='; DROP TABLE habits; --
 | # | ベクター | 判定 |
 |---|--------|---------|
 | ATK-01 | 認証なし | EXPOSED（設計上） |
-| ATK-02 | オーナーシップなし / IDOR | EXPOSED（設計上） |
+| ATK-02 | 所有権なし / IDOR | EXPOSED（設計上） |
 | ATK-03 | SQL インジェクション | BLOCKED |
 | ATK-04 | 実在しない日付 | EXPOSED |
 | ATK-05 | 数値でないパス ID | BLOCKED |
@@ -403,7 +403,7 @@ GET /habits?frequency='; DROP TABLE habits; --
 | ATK-12 | クエリ文字列でのパストラバーサル/インジェクション | BLOCKED |
 
 **本番前に修正すべき実際の脆弱性**:
-1. **ATK-01/02** — 認証とオーナーシップを追加する
+1. **ATK-01/02** — 認証と所有権を追加する
 2. **ATK-04** — 実在する日付かどうかのバリデーション（`DateTimeImmutable` 経由のラウンドトリップ）を追加する
 3. **ATK-08** — `name`/`note` に `mb_strlen()` 最大長チェックを追加する
 4. **ATK-10** — ビジネスロジックに渡す前に `?today=` をバリデーションする
@@ -412,6 +412,6 @@ GET /habits?frequency='; DROP TABLE habits; --
 
 ## 関連ハウツー
 
-- [`notification-inbox.md`](notification-inbox.md) — IDOR 保護パターン（未認可読み取りに 404）
+- [`notification-inbox.md`](notification-inbox.md) — IDOR 防止パターン（未認可読み取りに 404）
 - [`expense-tracker.md`](expense-tracker.md) — 厳格な `is_int()` 型チェックと ISO 日付ラウンドトリップバリデーション
-- [`session-management.md`](session-management.md) — このパターンの上に追加する認証レイヤー
+- [`session-management.md`](session-management.md) — このパターンの上に追加する認証層

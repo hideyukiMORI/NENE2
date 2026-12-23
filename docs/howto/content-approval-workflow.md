@@ -18,7 +18,7 @@ a full cracker-mindset attack assessment.
 
 ---
 
-## Routes
+## Endpoints
 
 | Method | Path                       | Description                                              |
 |--------|----------------------------|----------------------------------------------------------|
@@ -161,7 +161,7 @@ nullable `reject_reason` column.
 
 ---
 
-## ATK — Cracker-mindset attack test (FT248)
+## ATK assessment — cracker-mindset attack test (FT248)
 
 ### ATK-01 — No authentication: anyone can approve or reject any post
 

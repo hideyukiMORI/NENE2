@@ -9,7 +9,7 @@
 
 ## 步骤 1 — 调用 `PaginationQueryParser::parse()`
 
-用解析器取代手动提取查询参数的代码。它会验证这些值，并在超出范围时抛出 `ValidationException`（→ 422）。
+用解析器取代手动提取查询参数的代码。它会校验这些值，并在超出范围时抛出 `ValidationException`（→ 422）。
 
 ```php
 use Nene2\Http\PaginationQueryParser;
@@ -70,7 +70,7 @@ $pagination = PaginationQueryParser::parse($request, defaultLimit: 10, maxLimit:
 
 ## 工作原理
 
-`PaginationQueryParser::parse()` 读取 PSR-7 请求的 `getQueryParams()`，将值转换为 `int`，进行验证后返回 `PaginationQuery` DTO。非数字值会被转换为 `0`（PHP 的 `(int)` 转换行为）；非数字的 `limit` 随后会被 `limit < 1` 检查捕获。
+`PaginationQueryParser::parse()` 读取 PSR-7 请求的 `getQueryParams()`，将值转换为 `int`，进行校验后返回 `PaginationQuery` DTO。非数字值会被转换为 `0`（PHP 的 `(int)` 转换行为）；非数字的 `limit` 随后会被 `limit < 1` 检查捕获。
 
 ## 步骤 4 — 使用 `PaginationResponse` 标准化响应结构
 
@@ -154,11 +154,11 @@ $tags = QueryStringParser::array($request, 'tags'); // list<string>|null
 `array()` 处理 PHP 风格的重复键（`?key[]=v1&key[]=v2`）。PSR-7 实现会在 `getQueryParams()` 中
 将其解析为 `['key' => ['v1', 'v2']]`。当键不存在或值不是数组时返回 `null`。
 
-## 另请参阅
+## 相关内容
 
-- `src/Example/Note/ListNotesHandler.php` — 使用 `PaginationResponse` 的参考实现
-- `src/Example/Tag/ListTagsHandler.php` — 第二个示例
-- `Nene2\Http\PaginationQuery` — 解析后参数的 readonly DTO
-- `Nene2\Http\PaginationQueryParser` — 解析器类
-- `Nene2\Http\PaginationResponse` — 列表响应结构 DTO
-- `Nene2\Http\QueryStringParser` — 其他查询参数的类型化辅助方法
+- `src/Example/Note/ListNotesHandler.php`——使用 `PaginationResponse` 的参考实现
+- `src/Example/Tag/ListTagsHandler.php`——第二个示例
+- `Nene2\Http\PaginationQuery`——解析后参数的 readonly DTO
+- `Nene2\Http\PaginationQueryParser`——解析器类
+- `Nene2\Http\PaginationResponse`——列表响应结构 DTO
+- `Nene2\Http\QueryStringParser`——其他查询参数的类型化辅助方法

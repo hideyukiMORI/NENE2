@@ -1,7 +1,7 @@
 # How-to : Moteur de templates de documents
 
 Démontre le CRUD de templates avec substitution `{{variable}}` et écriture protégée par clé admin.
-Essai sur le terrain : FT197 (`../NENE2-FT/templatelog/`).
+Field Trial : FT197 (`../NENE2-FT/templatelog/`).
 
 ## Résumé du pattern
 - Contrainte `UNIQUE(name)` sur les templates → 409 en cas de doublon

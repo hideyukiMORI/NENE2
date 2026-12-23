@@ -11,7 +11,7 @@ Si ce n'est pas le cas, commencez par [Ajouter un endpoint avec base de données
 > `PdoDatabaseTransactionManager` ouvre une *nouvelle* connexion à chaque appel. Chaque connexion
 > `:memory:` pointe vers une base en mémoire vide *différente*, de sorte que l'exécuteur et la
 > transaction voient des données différentes et que les annulations n'ont aucun effet sur la vue de
-> l'exécuteur. Le symptôme est silencieux : les requêtes renvoient `null` au milieu du callback, ou
+> l'exécuteur. Le symptôme est silencieux : les requêtes retournent `null` au milieu du callback, ou
 > les annulations ne défont pas les écritures effectuées par le test via un exécuteur distinct.
 >
 > Utilisez une base SQLite **basée sur un fichier** dans les tests (voir « [Tester avec une base de
@@ -44,7 +44,7 @@ transaction ouverte. **Cet exécuteur est différent de celui que vous injectez 
 > Les repositories injectés au moment de la construction utilisent une **connexion différente** de
 > celle sur laquelle la transaction s'exécute. Les utiliser à l'intérieur du callback signifie que
 > leurs requêtes s'exécutent en dehors de la transaction : les annulations ne défont pas ces
-> modifications, et les lignes non commitées écrites à l'intérieur du callback peuvent ne pas leur
+> modifications, et les lignes non committées écrites à l'intérieur du callback peuvent ne pas leur
 > être visibles.
 >
 > Le code contenant cette erreur compile et les tests peuvent passer — le bug ne se manifeste qu'avec des
@@ -103,12 +103,12 @@ L'exécuteur du callback est lié à cette connexion spécifique.
 Un `SqliteProductRepository` injecté détient un `PdoDatabaseQueryExecutor` séparé qui
 n'ouvre sa propre connexion qu'à la première utilisation. Les requêtes via le repository
 injecté s'exécutent sur cette autre connexion — en dehors de la transaction — donc une annulation
-ne les défait pas, et une lecture via le repository injecté peut ne pas voir les lignes non commitées
+ne les défait pas, et une lecture via le repository injecté peut ne pas voir les lignes non committées
 du callback.
 
 ---
 
-## Câbler le tout dans votre front controller
+## Câbler le tout dans votre contrôleur frontal
 
 Vous avez besoin de deux objets séparés :
 
@@ -123,7 +123,7 @@ Les deux partagent la même `PdoConnectionFactory` :
 $connectionFactory = new PdoConnectionFactory($dbConfig);
 
 $executor  = new PdoDatabaseQueryExecutor($connectionFactory);  // pour les repositories en lecture
-$txManager = new PdoDatabaseTransactionManager($connectionFactory); // pour les use cases
+$txManager = new PdoDatabaseTransactionManager($connectionFactory); // pour les cas d'usage
 
 $products = new SqliteProductRepository($executor);  // utilisé par GET /products
 $createOrder = new CreateOrderUseCase($txManager);   // utilise $tx en interne
@@ -154,7 +154,7 @@ protected function setUp(): void
 
     $this->kit = DatabaseTestKit::sqlite($this->dbFile);
     // $this->kit->queryExecutor       — pour les repositories en lecture
-    // $this->kit->transactionManager  — pour les use cases
+    // $this->kit->transactionManager  — pour les cas d'usage
     // $this->kit->connectionFactory   — si vous devez construire d'autres exécuteurs
 }
 
@@ -181,14 +181,14 @@ configuration sous-jacentes équivalentes sont rejetés par la factory.
 
 ## Vérifier le comportement d'annulation
 
-Un use case qui englobe plusieurs écritures n'est correct que si le chemin d'annulation **défait
+Un cas d'usage qui englobe plusieurs écritures n'est correct que si le chemin d'annulation **défait
 réellement** les écritures précédentes. Un test qui ne couvre que le cas nominal passera même si le
-use case oublie d'utiliser `$tx` — `$this->products` s'exécutera alors hors de la transaction et
+cas d'usage oublie d'utiliser `$tx` — `$this->products` s'exécutera alors hors de la transaction et
 sera validé silencieusement. C'est le test d'annulation qui détecte le bug.
 
 ### Annulation au niveau unitaire
 
-Pilotez le use case directement avec `DatabaseTestKit` et vérifiez l'état de la base après
+Pilotez le cas d'usage directement avec `DatabaseTestKit` et vérifiez l'état de la base après
 l'exception :
 
 ```php
@@ -201,7 +201,7 @@ public function testRollbackUndoesStockDecrementWhenOrderInsertFails(): void
 
     try {
         // Passer une quantité qui réussit à decrementStock mais déclenche une violation de
-        // contrainte d'unicité dans orders.save (p. ex. clé d'idempotence dupliquée).
+        // contrainte d'unicité dans orders.save (ex. clé d'idempotence dupliquée).
         $useCase->execute(productId: 1, qty: 3, idempotencyKey: $existingKey);
         self::fail('Expected order creation to fail.');
     } catch (DatabaseConstraintException) {
@@ -214,7 +214,7 @@ public function testRollbackUndoesStockDecrementWhenOrderInsertFails(): void
 }
 ```
 
-Ce test échoue immédiatement si le use case appelle `$this->products->decrementStock()` au lieu de
+Ce test échoue immédiatement si le cas d'usage appelle `$this->products->decrementStock()` au lieu de
 construire un repository à partir de `$tx` — la décrémentation du stock survit à l'annulation et
 l'assertion la détecte.
 
@@ -249,9 +249,9 @@ public function testTransactionRollsBackOnDomainException(): void
 ## Direction future
 
 Le pattern actuel nécessite d'instancier des classes de repository concrètes à l'intérieur du
-callback, ce qui signifie que le use case connaît l'implémentation du repository
+callback, ce qui signifie que le cas d'usage connaît l'implémentation du repository
 (`SqliteProductRepository`) plutôt que son interface. C'est une limitation connue.
 
-Une abstraction `RepositoryFactory` — une interface acceptée par les use cases qui peut produire
-un repository pour un exécuteur donné — permettrait de nouveau aux use cases de ne dépendre que d'interfaces.
+Une abstraction `RepositoryFactory` — une interface acceptée par les cas d'usage qui peut produire
+un repository pour un exécuteur donné — permettrait de nouveau aux cas d'usage de ne dépendre que d'interfaces.
 Cette piste est à l'étude pour une future version de NENE2.

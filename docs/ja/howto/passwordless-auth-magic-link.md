@@ -1,7 +1,7 @@
 # パスワードレス認証（マジックリンク）
 
 パスワードレス認証（Magic Link）の実装ガイド。メールアドレスだけで認証できる
-ワンタイムリンクシステムのセキュアな設計パターンを解説する。
+ワンタイムリンクシステムのセキュアな設計パターンを解説します。
 
 ## 概要
 
@@ -21,7 +21,7 @@ Magic Link 認証は以下のフローで動作する:
 | `POST` | `/auth/logout` | セッション無効化（常に 204） |
 | `GET` | `/me` | 認証済みユーザー情報取得 |
 
-## データベース設計
+## スキーマ
 
 ```sql
 CREATE TABLE users (
@@ -35,7 +35,7 @@ CREATE TABLE magic_links (
     user_id INTEGER NOT NULL,
     token_hash TEXT NOT NULL UNIQUE,  -- SHA-256 ハッシュ保存（生値は保存しない）
     expires_at TEXT NOT NULL,          -- 15 分の有効期限
-    used_at TEXT,                      -- 一回限り使用（NULL = 未使用）
+    used_at TEXT,                      -- 1 回限り使用（NULL = 未使用）
     created_at TEXT NOT NULL,
     FOREIGN KEY (user_id) REFERENCES users(id)
 );
@@ -64,7 +64,7 @@ $tokenHash = hash('sha256', $rawToken);
 // rawToken だけがメールで送られる（DB 漏洩時の安全性）
 ```
 
-DB が漏洩してもハッシュからトークンを復元できない。パスワードハッシュと同じ原理。
+DB が漏洩してもハッシュからトークンを復元できません。パスワードハッシュと同じ原理。
 
 ### ユーザー列挙防止
 
@@ -76,7 +76,7 @@ return $this->responseFactory->create([
 ], 202);
 ```
 
-これにより、攻撃者はメールアドレスが登録済みかどうかを確認できない。
+これにより、攻撃者はメールアドレスが登録済みかどうかを確認できません。
 
 ### 有効期限のチェックは used_at のチェックより先
 
@@ -94,14 +94,14 @@ if ($link['used_at'] !== null) {
 
 期限切れのトークンについて、それが「使用済み」だったかどうかを攻撃者に知られずに済む（タイミング情報の漏洩防止）。
 
-### 一回限り使用（リプレイ攻撃防止）
+### 1 回限り使用（リプレイ攻撃防止）
 
 ```php
 // verify 成功時に直ちに used_at をセット
 $this->repository->markMagicLinkUsed($linkId, $now);
 ```
 
-同じ Magic Link は二度使えない。傍受されたリンクの再利用を防ぐ。
+同じ Magic Link は二度使えません。傍受されたリンクの再利用を防ぎます。
 
 ### セッション無効化（logout）
 
@@ -113,7 +113,7 @@ if ($session !== null && $session['revoked_at'] === null) {
 return $this->responseFactory->createEmpty(204);
 ```
 
-`/me` では `revoked_at !== null` なら 401 を返す。
+`/me` では `revoked_at !== null` なら 401 を返します。
 
 ## セッション検証フロー
 
@@ -136,7 +136,7 @@ private function handleMe(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-## Bearer トークン抽出
+## Bearer トークンの抽出
 
 ```php
 private function extractBearerToken(ServerRequestInterface $request): string
@@ -149,7 +149,7 @@ private function extractBearerToken(ServerRequestInterface $request): string
 }
 ```
 
-`X-User-Id` ヘッダーは認証に使用しない。`Authorization: Bearer <token>` のみ。
+`X-User-Id` ヘッダーは認証に使用しません。`Authorization: Bearer <token>` のみ。
 
 ## 新規ユーザー自動作成
 
@@ -165,7 +165,7 @@ public function findOrCreateUser(string $email, string $now): int
 }
 ```
 
-初回ログイン時にユーザーを自動作成する。これはパスワードレス認証の特性である。
+初回ログイン時にユーザーを自動作成します。これはパスワードレス認証の特性です。
 
 ## Magic Link の有効期限
 
@@ -179,9 +179,9 @@ $sessionExpiresAt = date('c', time() + 86400);  // session: 24h
 
 ## 本番環境での考慮事項
 
-- **メール送信**: このフィールドトライアル（FT）では、テスト用に `token` をレスポンスに含めている。
+- **メール送信**: この Field Trial（FT）では、テスト用に `token` をレスポンスに含めている。
   本番では SMTP でユーザーのメールアドレスに送信し、レスポンスから削除する。
-- **レートリミット**: `/auth/request` へのリクエストを IP アドレスまたはメールアドレス単位で制限する。
+- **レート制限**: `/auth/request` へのリクエストを IP アドレスまたはメールアドレス単位で制限する。
 - **古い未使用リンクの無効化**: 同じメールで `/auth/request` を複数回呼んだとき、
   古い未使用リンクを明示的に無効化することを検討する。
 - **HTTPS 必須**: Magic Link トークンは URL パラメーターに含まれるため

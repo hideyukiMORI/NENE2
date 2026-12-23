@@ -11,7 +11,7 @@ Diese Anleitung behandelt die Implementierung von kurzlebigen Access-Tokens komb
 | Access-Token | 5 Min | Arbeitsspeicher des Clients | Authentifiziert API-Anfragen (zustandslos, kein DB-Lookup) |
 | Refresh-Token | 7 Tage | DB (gehasht) | Stellt neue Access-Tokens aus; verwaltet via Rotation |
 
-Ein kurzlebiges Access-Token begrenzt den Schaden, wenn es in falsche Hände gerät — es läuft nach wenigen Minuten ab. Das Refresh-Token verlängert die Sitzung ohne erneuten Login, ist aber widerrufbar, weil es in der Datenbank gespeichert ist.
+Ein kurzlebiges Access-Token begrenzt den Schaden, wenn es in falsche Hände gerät — es läuft nach wenigen Minuten ab. Das Refresh-Token verlängert die Session ohne erneuten Login, ist aber widerrufbar, weil es in der Datenbank gespeichert ist.
 
 ---
 
@@ -119,7 +119,7 @@ private function refresh(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-**Wiederverwendungserkennung**: Wenn ein widerrufenes Refresh-Token am `/auth/refresh`-Endpunkt ankommt, bedeutet das, dass entweder der Benutzer ein altes Token wiederverwendet (ungewöhnlich) oder ein Angreifer es gestohlen hat. `revokeAllForUser()` zwingt jede Sitzung zur erneuten Authentifizierung und begrenzt so den Schaden.
+**Wiederverwendungserkennung**: Wenn ein widerrufenes Refresh-Token am `/auth/refresh`-Endpunkt ankommt, bedeutet das, dass entweder der Benutzer ein altes Token wiederverwendet (ungewöhnlich) oder ein Angreifer es gestohlen hat. `revokeAllForUser()` zwingt jede Session zur erneuten Authentifizierung und begrenzt so den Schaden.
 
 ---
 
@@ -160,7 +160,7 @@ public function isValid(): bool
 }
 ```
 
-Der Zeichenkettenvergleich funktioniert für ISO-8601-Daten im selben Format und in derselben Zeitzone, weil ihre lexikographische Reihenfolge der zeitlichen entspricht. Werden Zeitstempel als Unix-Integer gespeichert, stattdessen mit `time()` vergleichen.
+Der String-Vergleich funktioniert für ISO-8601-Daten im selben Format und in derselben Zeitzone, weil ihre lexikographische Reihenfolge der zeitlichen entspricht. Werden Zeitstempel als Unix-Integer gespeichert, stattdessen mit `time()` vergleichen.
 
 ---
 
@@ -180,7 +180,7 @@ Der Endpunkt `/auth/me` (und jeder andere geschützte Pfad) bleibt durch die Mid
 
 ---
 
-## Antwortformat
+## Antwortstruktur
 
 ```json
 {
@@ -239,7 +239,7 @@ public function testRefreshTokenReuseRevokesAllUserTokens(): void
 
 ---
 
-## Siehe auch
+## Verwandte Themen
 
 - `docs/howto/jwt-authentication.md` — JWT-Ausstellung, BearerTokenMiddleware, `nene2.auth.claims`
 - `docs/howto/password-hashing.md` — Argon2id, Dummy-Hash-Muster zum Schutz vor Benutzer-Enumeration

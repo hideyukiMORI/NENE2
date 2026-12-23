@@ -9,7 +9,7 @@ Un flux de réinitialisation de mot de passe comporte trois étapes :
 2. L'utilisateur vérifie que le token est encore valide avant de présenter le formulaire de réinitialisation.
 3. L'utilisateur soumet un nouveau mot de passe — le token est consommé et le mot de passe mis à jour.
 
-## Schéma de base de données
+## Schéma
 
 ```sql
 CREATE TABLE password_resets (
@@ -97,7 +97,7 @@ if ($reset->isUsed()) {
 }
 ```
 
-410 (Gone) distingue "expiré" de "utilisé" (409), donnant à l'utilisateur une information exploitable.
+410 (Gone) distingue « expiré » de « utilisé » (409), donnant à l'utilisateur une information exploitable.
 
 ## Invalidation des anciens tokens
 
@@ -142,7 +142,7 @@ Exposer `user_id` lierait le token de réinitialisation à un ID de compte utili
 | Fuite d'informations dans les réponses | `user_id` et `token_hash` exclus de toutes les réponses |
 | Hachage du mot de passe | Argon2id |
 
-## Résumé des routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|

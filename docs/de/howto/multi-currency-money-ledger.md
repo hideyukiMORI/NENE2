@@ -6,7 +6,7 @@ Demonstriert eine Kontobuch-API mit Gutschriften und Belastungen (Credit/Debit),
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |--------|-----------------|---------------------------------------------|
@@ -204,5 +204,5 @@ Cent-Beträge als `INTEGER` zu speichern ist der einfachste sichere Ansatz für 
 ## Verwandte Anleitungen
 
 - [`transaction-scope-pattern.md`](transaction-scope-pattern.md) — atomare Mehrfachschreibvorgänge für Überweisungen
-- [`bulk-operations-partial-success.md`](bulk-operations-partial-success.md) — Massenimport mit Teilerfolg
+- [`bulk-operations-partial-success.md`](bulk-operations-partial-success.md) — Bulk-Import mit Teilerfolg
 - [`leaderboard-ranking-api.md`](leaderboard-ranking-api.md) — Aggregatabfragen mit SQL-Fensterfunktionen

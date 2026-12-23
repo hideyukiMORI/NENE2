@@ -19,7 +19,7 @@
 
 ---
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 側 | 説明 |
 |---------|-----------------------|-------|--------------------------------|
@@ -32,7 +32,7 @@
 
 ## コマンドオブジェクト（書き込み側）
 
-コマンドはバリデーション済みデータをハンドラーに運ぶイミュータブルな値オブジェクトです:
+コマンドはバリデーション済みデータをハンドラーに運ぶ不変の値オブジェクトです:
 
 ```php
 final readonly class PlaceOrderCommand
@@ -119,7 +119,7 @@ final readonly class ListOrderSummariesQuery
 }
 ```
 
-クエリパラメーターをオブジェクトにラップすることで、クエリハンドラーのコントラクトが明示的になり、ハンドラーシグネチャ全体のプリミティブ型への執着（primitive obsession）を避けられます。
+クエリパラメーターをオブジェクトにラップすることで、クエリハンドラーの契約が明示的になり、ハンドラーシグネチャ全体のプリミティブ型への執着（primitive obsession）を避けられます。
 
 ---
 
@@ -288,4 +288,4 @@ CQRS は構造的なオーバーヘッドを追加します。以下の場合に
 - [`event-sourcing.md`](event-sourcing.md) — イベントストアを基盤とする CQRS の書き込み側
 - [`approval-workflow.md`](approval-workflow.md) — 注文ステータス遷移のステートマシン
 - [`transactions.md`](transactions.md) — コマンドの書き込みをトランザクションで囲む方法
-- [`batch-api-partial-success.md`](batch-api-partial-success.md) — アイテムごとの結果を持つバルクコマンド
+- [`batch-api-partial-success.md`](batch-api-partial-success.md) — アイテムごとの結果を持つ一括コマンド

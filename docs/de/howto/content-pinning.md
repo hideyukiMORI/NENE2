@@ -1,9 +1,9 @@
-# Content Pinning
+# Content-Pinning
 
 Implementierungsleitfaden für das Anheften (Pinnen) von Inhalten (Artikeln).
 Erläutert geordnetes Anheften, Obergrenzenverwaltung, idempotentes Hinzufügen und automatische Positions-Reindexierung.
 
-## Überblick
+## Übersicht
 
 - Benutzer heften Artikel an (max. 10)
 - `position`-Spalte für Reihenfolgeverwaltung (beginnt bei 1)
@@ -20,14 +20,14 @@ Erläutert geordnetes Anheften, Obergrenzenverwaltung, idempotentes Hinzufügen 
 | `GET` | `/pins` | Liste der angehefteten Artikel (geordnet) |
 | `PUT` | `/pins/order` | Reihenfolge ändern |
 
-## Datenbankdesign
+## Schema
 
 ```sql
 CREATE TABLE pins (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
     article_id INTEGER NOT NULL,
-    position INTEGER NOT NULL,    -- beginnt bei 1, fortlaufende Ganzzahl
+    position INTEGER NOT NULL,    -- beginnt bei 1, fortlaufender Integer
     pinned_at TEXT NOT NULL,
     UNIQUE (user_id, article_id), -- jeder Benutzer kann Artikel nur einmal anheften
     FOREIGN KEY (user_id) REFERENCES users(id),

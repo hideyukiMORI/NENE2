@@ -2,11 +2,11 @@
 
 > **FT 参考**：FT263（`NENE2-FT/reactionlog`）——表情符号反应：切换（添加/移除）、分组计数、每用户反应列表
 
-演示一个反应 API，每个用户可以对任何目标（帖子、评论等）使用任意表情或反应类型做出反应。单个 `PUT` 端点实现切换：不存在时添加，已存在时移除。按反应类型的分组计数通过汇总查询返回。复合 `UNIQUE` 约束确保每个用户对每个目标的每种类型只能有一个反应，`DatabaseConstraintException` 处理并发切换竞争。
+演示一个反应 API，每个用户可以对任何目标（帖子、评论等）使用任意表情或反应类型做出反应。单个 `PUT` 端点实现切换：不存在时添加，已存在时移除。按反应类型的分组计数通过汇总查询返回。复合 `UNIQUE` 约束确保每个用户对每个目标的每种类型只能有一个反应，`DatabaseConstraintException` 处理并发切换竞态。
 
 ---
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 描述 |
 |------|------|------|
@@ -61,7 +61,7 @@ public function toggle(string $targetId, string $targetType, string $reactionTyp
             [$targetId, $targetType, $reactionType, $userId, $now],
         );
     } catch (DatabaseConstraintException) {
-        // 竞争条件：来自同一用户的并发切换——视为已移除
+        // 竞态条件：来自同一用户的并发切换——视为已移除
         return false;
     }
 
@@ -73,7 +73,7 @@ public function toggle(string $targetId, string $targetType, string $reactionTyp
 1. `SELECT` 检查反应是否存在。
 2. 若存在：`DELETE` → 返回 `false`（已移除）。
 3. 若不存在：`INSERT` → 返回 `true`（已添加）。
-4. 若 `INSERT` 因违反 UNIQUE 约束而失败（`DatabaseConstraintException`）：在 `SELECT` 和 `INSERT` 之间，并发请求插入了相同的行。视为"已移除"（并发切换胜出）→ 返回 `false`。
+4. 若 `INSERT` 因违反 UNIQUE 约束而失败（`DatabaseConstraintException`）：在 `SELECT` 和 `INSERT` 之间，并发请求插入了相同的行。视为“已移除”（并发切换胜出）→ 返回 `false`。
 
 **为什么先 `SELECT` 再 `INSERT`？** 另一种方式是 `INSERT OR IGNORE` 并通过检查 `changes() == 0` 来检测行已存在的情况。显式 `SELECT` 方式意图更清晰，且无需额外查询即可得到清晰的返回值（已添加或已移除）。
 
@@ -186,7 +186,7 @@ public function remove(string $targetId, string $targetType, string $reactionTyp
 
 `UNIQUE(target_id, target_type, reaction_type, user_id)` 约束：
 - **主要约束手段**：在数据库层面防止重复反应。
-- **次要好处**：捕获绕过 `SELECT` 检查的竞争条件。
+- **次要好处**：捕获绕过 `SELECT` 检查的竞态条件。
 - **应用逻辑**：`toggle()` 捕获 `DatabaseConstraintException` 并将其视为移除。
 
 没有该约束，来自同一用户的两个并发 `PUT` 请求会插入两个相同的行。约束 + 异常处理器确保在并发情况下保持不变量（每用户每反应类型一行）。
@@ -207,6 +207,6 @@ public function remove(string $targetId, string $targetType, string $reactionTyp
 
 ## 相关操作指南
 
-- [`multi-value-tag-filter.md`](multi-value-tag-filter.md) ——使用 INSERT OR IGNORE 进行标签去重的 M:N 连接表
-- [`mass-assignment-defence.md`](mass-assignment-defence.md) ——复合唯一键作为数据库层安全网
-- [`transaction-scope-pattern.md`](transaction-scope-pattern.md) ——多个写操作必须同时成功或失败时的原子操作
+- [`multi-value-tag-filter.md`](multi-value-tag-filter.md)——使用 INSERT OR IGNORE 进行标签去重的 M:N 连接表
+- [`mass-assignment-defence.md`](mass-assignment-defence.md)——复合唯一键作为数据库层安全网
+- [`transaction-scope-pattern.md`](transaction-scope-pattern.md)——多个写操作必须同时成功或失败时的原子操作

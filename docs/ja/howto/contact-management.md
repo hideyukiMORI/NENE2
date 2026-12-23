@@ -1,4 +1,4 @@
-# How-to: 連絡先管理 API
+# ハウツー: 連絡先管理 API
 
 > **FT リファレンス**: FT238 (`NENE2-FT/contactlog`) — 連絡先管理 API
 
@@ -6,7 +6,7 @@
 
 ---
 
-## ルート
+## エンドポイント
 
 | Method   | Path                                                   | 説明                                   |
 |----------|--------------------------------------------------------|----------------------------------------|
@@ -78,8 +78,8 @@ public function findById(int $id, string $ownerId): ?Contact
 ```
 
 連絡先 5 が `bob` に属している場合、`/owners/alice/contacts/5` へのリクエストは
-結果が `null` になり、`404 Not Found` を返します。呼び出し側は「存在しない」と「あなたのものではない」を
-区別できません — これにより、呼び出し側は ID が存在するかどうかを確かめられません。
+結果が `null` になり、`404 Not Found` を返します。呼び出し元は「存在しない」と「あなたのものではない」を
+区別できません — これにより、呼び出し元は ID が存在するかどうかを確かめられません。
 
 ---
 
@@ -191,7 +191,7 @@ public function addToGroup(int $contactId, int $groupId, string $ownerId): bool
 
 複合 `PRIMARY KEY (contact_id, group_id)` が DB レベルで一意性を強制します。
 catch-and-ignore パターンにより操作を何度呼び出しても安全になります — すでに存在するメンバーシップは
-呼び出し側から見ればエラーではありません。
+呼び出し元から見ればエラーではありません。
 
 メンバーシップ挿入前に `contact` と `group` の両方が `$ownerId` に属することを検証します。
 所有者をまたぐメンバーシップ（alice の連絡先を bob のグループに追加するなど）は防止されます。
@@ -220,11 +220,11 @@ public function removeFromGroup(int $contactId, int $groupId, string $ownerId): 
 ```
 
 メンバーシップが存在しないときに `false` を返すと `404` になります。これは正しい動作です:
-呼び出し側は存在しないものを削除しようとしたためです。
+呼び出し元は存在しないものを削除しようとしたためです。
 
 ---
 
-## 関連 howto
+## 関連ハウツー
 
 - [`group-membership-management.md`](group-membership-management.md) — ロールベースのグループメンバーシップパターン
 - [`tagging-system.md`](tagging-system.md) — 多対多のタグリレーション

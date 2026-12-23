@@ -74,7 +74,7 @@ function sanitizeFilename(string $filename): string
     // 3. führende Punkte entfernen (versteckte Dateien)
     $name = ltrim($name, '.');
 
-    // 4. nicht-alphanumerische Zeichen ersetzen
+    // 4. nicht alphanumerische Zeichen ersetzen
     $name = preg_replace('/[^\w\-.]/', '_', $name) ?? '_';
 
     // 5. gefährliche Script-Erweiterungen neutralisieren

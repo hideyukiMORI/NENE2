@@ -184,7 +184,7 @@ des Body ohne Titeländerung lässt den Verlauf unverändert.
 
 ## Schwachstellenbewertung
 
-### V-01 — Pfad-Traversal via Slug ✅ SAFE
+### V-01 — Path-Traversal via Slug ✅ SAFE
 
 **Risiko**: Angreifer sendet `GET /articles/by-slug/../../../etc/passwd`, um Server-Verzeichnisse zu durchsuchen.
 **Befund**: SAFE — Slug-Lookups sind SQL `WHERE slug = ?` mit einem gebundenen Parameter. Das Pfadsegment wird nie als Dateisystempfad interpretiert. Das Routing parst den Pfad, bevor er den Controller erreicht; `../` in einem URL-Pfad wird durch die HTTP-Schicht kanonisiert.
@@ -201,7 +201,7 @@ des Body ohne Titeländerung lässt den Verlauf unverändert.
 ### V-03 — Slug-Enumeration (Brute-Force-Entdeckung) ⚠️ EXPOSED
 
 **Risiko**: Angreifer probiert gängige Slugs durch (`/articles/by-slug/admin`, `/articles/by-slug/secret-doc`), um private Artikel zu entdecken.
-**Befund**: EXPOSED — Slugs sind vorhersehbare Ableitungen menschenlesbarer Titel. Auf `GET /articles/by-slug/{slug}` wird weder Ratenbegrenzung noch Authentifizierung erzwungen. Abhilfe: Authentifizierung für private Inhalte erforderlich machen; IP-basierte Ratenbegrenzung hinzufügen; opake IDs für sensible Ressourcen in Betracht ziehen.
+**Befund**: EXPOSED — Slugs sind vorhersehbare Ableitungen menschenlesbarer Titel. Auf `GET /articles/by-slug/{slug}` wird weder Rate-Limiting noch Authentifizierung erzwungen. Abhilfe: Authentifizierung für private Inhalte erforderlich machen; IP-basiertes Rate-Limiting hinzufügen; opake IDs für sensible Ressourcen in Betracht ziehen.
 
 ---
 
@@ -222,7 +222,7 @@ des Body ohne Titeländerung lässt den Verlauf unverändert.
 ### V-06 — Missbrauch von Slug-Kollisionen (Erschöpfung des sequenziellen Zählers) ⚠️ EXPOSED
 
 **Risiko**: Angreifer erstellt tausende Artikel mit dem Titel „popular“, um entweder „popular-2“ bis „popular-9999“ zu reservieren (und die Artikel danach zu löschen) oder teure Zählerscans zu erzwingen.
-**Befund**: EXPOSED — Keine Ratenbegrenzung bei der Artikelerstellung. Der `makeUnique`-Zählerscan benötigt O(n) DB-Abfragen. Abhilfe: POST /articles pro Benutzer ratenbegrenzen; Slug-Zähler bei einem vernünftigen Limit deckeln (z. B. 99); oberhalb dieses Limits ein zufälliges Suffix verwenden.
+**Befund**: EXPOSED — Kein Rate-Limiting bei der Artikelerstellung. Der `makeUnique`-Zählerscan benötigt O(n) DB-Abfragen. Abhilfe: POST /articles pro Benutzer ratenbegrenzen; Slug-Zähler bei einem vernünftigen Limit deckeln (z. B. 99); oberhalb dieses Limits ein zufälliges Suffix verwenden.
 
 ---
 
@@ -258,7 +258,7 @@ des Body ohne Titeländerung lässt den Verlauf unverändert.
 
 | ID | Schwachstelle | Befund |
 |----|---------------|--------|
-| V-01 | Pfad-Traversal via Slug | ✅ SAFE |
+| V-01 | Path-Traversal via Slug | ✅ SAFE |
 | V-02 | SQL-Injection via Slug | ✅ SAFE |
 | V-03 | Slug-Enumeration | ⚠️ EXPOSED |
 | V-04 | IDOR beim Slug-Verlauf | ✅ SAFE |
@@ -275,7 +275,7 @@ des Body ohne Titeländerung lässt den Verlauf unverändert.
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | Slug direkt in SQL interpolieren | SQL-Injection via Slug-Pfadparameter |
 | Slug-Verlauf beim Löschen des Artikels per Hard Delete entfernen | Alte URLs geben 404 statt 301 zurück; SEO-Schäden und tote Links |

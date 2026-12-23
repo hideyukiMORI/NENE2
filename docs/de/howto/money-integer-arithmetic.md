@@ -30,7 +30,7 @@ CREATE TABLE orders (
 );
 ```
 
-`CHECK`-Constraints verwenden, um nicht-negative Werte auf DB-Ebene zu erzwingen.
+`CHECK`-Constraints verwenden, um nicht negative Werte auf DB-Ebene zu erzwingen.
 
 ---
 
@@ -168,7 +168,7 @@ $currentValue = max($salvageValue, $purchasePrice - $annualDepr * $yearsElapsed)
 
 ## Anzeige für den Benutzer
 
-Nur in der Antwortschicht in ein menschenlesbares Format konvertieren, niemals in der Domain:
+Nur in der Antwortschicht in ein menschenlesbares Format konvertieren, niemals in der Domäne:
 
 ```php
 final readonly class MoneyResponse

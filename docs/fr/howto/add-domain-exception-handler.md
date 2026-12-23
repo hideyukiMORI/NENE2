@@ -1,8 +1,8 @@
-# How-to : Ajouter un gestionnaire d'exception de domaine
+# How-to : Ajouter un gestionnaire d'exceptions de domaine
 
-Lorsqu'un gestionnaire de route lève une exception de domaine (ex. `OrderNotFoundException`, `InsufficientStockException`),
+Lorsqu'un handler de route lève une exception de domaine (ex. `OrderNotFoundException`, `InsufficientStockException`),
 l'`ErrorHandlerMiddleware` de NENE2 délègue au premier `DomainExceptionHandlerInterface` enregistré
-qui déclare pouvoir gérer ce type d'exception. Cela évite d'encombrer les gestionnaires de route de
+qui déclare pouvoir gérer ce type d'exception. Cela évite d'encombrer les handlers de route de
 blocs try/catch et regroupe la sérialisation des erreurs en un seul endroit.
 
 ## 1. Définir l'exception de domaine
@@ -52,7 +52,7 @@ final readonly class OrderNotFoundExceptionHandler implements DomainExceptionHan
 }
 ```
 
-### Erreurs courantes
+### Pièges courants
 
 **`$request` manquant** — `ProblemDetailsResponseFactory::create()` nécessite la requête PSR-7
 comme premier argument. L'omettre cause une `ArgumentCountError` à l'exécution.
@@ -69,7 +69,7 @@ $this->probs->create(
     type: 'not-found',   // slug
     title: 'Not Found',  // titre lisible par l'humain
     status: 404,         // code de statut HTTP
-    detail: '...',       // chaîne de détail optionnelle
+    detail: '...',       // chaîne de détail facultative
 );
 ```
 
@@ -87,7 +87,7 @@ $application = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
-## 4. Lever l'exception depuis le gestionnaire de route
+## 4. Lever l'exception depuis le handler de route
 
 ```php
 $router->get('/orders/{id}', static function (ServerRequestInterface $request) use ($orders): ResponseInterface {

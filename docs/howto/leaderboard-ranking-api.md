@@ -242,7 +242,7 @@ After deletion, `GET /rankings/me` for that user returns 404.
 ### ATK-11 — Replay Score After Deletion 🚫 BLOCKED
 
 **Attack**: Attacker deletes their score, then resubmits an inflated value to reset the personal-best guard.
-**Result**: BLOCKED — After deletion the row is removed; the next submission is a fresh entry (`new_best: true`). This is expected behaviour. If historical immutability is required, use soft-delete (`deleted_at`) and retain the previous best to block resubmission.
+**Result**: BLOCKED — After deletion the row is removed; the next submission is a fresh entry (`new_best: true`). This is expected behavior. If historical immutability is required, use soft-delete (`deleted_at`) and retain the previous best to block resubmission.
 
 ---
 

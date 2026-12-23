@@ -8,7 +8,7 @@
 
 ---
 
-## 数据库结构设计
+## 数据库结构
 
 ```sql
 CREATE TABLE IF NOT EXISTS rate_events (
@@ -26,9 +26,9 @@ CREATE INDEX IF NOT EXISTS idx_rate_events_user_endpoint
 
 ---
 
-## 路由表
+## 端点
 
-| 方法 | 路径 | 认证 | 说明 |
+| 方法 | 路径 | 认证 | 描述 |
 |------|------|------|------|
 | `POST` | `/rate/check` | 用户 | 记录请求；超出限制时返回 429 |
 | `GET` | `/rate/status` | 用户 | 用户/端点的当前使用量 |
@@ -96,7 +96,7 @@ $raw    = $params['userId'] ?? '';
 
 ---
 
-## 校验
+## 校验规则
 
 - `endpoint`：非空字符串，最长 128 个字符
 - `X-User-Id`：`ctype_digit()` + 正整数
@@ -119,13 +119,13 @@ $raw    = $params['userId'] ?? '';
 | 无管理员密钥 | 403 |
 | 管理员密钥错误 | 403 |
 | 路径中 userId 无效 | 404 |
-| 超出速率限制 | 429 |
+| 超出限流上限 | 429 |
 
 ---
 
 ## ATK 攻击模式覆盖
 
-| ATK | 模式 | 防御措施 |
+| ATK | 模式 | 防御 |
 |-----|------|----------|
 | ATK-01 | 缺少 X-User-Id | 返回 400 并附带消息 |
 | ATK-02 | 空 endpoint 字符串 | 422 校验 |
@@ -142,8 +142,8 @@ $raw    = $params['userId'] ?? '';
 
 ---
 
-## 注意事项
+## 说明
 
-- **并发**："先检查后记录"的过程存在一个很小的 TOCTOU 竞争窗口。对于高并发生产环境，考虑使用原子计数器（Redis INCR + EXPIRE）或数据库级别的锁定。
+- **并发**：“先检查后记录”的过程存在一个很小的 TOCTOU 竞态窗口。对于高并发生产环境，考虑使用原子计数器（Redis INCR + EXPIRE）或数据库级别的锁定。
 - **时区**：所有时间戳应使用 UTC，以避免夏令时或时区带来的意外。
 - **存储增长**：旧事件会积累。添加定期清理任务：`DELETE FROM rate_events WHERE created_at < :cutoff`。

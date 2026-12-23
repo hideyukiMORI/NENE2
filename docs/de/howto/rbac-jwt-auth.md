@@ -62,7 +62,7 @@ Ohne den Dummy-Hash kann ein Timing-Angriff gültige E-Mail-Adressen erkennen, i
 
 ## Rollen-Claim im JWT
 
-Die Rolle wird im JWT-Payload gespeichert, um einen DB-Roundtrip bei jeder Anfrage zu vermeiden:
+Die Rolle wird im JWT-Payload gespeichert, um einen DB-Round-Trip bei jeder Anfrage zu vermeiden:
 
 ```php
 $token = $this->issuer->issue([
@@ -106,7 +106,7 @@ private function requireRole(ServerRequestInterface $request, Role $required): a
 | `401 Unauthorized` | Nicht authentifiziert | Kein Token, ungültiges Token, abgelaufenes Token |
 | `403 Forbidden` | Authentifiziert, aber unzureichende Rolle | Gültiges Token, falsche Rolle |
 
-Diese Unterscheidung ist für Clients wichtig: Ein `401` sollte eine erneute Anmeldung auslösen; ein `403` sollte eine "Zugriff verweigert"-Meldung anzeigen.
+Diese Unterscheidung ist für Clients wichtig: Ein `401` sollte einen erneuten Login auslösen; ein `403` sollte eine "Zugriff verweigert"-Meldung anzeigen.
 
 ## BearerTokenMiddleware mit Fallback
 
@@ -145,7 +145,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 
 ---
 
-## VULN — Schwachstellenbewertung
+## Schwachstellenbewertung
 
 ### V-01 — Rechteausweitung via gefälschtem JWT-Claim 🛡️ SAFE
 
@@ -158,7 +158,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 ### V-02 — E-Mail-Enumeration via Timing-Angriff beim Login 🛡️ SAFE
 
 **Bedrohung**: Angreifer sendet Login-Anfragen für unbekannte vs. bekannte E-Mails und misst die Antwortzeit zur Enumeration gültiger Konten.
-**Abwehr**: Für unbekannte E-Mails wird `password_verify()` gegen einen Dummy-Argon2id-Hash aufgerufen (gleiche Kostenparameter). Beide Pfade dauern ~200ms. Die Login-Fehlermeldung ist bei unbekannter E-Mail-Adresse und bei falschem Passwort identisch.
+**Abwehr**: Für unbekannte E-Mails wird `password_verify()` gegen einen Dummy-Argon2id-Hash aufgerufen (gleiche Kostenparameter). Beide Pfade dauern ~200 ms. Die Login-Fehlermeldung ist bei unbekannter E-Mail-Adresse und bei falschem Passwort identisch.
 **Ergebnis**: SAFE — Timing ist ausgeglichen; Fehlermeldung ist generisch.
 
 ---
@@ -171,7 +171,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 
 ---
 
-### V-04 — Rollenerhöhung durch Modifizieren des JWT-Payloads (ohne erneutes Signieren) 🛡️ SAFE
+### V-04 — Rechteausweitung durch Modifizieren des JWT-Payloads (ohne erneutes Signieren) 🛡️ SAFE
 
 **Bedrohung**: Angreifer base64-dekodiert den JWT-Payload, ändert `"role": "user"` zu `"role": "admin"`, kodiert ihn erneut und sendet ihn mit der ursprünglichen Signatur.
 **Abwehr**: Die JWT-Signatur deckt Header + Payload ab. Das Modifizieren des Payloads macht die Signatur ungültig → `TokenVerificationException` → 401.
@@ -249,7 +249,7 @@ Argon2id-Hashing, HMAC-signiertes JWT, `Role::tryFrom()`-Guard und parametrisier
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | Rolle in DB speichern und bei jeder Anfrage nachschlagen | Zusätzliche DB-Abfrage pro Anfrage (Rollenänderungen werden dann allerdings sofort wirksam) |
 | `Role::from()` statt `Role::tryFrom()` verwenden | Unbekannte Rollen-Strings werfen `ValueError` — 500 statt 403 |

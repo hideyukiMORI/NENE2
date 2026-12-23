@@ -92,7 +92,7 @@ Auto-generated from each guide's frontmatter (`category` / `difficulty` / `tags`
 | [How-to: RBAC + JWT Authentication](rbac-jwt-auth.md) | intermediate | `rbac` `jwt` `argon2id` `bearer-token` `authorization` |
 | [How-to: Refresh Token Pattern](refresh-token-pattern.md) | intermediate | `refresh-token` `jwt` `token-rotation` `replay-attack` |
 | [How-To: Role-Based Access Control (RBAC)](rbac.md) | intermediate | `rbac` `jwt` `bearer-token` `authorization` `roles` |
-| [How-to: Session / Token Management API (ATK-01~12)](session-token-management.md) | intermediate | `session` `token` `revocation` `attack-hardening` `opaque-token` |
+| [How-to: Session / Token Management API (ATK-01 through ATK-12)](session-token-management.md) | intermediate | `session` `token` `revocation` `attack-hardening` `opaque-token` |
 | [OAuth2 Social Login Implementation Guide](oauth2-social-login.md) | advanced | `oauth2` `social-login` `authorization-code-flow` `jwt` |
 | [Password Reset Flow](password-reset.md) | beginner | `password-reset` `token` `email` `security` |
 | [Passwordless Auth (Magic Link)](passwordless-auth-magic-link.md) | intermediate | `passwordless` `magic-link` `one-time-token` `email-auth` |
@@ -116,17 +116,17 @@ Auto-generated from each guide's frontmatter (`category` / `difficulty` / `tags`
 | [How to validate Unicode input](validate-unicode-input.md) | beginner | `unicode` `validation` `multibyte` `encoding` |
 | [How-to: Data Export API](data-export-api.md) | intermediate | `gdpr` `data-export` `pii` `token` `async` |
 | [How-to: Dynamic Sort & Filter with ORDER BY Injection Prevention](dynamic-sort-order-injection.md) | intermediate | `sql-injection` `order-by` `allowlist` `sorting` `filtering` |
-| [How-to: File Upload Metadata API (VULN-A~L)](file-upload-metadata.md) | advanced | `file-upload` `metadata` `vulnerability-assessment` `ownership` |
+| [How-to: File Upload Metadata API (VULN-A through VULN-L)](file-upload-metadata.md) | advanced | `file-upload` `metadata` `vulnerability-assessment` `ownership` |
 | [How-to: Fixed-window Rate Limiter](fixed-window-rate-limiter.md) | intermediate | `rate-limiting` `fixed-window` `sqlite` `throttle` |
-| [How-to: Mass Assignment Defence with Explicit DTO](mass-assignment-defence.md) | intermediate | `mass-assignment` `dto` `whitelist` `input-validation` |
+| [How-to: Mass Assignment Defense with Explicit DTO](mass-assignment-defence.md) | intermediate | `mass-assignment` `dto` `whitelist` `input-validation` |
 | [How-To: Multi-Tenant Isolation](multi-tenant-isolation.md) | advanced | `multi-tenant` `isolation` `idor` `authorization` `jwt` |
-| [How-To: One-Time Secret API & ATK-01~12 Cracker Attack Test](one-time-secrets.md) | advanced | `one-time-secret` `token` `atomic-consumption` `brute-force-protection` |
+| [How-To: One-Time Secret API & ATK-01 through ATK-12 Cracker Attack Test](one-time-secrets.md) | advanced | `one-time-secret` `token` `atomic-consumption` `brute-force-protection` |
 | [How-to: Pagination Boundary & Limit Injection](pagination-boundary-attack.md) | intermediate | `pagination` `limit-injection` `integer-validation` `boundary-attack` |
 | [How-to: Pagination Boundary & Limit Injection Prevention](pagination-limit-injection.md) | intermediate | `pagination` `limit-injection` `integer-validation` `redos` |
 | [How-To: Personal Secret Vault API](secret-vault.md) | intermediate | `hmac` `idor-prevention` `encrypted-storage` `admin-auth` `user-isolation` |
 | [How-to: PII Masking API](pii-masking.md) | intermediate | `pii` `masking` `rbac` `audit-trail` `data-privacy` |
 | [How-to: Signed URL for Secure Downloads](signed-url-download.md) | intermediate | `signed-url` `hmac` `time-limited` `file-download` `tamper-detection` |
-| [How-to: SQL Injection Defence](sql-injection-defence.md) | intermediate | `sql-injection` `parameterized-queries` `like-injection` `orderby-injection` `attack-hardening` |
+| [How-to: SQL Injection Defense](sql-injection-defence.md) | intermediate | `sql-injection` `parameterized-queries` `like-injection` `orderby-injection` `attack-hardening` |
 | [How-to: Tenant Isolation & Cross-Tenant IDOR Prevention](tenant-isolation.md) | advanced | `multi-tenant` `idor` `isolation` `authorization` |
 | [How-to: Tenant Isolation & IDOR Prevention](tenant-isolation-idor.md) | advanced | `multi-tenant` `idor` `isolation` `authorization` |
 | [How-to: Unicode-Aware Text API](unicode-aware-text-api.md) | intermediate | `unicode` `validation` `encoding` `null-byte` `multibyte` |
@@ -134,7 +134,7 @@ Auto-generated from each guide's frontmatter (`category` / `difficulty` / `tags`
 | [How-to: Webhook Signature Verification with HMAC-SHA256](webhook-signature-verification.md) | advanced | `webhook` `hmac` `signature` `replay-attack` `timing-safe` |
 | [HOWTO: Audit Trail — Recording Who Changed What](audit-trail.md) | intermediate | `audit-trail` `immutable-log` `jwt` `change-tracking` `compliance` |
 | [Live Container Penetration Testing](live-penetration-testing.md) | advanced | `penetration-testing` `cracker-mindset` `live-test` `security-hardening` `atk` |
-| [Mass Assignment Defence](mass-assignment.md) | beginner | `mass-assignment` `dto` `whitelist` `input-validation` |
+| [Mass Assignment Defense](mass-assignment.md) | beginner | `mass-assignment` `dto` `whitelist` `input-validation` |
 | [Personal Data Export](personal-data-export.md) | intermediate | `gdpr` `data-export` `pii` `download-token` `expiry` |
 | [Prevent CSV / Spreadsheet Formula Injection on Export](csv-export-formula-injection.md) | intermediate | `csv` `formula-injection` `export` `sanitization` `rfc-4180` |
 | [Signed URLs](signed-urls.md) | intermediate | `signed-url` `hmac` `presigned` `time-limited` `token` |
@@ -236,8 +236,8 @@ Auto-generated from each guide's frontmatter (`category` / `difficulty` / `tags`
 | [How-to: Webhook Delivery API](webhook-delivery-api.md) | intermediate | `webhook` `delivery` `retry` `event-dispatch` |
 | [How-to: Webhook Delivery System](webhook-delivery-system.md) | advanced | `webhook` `ssrf` `hmac` `signature` `secret-hashing` |
 | [Outbound Webhook Delivery](webhook-delivery.md) | intermediate | `webhook` `outbound` `ssrf` `signature` |
+| [Payment Webhook Receiver Implementation Guide](payment-webhook.md) | intermediate | `webhook` `payment` `signature-verification` `idempotency` |
 | [Rate Limiting](rate-limiting.md) | intermediate | `rate-limiting` `throttle` `fixed-window` `middleware` `http-429` |
-| [Receiving Payment Webhooks Implementation Guide](payment-webhook.md) | intermediate | `webhook` `payment` `signature-verification` `idempotency` |
 
 ### Product Features (107)
 
@@ -315,7 +315,7 @@ Auto-generated from each guide's frontmatter (`category` / `difficulty` / `tags`
 | [How-to: Pin / Bookmark with Ordering](pin-bookmark-ordering.md) | intermediate | `pins` `bookmarks` `ordering` `reorder` `user-isolation` |
 | [How-to: Point Ledger API](point-ledger-api.md) | intermediate | `points` `ledger` `loyalty` `idempotency` `overdraft-prevention` |
 | [How-to: Poll / Survey API](poll-survey.md) | intermediate | `poll` `survey` `voting` `duplicate-prevention` |
-| [How-to: Product Catalog API (ATK-01~12)](product-catalog.md) | intermediate | `catalog` `soft-delete` `search` `admin-auth` `attack-hardening` |
+| [How-to: Product Catalog API (ATK-01 through ATK-12)](product-catalog.md) | intermediate | `catalog` `soft-delete` `search` `admin-auth` `attack-hardening` |
 | [How-to: Product Price History API](price-history.md) | intermediate | `price` `history` `timeline` `temporal-data` |
 | [How-to: Project and Task Management with Nested Resources](project-task-management.md) | intermediate | `nested-resources` `patch` `task-management` `pagination` |
 | [How-to: Rating & Review API](rating-review-api.md) | intermediate | `rating` `review` `upsert` `aggregate` `distribution` |
@@ -329,7 +329,7 @@ Auto-generated from each guide's frontmatter (`category` / `difficulty` / `tags`
 | [How-to: Shift Management API](shift-management.md) | intermediate | `scheduling` `shift` `overlap-detection` `employee` `transactions` |
 | [How-to: Shopping Cart API](shopping-cart-api.md) | intermediate | `shopping-cart` `upsert` `integer-money` `per-user` |
 | [How-to: Slug URL Management with History](slug-url-history.md) | intermediate | `slug` `url` `redirect` `history` `collision` |
-| [How-to: Subscription / Plan Management API (VULN-A~L)](subscription-plan.md) | advanced | `subscription` `plan` `idor` `security-assessment` |
+| [How-to: Subscription / Plan Management API (VULN-A through VULN-L)](subscription-plan.md) | advanced | `subscription` `plan` `idor` `security-assessment` |
 | [How-to: Subscription Plan Management](subscription-plan-management.md) | intermediate | `subscription` `plan` `lifecycle` `billing` |
 | [How-to: Tag / Label API](tag-label-api.md) | intermediate | `tagging` `label` `many-to-many` `entity` |
 | [How-to: Threaded Comments API](threaded-comments-api.md) | intermediate | `comments` `threaded` `tombstone` `depth-limit` |
@@ -339,8 +339,8 @@ Auto-generated from each guide's frontmatter (`category` / `difficulty` / `tags`
 | [How-to: User Preferences API](user-preferences-api.md) | intermediate | `preferences` `settings` `typed-values` `defaults` |
 | [How-to: User Profile API](user-profile-api.md) | intermediate | `profile` `user` `ownership` `validation` `url-security` |
 | [How-to: Waitlist System](waitlist-system.md) | intermediate | `waitlist` `state-machine` `queue` `approval` |
-| [How-to: Wish List API (VULN-A~L Security Assessment)](wish-list-api.md) | advanced | `wishlist` `crud` `idor` `security-assessment` |
-| [Point and Loyalty System](point-loyalty-system.md) | intermediate | `points` `loyalty` `idempotency` `rbac` `balance` |
+| [How-to: Wish List API (VULN-A through VULN-L Security Assessment)](wish-list-api.md) | advanced | `wishlist` `crud` `idor` `security-assessment` |
+| [Points and Loyalty System](point-loyalty-system.md) | intermediate | `points` `loyalty` `idempotency` `rbac` `balance` |
 | [Product Review & Rating System](product-review-system.md) | intermediate | `review` `rating` `cursor-pagination` `ownership` |
 | [Slug Management — Unique URL Slugs with Collision Resolution and History](slug-management.md) | intermediate | `slug` `url` `collision-resolution` `redirect` `history` |
 | [Tagging System (M:N)](tagging-system.md) | intermediate | `tagging` `many-to-many` `atomic-update` `n-plus-one` |

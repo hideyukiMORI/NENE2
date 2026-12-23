@@ -1,18 +1,18 @@
 # 操作指南：通知收件箱 API
 
-> **FT 参考**：FT271（`NENE2-FT/notificationlog`）——通知收件箱：带类型允许列表的通知创建，按用户的 IDOR 保护（404 而非 403），管理员校验 fail-closed 模式，批量标记为已读，is_read 幂等性，带 PDO::PARAM_INT 绑定的分页范围限制，31 个测试 / 98 个断言 PASS。
+> **FT 参考**：FT271（`NENE2-FT/notificationlog`）——通知收件箱：带类型白名单的通知创建，按用户的 IDOR 保护（404 而非 403），管理员校验 fail-closed 模式，批量标记为已读，is_read 幂等性，带 PDO::PARAM_INT 绑定的分页范围限制，31 个测试 / 98 个断言 PASS。
 >
 > 同样在 FT222（`NENE2-FT/notificationlog`）中验证——对相同模式的 VULN 评估。
 
-本指南展示如何使用 NENE2 构建一个通知收件箱系统，支持带类型允许列表的通知、按用户的 IDOR 保护和批量标记为已读。
+本指南展示如何使用 NENE2 构建一个通知收件箱系统，支持带类型白名单的通知、按用户的 IDOR 保护和批量标记为已读。
 
 ## 功能特性
 
-- 仅管理员可创建通知，且类型受允许列表限制
+- 仅管理员可创建通知，且类型受白名单限制
 - 按用户的 IDOR 保护：用户只能看到自己的通知（未授权访问时返回 404）
 - 单条和批量标记为已读，并验证所有权
 - 每次列表查询都返回未读数
-- 可选的"仅未读"过滤器和分页
+- 可选的“仅未读”过滤器和分页
 - 管理员检查采用 fail-closed 策略（未配置密钥时不授予管理员权限）
 
 ## 数据库结构
@@ -43,7 +43,7 @@ CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications (user_id, id 
 | `POST` | `/notifications/{id}/read` | 本人 / 管理员 | 将单条通知标记为已读 |
 | `POST` | `/users/{userId}/notifications/read-all` | 本人 / 管理员 | 全部标记为已读 |
 
-## 类型允许列表
+## 类型白名单
 
 自由格式的类型字符串被拒绝，以避免未知类别进入收件箱：
 
@@ -67,7 +67,7 @@ if (!in_array($type, NotificationRepository::ALLOWED_TYPES, true)) {
 }
 ```
 
-## IDOR 保护
+## IDOR 防护
 
 用户只能读取自己的通知。未授权访问时返回 404（而非 403）以防止用户 ID 枚举：
 
@@ -148,7 +148,7 @@ public function markAsRead(int $id): string
 
 | 模式 | 实现 |
 |---------|----------------|
-| **类型允许列表** | `in_array($type, ALLOWED_TYPES, true)` — 严格匹配 |
+| **类型白名单** | `in_array($type, ALLOWED_TYPES, true)`——严格匹配 |
 | **IDOR → 404** | 返回 404（非 403）以隐藏用户/通知是否存在 |
 | **所有权验证** | 获取通知，在标记为已读前检查 `user_id` |
 | **管理员校验 fail-closed** | `if ($this->adminKey === '') return false;` |
@@ -164,7 +164,7 @@ public function markAsRead(int $id): string
 |---|---|
 | 接受自由格式 `type` 字符串 | 未经校验的类型污染收件箱；无法按有意义的类别过滤 |
 | 未授权通知访问返回 403 | 暴露通知或用户是否存在——IDOR 信息泄露 |
-| 标记为已读接口对"不存在"和"非所有者"返回不同的响应 | 攻击者知道通知存在并属于某人 |
-| 允许空 `adminKey` 表示"允许管理员" | fail-open（失败即放行）；如果未配置密钥，任何请求都成为管理员 |
+| 标记为已读接口对“不存在”和“非所有者”返回不同的响应 | 攻击者知道通知存在并属于某人 |
+| 允许空 `adminKey` 表示“允许管理员” | fail-open（失败即放行）；如果未配置密钥，任何请求都成为管理员 |
 | 直接信任查询字符串中的原始 `limit` | `limit=999999` 的请求导致全表扫描 |
 | 在 LIMIT/OFFSET 中使用字符串插值 | 带未校验输入的 `"LIMIT {$limit}"` 允许 SQL 注入 |

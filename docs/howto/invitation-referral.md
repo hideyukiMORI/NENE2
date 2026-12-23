@@ -10,7 +10,7 @@ ft: FT221
 # How-to: Invitation / Referral API
 
 This guide shows how to use NENE2 to build a token-based invitation system with expiry and one-time use.
-This pattern is demonstrated by the **invitelog** field trial (FT221).
+This pattern is demonstrated by the **invitelog** Field Trial (FT221).
 
 ## Features
 
@@ -77,7 +77,7 @@ public function use(string $token, int $inviteeId): string
 }
 ```
 
-## IDOR Protection
+## IDOR Prevention
 
 The invitation list endpoint enforces self-only access:
 

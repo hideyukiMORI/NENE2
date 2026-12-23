@@ -1,6 +1,6 @@
-# ハウツー: ソフトデリート、リストア、完全削除
+# ハウツー: ソフトデリート、復元、完全削除
 
-> **FT リファレンス**: `NENE2-FT/softdelete` — `deleted_at` タイムスタンプによるソフトデリート、リストア（ソフトデリートされたノートのみリストア可能）、完全ハードデリート（ソフトデリートされたノートのみ完全削除可能）、14 テスト PASS。
+> **FT リファレンス**: `NENE2-FT/softdelete` — `deleted_at` タイムスタンプによるソフトデリート、復元（ソフトデリートされたノートのみ復元可能）、完全ハードデリート（ソフトデリートされたノートのみ完全削除可能）、14 テスト PASS。
 
 このガイドでは、レコードの 3 つの状態 — アクティブ、ソフトデリート（復元可能）、完全削除（消去済み） — の実装方法を解説します。専用のゴミ箱ビューと一括パージを追加した `docs/howto/soft-delete-trash-restore.md`（FT340 softlog）と比較してください。
 
@@ -13,7 +13,7 @@ CREATE TABLE notes (
     body       TEXT    NOT NULL DEFAULT '',
     created_at TEXT    NOT NULL,
     updated_at TEXT    NOT NULL,
-    deleted_at TEXT             -- NULL = アクティブ; タイムスタンプ = ソフトデリート
+    deleted_at TEXT             -- NULL = アクティブ。タイムスタンプ = ソフトデリート
 );
 
 CREATE INDEX idx_notes_deleted ON notes(deleted_at);
@@ -29,7 +29,7 @@ CREATE INDEX idx_notes_deleted ON notes(deleted_at);
 | `GET`    | `/notes`                 | アクティブなノートのみを一覧表示する      |
 | `GET`    | `/notes/{id}`            | ノートを取得する（削除済みの場合は 404）  |
 | `DELETE` | `/notes/{id}`            | ソフトデリートする（deleted_at を設定）   |
-| `POST`   | `/notes/{id}/restore`    | ソフトデリートされたノートをリストアする  |
+| `POST`   | `/notes/{id}/restore`    | ソフトデリートされたノートを復元する  |
 | `DELETE` | `/notes/{id}/permanent`  | ソフトデリートされたノートを完全削除する  |
 
 ## ノートの作成
@@ -75,27 +75,27 @@ GET /notes/1
 UPDATE notes SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL
 ```
 
-## リストア
+## 復元
 
 ```php
-// ソフトデリートされたノートをリストアする
+// ソフトデリートされたノートを復元する
 POST /notes/1/restore
 → 200  {"id": 1, "title": "My Note", "deleted_at": null, ...}  // アクティブに戻る
 
-// リストアされたノートがアクティブリストに再び現れる
+// 復元されたノートがアクティブリストに再び現れる
 GET /notes
 → 200  {"items": [{...}], "total": 1}
 ```
 
-### アクティブなノートのリストア → 404
+### アクティブなノートの復元 → 404
 
 ```php
-// アクティブな（ソフトデリートされていない）ノートをリストアしようとする → 404
+// アクティブな（ソフトデリートされていない）ノートを復元しようとする → 404
 POST /notes/2/restore   // ノート 2 は一度も削除されていない
 → 404
 ```
 
-ソフトデリートされたノートのみリストアできます。アクティブなノートをリストアしようとすると 404 が返ります。
+ソフトデリートされたノートのみ復元できます。アクティブなノートを復元しようとすると 404 が返ります。
 
 ```sql
 UPDATE notes SET deleted_at = NULL WHERE id = ? AND deleted_at IS NOT NULL
@@ -107,7 +107,7 @@ UPDATE notes SET deleted_at = NULL WHERE id = ? AND deleted_at IS NOT NULL
 ```php
 // 最初にソフトデリートが必要
 DELETE /notes/1   // ソフトデリート
-POST /notes/1/restore  // リストア（オプション）
+POST /notes/1/restore  // 復元（オプション）
 
 // ソフトデリートされたノートを完全削除
 DELETE /notes/1          // 最初にソフトデリート
@@ -132,7 +132,7 @@ DELETE FROM notes WHERE id = ? AND deleted_at IS NOT NULL
 -- 0 行が影響を受けた場合 → ノートはアクティブか存在しない → 404
 ```
 
-## 状態図
+## ステートマシン
 
 ```
 Active（アクティブ）
@@ -151,12 +151,12 @@ Active      Gone（完全削除済み）
 
 ---
 
-## してはいけないこと
+## やってはいけないこと
 
 | アンチパターン | リスク |
 |---|---|
-| アクティブなノートの完全削除を許可する | ソフトデリートの安全ネットをスキップする; 復元の猶予なしにデータが消える |
-| アクティブなノートのリストアに 200 を返す       | 呼び出し元は、リストアが必要だったのかを判別できない; 404 を使って「ゴミ箱にない」ことを伝える           |
-| `deleted_at` にインデックスなし | すべての一覧クエリでフルテーブルスキャン; インデックスがないと `WHERE deleted_at IS NULL` が遅くなる |
-| `DELETE /notes/{id}` で即座にハードデリートする | 復元不可能; まずソフトデリートを使う |
-| アクティブリストで `deleted_at` を公開する      | クライアントにフィールドが見えてしまう; レスポンスが見づらくなる; フィルタリングするか `null` を使う |
+| アクティブなノートの完全削除を許可する | ソフトデリートの安全ネットをスキップする。復元の猶予なしにデータが消える |
+| アクティブなノートの復元に 200 を返す       | 呼び出し元は、復元が必要だったのかを判別できない。404 を使って「ゴミ箱にない」ことを伝える           |
+| `deleted_at` にインデックスなし | すべての一覧クエリでフルテーブルスキャン。インデックスがないと `WHERE deleted_at IS NULL` が遅くなる |
+| `DELETE /notes/{id}` で即座にハードデリートする | 復元不可能。まずソフトデリートを使う |
+| アクティブリストで `deleted_at` を公開する      | クライアントにフィールドが見えてしまう。レスポンスが見づらくなる。フィルタリングするか `null` を使う |

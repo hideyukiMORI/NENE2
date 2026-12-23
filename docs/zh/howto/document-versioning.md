@@ -6,7 +6,7 @@
 
 ---
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 描述 |
 |------|------|------|
@@ -139,7 +139,7 @@ public function revertToVersion(int $documentId, int $versionNum, string $now): 
 v1 → v2 → v3 → v4 → v5 → v6（v2 的副本）
 ```
 
-这种方式保留完整的审计追踪——回滚操作本身作为新条目在历史中可见。不可能"丢失"历史。
+这种方式保留完整的审计跟踪——回滚操作本身作为新条目在历史中可见。不可能“丢失”历史。
 
 ---
 
@@ -210,7 +210,7 @@ if ($errors !== []) {
 
 ## 相关操作指南
 
-- [`content-versioning.md`](content-versioning.md) ——基于整数 current_version 的模式
-- [`audit-trail.md`](audit-trail.md) ——仅追加历史记录模式
-- [`transactions.md`](transactions.md) ——DatabaseTransactionManagerInterface 模式
-- [`use-transactions.md`](use-transactions.md) ——包裹多步写入操作
+- [`content-versioning.md`](content-versioning.md)——基于整数 current_version 的模式
+- [`audit-trail.md`](audit-trail.md)——仅追加历史记录模式
+- [`transactions.md`](transactions.md)——DatabaseTransactionManagerInterface 模式
+- [`use-transactions.md`](use-transactions.md)——包裹多步写入操作

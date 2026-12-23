@@ -1,6 +1,6 @@
 # How-to : Gestion des membres de groupe
 
-> **Référence FT** : FT291 (`NENE2-FT/grouplog`) — Appartenance au groupe : enum MemberRole (owner/admin/member), UNIQUE(group_id, user_id), garde empêchant la suppression du propriétaire, prévention IDOR inter-groupe, hiérarchie de rôles canManageMembers()/canChangeRoles(), V-01 à V-12 tous SAFE, 38 tests / 101 assertions PASS.
+> **Référence FT** : FT291 (`NENE2-FT/grouplog`) — Appartenance au groupe : enum MemberRole (owner/admin/member), UNIQUE(group_id, user_id), garde empêchant la suppression du propriétaire, prévention IDOR inter-groupes, hiérarchie de rôles canManageMembers()/canChangeRoles(), V-01 à V-12 tous SAFE, 38 tests / 101 assertions PASS.
 
 Ce guide montre comment construire un système de gestion de groupe avec contrôle des membres basé sur les rôles — propriétaires, admins et membres avec des permissions graduées.
 
@@ -154,90 +154,90 @@ Seul le propriétaire peut promouvoir/rétrograder des membres. Le rôle `owner`
 ### V-01 — IDOR : non-membre lit la liste des membres ✅ SAFE
 
 **Risque** : Un non-membre appelle `GET /groups/{id}/members` pour énumérer les utilisateurs.
-**Constatation** : SAFE — `findMembership(groupId, actorId) === null` → 403 avant de retourner des données.
+**Constat** : SAFE — `findMembership(groupId, actorId) === null` → 403 avant de retourner des données.
 
 ---
 
 ### V-02 — IDOR : non-membre ajoute quelqu'un à un groupe ✅ SAFE
 
 **Risque** : Un non-membre appelle `POST /groups/{id}/members` pour injecter des utilisateurs.
-**Constatation** : SAFE — même vérification d'appartenance ; non-membre → 403.
+**Constat** : SAFE — même vérification d'appartenance ; non-membre → 403.
 
 ---
 
 ### V-03 — Escalade de privilèges : membre ordinaire ajoute un autre membre ✅ SAFE
 
 **Risque** : Un membre ordinaire (`role = 'member'`) essaie d'ajouter un nouvel utilisateur.
-**Constatation** : SAFE — `canManageMembers()` retourne false pour `Member` → 403.
+**Constat** : SAFE — `canManageMembers()` retourne false pour `Member` → 403.
 
 ---
 
 ### V-04 — Escalade de privilèges : admin se promeut en owner ✅ SAFE
 
 **Risque** : Un admin essaie d'attribuer `role = 'owner'` via les endpoints add-member ou change-role.
-**Constatation** : SAFE — aucun des deux endpoints n'accepte `MemberRole::Owner` comme rôle attribuable → 422.
+**Constat** : SAFE — aucun des deux endpoints n'accepte `MemberRole::Owner` comme rôle attribuable → 422.
 
 ---
 
 ### V-05 — Escalade de privilèges : membre se promeut lui-même ✅ SAFE
 
 **Risque** : Un membre ordinaire appelle `PUT /groups/{id}/members/{self}/role`.
-**Constatation** : SAFE — `canChangeRoles()` est réservé au propriétaire → le membre reçoit 403.
+**Constat** : SAFE — `canChangeRoles()` est réservé au propriétaire → le membre reçoit 403.
 
 ---
 
 ### V-06 — Suppression du propriétaire ✅ SAFE
 
 **Risque** : Un admin essaie de supprimer le propriétaire du groupe.
-**Constatation** : SAFE — `if ($targetRole === MemberRole::Owner)` → 422.
+**Constat** : SAFE — `if ($targetRole === MemberRole::Owner)` → 422.
 
 ---
 
 ### V-07 — X-User-Id manquant à la création de groupe ✅ SAFE
 
 **Risque** : Une requête sans `X-User-Id` crée un groupe sans propriétaire valide.
-**Constatation** : SAFE — `resolveActorId()` retourne 0 pour un en-tête manquant/invalide → `findUserById(0)` retourne null → 404.
+**Constat** : SAFE — `resolveActorId()` retourne 0 pour un en-tête manquant/invalide → `findUserById(0)` retourne null → 404.
 
 ---
 
 ### V-08 — X-User-Id non numérique ✅ SAFE
 
 **Risque** : L'en-tête `X-User-Id: admin` contourne la validation numérique de l'acteur.
-**Constatation** : SAFE — `is_numeric($header)` retourne false pour les chaînes non numériques → retourne 0 → rejeté.
+**Constat** : SAFE — `is_numeric($header)` retourne false pour les chaînes non numériques → retourne 0 → rejeté.
 
 ---
 
 ### V-09 — Injection SQL dans le nom de groupe ✅ SAFE
 
 **Risque** : Le nom de groupe `'; DROP TABLE user_groups; --` supprime des données.
-**Constatation** : SAFE — toutes les requêtes sont paramétrées. La chaîne d'injection est stockée verbatim comme nom de groupe sans exécution.
+**Constat** : SAFE — toutes les requêtes sont paramétrées. La chaîne d'injection est stockée verbatim comme nom de groupe sans exécution.
 
 ---
 
-### V-10 — Opération de membre inter-groupe (IDOR) ✅ SAFE
+### V-10 — Opération de membre inter-groupes (IDOR) ✅ SAFE
 
 **Risque** : Le propriétaire du groupe A essaie de supprimer un membre du groupe B.
-**Constatation** : SAFE — `findMembership(groupId, actorId)` vérifie l'appartenance au groupe *cible*. Le propriétaire du groupe A n'est pas membre du groupe B → 403.
+**Constat** : SAFE — `findMembership(groupId, actorId)` vérifie l'appartenance au groupe *cible*. Le propriétaire du groupe A n'est pas membre du groupe B → 403.
 
 ---
 
 ### V-11 — ID de groupe négatif ✅ SAFE
 
 **Risque** : `GET /groups/-1/members` cause une erreur DB ou un comportement inattendu.
-**Constatation** : SAFE — `is_numeric($params['groupId']) ? (int)$params['groupId'] : 0` accepte `-1` comme numérique, mais `findGroupById(-1)` retourne null → 404.
+**Constat** : SAFE — `is_numeric($params['groupId']) ? (int)$params['groupId'] : 0` accepte `-1` comme numérique, mais `findGroupById(-1)` retourne null → 404.
 
 ---
 
 ### V-12 — L'admin ne peut pas changer les rôles ✅ SAFE
 
 **Risque** : Un admin appelle `PUT /groups/{id}/members/{userId}/role` pour promouvoir des utilisateurs.
-**Constatation** : SAFE — `canChangeRoles()` est réservé au propriétaire → l'admin reçoit 403.
+**Constat** : SAFE — `canChangeRoles()` est réservé au propriétaire → l'admin reçoit 403.
 
 ---
 
 ### Résumé VULN
 
-| ID | Vulnérabilité | Constatation |
+| ID | Vulnérabilité | Constat      |
 |----|---------------|--------------|
 | V-01 | IDOR : non-membre lit la liste des membres | ✅ SAFE |
 | V-02 | IDOR : non-membre ajoute un membre | ✅ SAFE |
@@ -248,7 +248,7 @@ Seul le propriétaire peut promouvoir/rétrograder des membres. Le rôle `owner`
 | V-07 | X-User-Id manquant à la création | ✅ SAFE |
 | V-08 | X-User-Id non numérique | ✅ SAFE |
 | V-09 | Injection SQL dans le nom de groupe | ✅ SAFE |
-| V-10 | IDOR inter-groupe (owner d'un autre groupe) | ✅ SAFE |
+| V-10 | IDOR inter-groupes (owner d'un autre groupe) | ✅ SAFE |
 | V-11 | ID de groupe négatif | ✅ SAFE |
 | V-12 | Escalade de privilèges : un admin change les rôles | ✅ SAFE |
 
@@ -257,7 +257,7 @@ La vérification d'appartenance avant chaque opération, la hiérarchie de rôle
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|
@@ -268,5 +268,5 @@ La vérification d'appartenance avant chaque opération, la hiérarchie de rôle
 | Autoriser la suppression du propriétaire | Le groupe perd son utilisateur gestionnaire |
 | Pas de `UNIQUE(group_id, user_id)` | Le même utilisateur ajouté deux fois ; enregistrements d'appartenance dupliqués |
 | Vérification `is_numeric()` uniquement pour X-User-Id | `"1.5"` passe `is_numeric` ; utiliser le cast `(int)` + vérification dans la DB |
-| Vérifier l'appartenance au groupe de l'acteur (et non au groupe cible) | IDOR inter-groupe : le propriétaire du groupe A modifie le groupe B |
+| Vérifier l'appartenance au groupe de l'acteur (et non au groupe cible) | IDOR inter-groupes : le propriétaire du groupe A modifie le groupe B |
 | Permettre à l'admin de changer les rôles | L'admin se promeut lui-même en owner ; contournement de la hiérarchie des rôles |

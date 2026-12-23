@@ -31,7 +31,7 @@ It covers visibility settings, IDOR prevention (hiding existence), idempotent ad
 | `POST` | `/collections/{id}/items` | Add an article (idempotent) |
 | `DELETE` | `/collections/{id}/items/{articleId}` | Remove an article |
 
-## Database Schema
+## Schema
 
 ```sql
 CREATE TABLE collections (
@@ -104,7 +104,7 @@ public function removeItem(int $collectionId, int $articleId): void
 
 The `position` of each item after the removed one is decreased by one to close the gap.
 
-## GET /collections/{id} Response Example
+## GET /collections/{id} Example Response
 
 ```json
 {

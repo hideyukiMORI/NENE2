@@ -2,7 +2,7 @@
 
 Ermöglicht es Benutzern, Elemente in benannten Sammlungen zu speichern. Das Setzen von Lesezeichen ist idempotent — wird dasselbe Element zweimal mit einem Lesezeichen versehen, wird das vorhandene Lesezeichen ohne Fehler zurückgegeben.
 
-## Überblick
+## Übersicht
 
 Ein Lesezeichen-System umfasst:
 - **Lesezeichen hinzufügen** — ein Element in der Sammlung eines Benutzers speichern (idempotent)
@@ -11,7 +11,7 @@ Ein Lesezeichen-System umfasst:
 - **Lesezeichen zählen** — schlanke Zählung (z. B. für ein UI-Badge)
 - **Lesezeichen abrufen** — prüfen, ob ein bestimmtes Element mit einem Lesezeichen versehen ist
 
-## Datenbankschema
+## Schema
 
 ```sql
 CREATE TABLE bookmarks (
@@ -30,7 +30,7 @@ CREATE TABLE bookmarks (
 
 ## Idempotentes Hinzufügen
 
-Vor dem Einfügen auf ein vorhandenes Lesezeichen prüfen. Bei Konflikt (Race Condition) `DatabaseConstraintException` abfangen und den vorhandenen Eintrag zurückgeben:
+Vor dem Einfügen auf ein vorhandenes Lesezeichen prüfen. Bei Konflikt (Race-Condition) `DatabaseConstraintException` abfangen und den vorhandenen Eintrag zurückgeben:
 
 ```php
 public function add(int $userId, int $itemId, string $collection, string $now): Bookmark
@@ -47,7 +47,7 @@ public function add(int $userId, int $itemId, string $collection, string $now): 
             [$userId, $itemId, $collection, $now],
         );
     } catch (DatabaseConstraintException) {
-        // Race Condition — eine andere Anfrage war schneller; vorhandenes Lesezeichen zurückgeben
+        // Race-Condition — eine andere Anfrage war schneller; vorhandenes Lesezeichen zurückgeben
         $found = $this->find($userId, $itemId);
         if ($found !== null) {
             return $found;
@@ -59,7 +59,7 @@ public function add(int $userId, int $itemId, string $collection, string $now): 
 }
 ```
 
-Das Prüfen-dann-Einfügen-Muster behandelt den häufigen Fall effizient. Der `DatabaseConstraintException`-Catch behandelt die Race Condition bei gleichzeitigen Anfragen.
+Das Prüfen-dann-Einfügen-Muster behandelt den häufigen Fall effizient. Der `DatabaseConstraintException`-Catch behandelt die Race-Condition bei gleichzeitigen Anfragen.
 
 ## Sammlungsfilterung
 
@@ -73,7 +73,7 @@ $collection = isset($query['collection']) && $query['collection'] !== ''
 $items = $this->repo->listByUser($userId, $collection);
 ```
 
-`null` als Sammlung gibt alle Lesezeichen zurück; ein nicht-leerer String filtert nach dieser Sammlung.
+`null` als Sammlung gibt alle Lesezeichen zurück; ein nicht leerer String filtert nach dieser Sammlung.
 
 ## Entfernen gibt 204 oder 404 zurück
 
@@ -149,11 +149,11 @@ protected function tearDown(): void
 | Eigenschaft | Implementierung |
 |---|---|
 | Ein Lesezeichen pro Benutzer und Element | `UNIQUE (user_id, item_id)` DB-Constraint |
-| Race Condition beim Hinzufügen | `DatabaseConstraintException` abfangen → vorhandenes Lesezeichen zurückgeben |
+| Race-Condition beim Hinzufügen | `DatabaseConstraintException` abfangen → vorhandenes Lesezeichen zurückgeben |
 | Benutzerisolation | Alle Abfragen filtern nach `user_id` |
 | Entfernen eines nicht vorhandenen Lesezeichens | Gibt 404 zurück (nicht stillschweigend) |
 
-## Routenübersicht
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |---|---|---|

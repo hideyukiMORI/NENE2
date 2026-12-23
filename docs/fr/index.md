@@ -19,7 +19,7 @@ hero:
 features:
   - icon: 🚀
     title: Opérationnel en minutes
-    details: Un simple composer require hideyukimori/nene2 et vous avez une API JSON fonctionnelle avec health checks, request IDs et erreurs Problem Details — avant même d'écrire une seule route.
+    details: Un simple composer require hideyukimori/nene2 et vous avez une API JSON fonctionnelle avec health checks, request ID et erreurs Problem Details — avant même d'écrire une seule route.
 
   - icon: 📄
     title: OpenAPI en premier

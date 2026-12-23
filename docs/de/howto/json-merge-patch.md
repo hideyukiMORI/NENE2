@@ -12,13 +12,13 @@ optimistischem Locking via ETag, Schutz unveränderlicher Felder und V.php-Integ
 `PUT` ersetzt die gesamte Ressource. Clients müssen jedes Feld senden, auch die, die sie
 nicht geändert haben. Das führt zu:
 
-- **Race Conditions**: zwei Clients lesen Version 1 und senden beide ein PUT; der letzte
+- **Race-Conditions**: zwei Clients lesen Version 1 und senden beide ein PUT; der letzte
   gewinnt und verwirft stillschweigend die Änderungen des anderen.
 - **Bandbreitenverschwendung**: vollständiger Payload auch bei Änderungen an einem einzigen Feld.
 - **Unklare Berechtigungen**: Der Client muss Felder schreiben, die ihm nicht gehören.
 
 `PATCH` mit **JSON Merge Patch (RFC 7396)** löst die letzten beiden; `ETag` /
-`If-Match` löst die Race Condition sowohl für PATCH als auch für PUT.
+`If-Match` löst die Race-Condition sowohl für PATCH als auch für PUT.
 
 ---
 
@@ -121,7 +121,7 @@ SET title = ?, version = version + 1, updated_at = ?
 WHERE id = ? AND version = ?
 ```
 
-Die `WHERE version = ?`-Klausel prüft das optimistische Lock auf DB-Ebene noch einmal und
+Die `WHERE version = ?`-Klausel prüft das optimistische Locking auf DB-Ebene noch einmal und
 verhindert, dass sich ein gleichzeitiger Schreibvorgang zwischen unser Lesen und Schreiben schiebt.
 
 ---
@@ -192,10 +192,10 @@ $id = Router::param($request, 'id');  // liest aus nene2.route.parameters
 | ATK-02 | PATCH `{"owner_id": 99}` | 422 — unveränderliches Feld |
 | ATK-03 | PATCH `{"version": 999}` | 422 — unveränderliches Feld |
 | ATK-04 | PATCH `{"title": 42}` (Typ-Verwirrung) | 422 — V::str lehnt Nicht-String ab |
-| ATK-05 | PATCH durch Nicht-Eigentümer | 404 — IDOR-Schutz |
+| ATK-05 | PATCH durch Nicht-Eigentümer | 404 — IDOR-Prävention |
 | ATK-06 | If-Match mit veraltetem ETag | 412 — Konflikt beim optimistischen Locking |
 | ATK-07 | PUT ohne erforderlichen Titel | 422 |
-| ATK-08 | PATCH leeres `{}` | 200 — gültiger No-Op (RFC 7396 §3) |
+| ATK-08 | PATCH leeres `{}` | 200 — gültiger No-Op (RFC 7396 3) |
 | ATK-09 | PATCH `{"status": null}` | 200 — auf Standard `draft` zurücksetzen |
 | ATK-10 | PATCH `{"status": 2}` (Typ-Verwirrung) | 422 — V::enum lehnt Nicht-String ab |
 | ATK-11 | PATCH `{"__proto__": {...}}` | 200 — unbekannter Schlüssel ignoriert, kein Absturz |

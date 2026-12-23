@@ -20,7 +20,7 @@ L'authentification Magic Link fonctionne selon le flux suivant :
 | `POST` | `/auth/logout` | Invalidation de la session (toujours 204) |
 | `GET` | `/me` | Obtenir les informations de l'utilisateur authentifié |
 
-## Conception de la base de données
+## Schéma
 
 ```sql
 CREATE TABLE users (
@@ -50,7 +50,7 @@ CREATE TABLE auth_sessions (
 );
 ```
 
-## Conception sécurisée
+## Conception de la sécurité
 
 ### Token stocké avec hash SHA-256
 
@@ -91,9 +91,9 @@ if ($link['used_at'] !== null) {
 }
 ```
 
-Empêche de savoir si un token expiré a été "utilisé" (prévention de fuite d'information de timing).
+Empêche de savoir si un token expiré a été « utilisé » (prévention de fuite d'information temporelle).
 
-### Usage unique (prévention d'attaque par replay)
+### Usage unique (prévention d'attaque par rejeu)
 
 ```php
 // Définir used_at immédiatement lors de la vérification réussie
@@ -179,6 +179,6 @@ $sessionExpiresAt = date('c', time() + 86400);  // session : 24h
 ## Considérations pour la production
 
 - **Envoi d'email** : Ce FT inclut `token` dans la réponse (pour les tests). En production, l'envoyer par SMTP à l'adresse email de l'utilisateur et le retirer du corps de la réponse.
-- **Rate limiting** : Limiter les requêtes sur `/auth/request` par IP / email.
+- **Limitation de débit** : Limiter les requêtes sur `/auth/request` par IP / email.
 - **Invalidation des anciens liens non utilisés** : Quand `/auth/request` est appelé plusieurs fois avec le même email, envisager d'invalider explicitement les anciens liens non utilisés.
 - **HTTPS obligatoire** : Le token Magic Link étant inclus dans les paramètres URL, HTTPS est obligatoire (prévention des attaques de l'homme du milieu).

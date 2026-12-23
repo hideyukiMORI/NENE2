@@ -29,7 +29,7 @@ Magic link authentication works as follows:
 | `POST` | `/auth/logout` | Revoke the session (always 204) |
 | `GET` | `/me` | Get the authenticated user's information |
 
-## Database Schema
+## Schema
 
 ```sql
 CREATE TABLE users (
@@ -74,7 +74,7 @@ $tokenHash = hash('sha256', $rawToken);
 
 Even if the DB leaks, the token cannot be recovered from the hash. This is the same principle as password hashing.
 
-### Preventing User Enumeration
+### User Enumeration Prevention
 
 ```php
 // POST /auth/request always returns 202

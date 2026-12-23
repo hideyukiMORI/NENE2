@@ -92,7 +92,7 @@ return $this->responseFactory->create([
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | `UNIQUE(post_id, user_id)` (keine Emoji-Spalte) | Ein Benutzer kann pro Beitrag immer nur ein Emoji verwenden |
 | `strlen()` für Emoji-Längenprüfung | Multi-Byte-Emoji wie `🎉` (4 Bytes) würden falsch gezählt |

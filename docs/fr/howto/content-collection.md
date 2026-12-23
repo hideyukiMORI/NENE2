@@ -7,7 +7,7 @@ Explique la visibilité, la prévention IDOR (existence non divulguée), l'ajout
 
 - Les utilisateurs créent des collections nommées (listes)
 - Chaque collection peut contenir des articles (maximum 50)
-- Indicateur `is_public` : les collections publiques sont visibles par tous
+- Flag `is_public` : les collections publiques sont visibles par tous
 - Les collections privées retournent 404 aux non-propriétaires (pattern d'existence non divulguée)
 - L'ajout d'articles est idempotent (200 si déjà présent, 201 si nouveau)
 - La position est automatiquement recalculée après suppression d'un élément
@@ -23,7 +23,7 @@ Explique la visibilité, la prévention IDOR (existence non divulguée), l'ajout
 | `POST` | `/collections/{id}/items` | Ajouter un article (idempotent) |
 | `DELETE` | `/collections/{id}/items/{articleId}` | Retirer un article de la collection |
 
-## Conception de la base de données
+## Schéma
 
 ```sql
 CREATE TABLE collections (

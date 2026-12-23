@@ -53,7 +53,7 @@ $token = $issuer->issue([
 
 ## 401 Unauthorized と 403 Forbidden
 
-この区別はクライアントのエラーハンドリングに重要です（401 → ログインにリダイレクト、403 → 権限エラーを表示）:
+この区別はクライアントのエラー処理に重要です（401 → ログインにリダイレクト、403 → 権限エラーを表示）:
 
 | 状況 | ステータス |
 |---|---|
@@ -175,7 +175,7 @@ $auth = new BearerTokenMiddleware($problems, $verifier, excludedPaths: ['/auth/l
 // POST /posts（パス /posts）の場合 — 除外されている → ハンドラーが手動で requireAuth() を呼び出す必要がある。
 ```
 
-上記の `requireAuth()` ヘルパーがこれを透過的に処理します: ミドルウェアが設定した `nene2.auth.claims` リクエスト属性があればそれを読み取り、なければフォールバックとして `Authorization` ヘッダーを直接解析します。
+上記の `requireAuth()` ヘルパーがこれを透過的に処理します: ミドルウェアが設定した `nene2.auth.claims` リクエスト属性があればそれを読み取り、なければフォールバックとして `Authorization` ヘッダーを直接パースします。
 
 **代替案**: 曖昧さを完全に避けるために異なるパスプレフィックスを使用してください:
 - `GET /public/posts` — 認証なし

@@ -4,7 +4,7 @@
 
 ---
 
-## V::isoDatetime — 格式校验
+## V::isoDatetime——格式校验
 
 ```php
 V::isoDatetime(mixed $raw): ?string
@@ -74,7 +74,7 @@ $dt->format(DATE_ATOM); // → '2024-01-15T12:30:00+09:00' ✓
 
 ---
 
-## V::futureDatetime — 跨时区未来时间检查
+## V::futureDatetime——跨时区未来时间检查
 
 ```php
 V::futureDatetime(mixed $raw, string $now): ?string
@@ -196,9 +196,9 @@ $sql = "INSERT INTO reminders (remind_at) VALUES ('{$_POST['remind_at']}')";
 
 ---
 
-## 相关资料
+## 相关内容
 
-- FT181 — reminderlog：ISO 8601 日期时间校验与时区感知 API
-- [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339) — 互联网上的日期和时间
-- [IANA 时区数据库](https://www.iana.org/time-zones) — UTC 偏移参考
-- `docs/howto/json-merge-patch.md` — 相关的 PATCH 与校验模式
+- FT181——reminderlog：ISO 8601 日期时间校验与时区感知 API
+- [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339)——互联网上的日期和时间
+- [IANA 时区数据库](https://www.iana.org/time-zones)——UTC 偏移参考
+- `docs/howto/json-merge-patch.md`——相关的 PATCH 与校验模式

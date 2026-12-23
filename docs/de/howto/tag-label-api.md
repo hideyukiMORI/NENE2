@@ -1,8 +1,8 @@
-# Anleitung: Tag-/Label-API
+# How-to: Tag-/Label-API
 
-Diese Anleitung demonstriert eine generische Entitäts-Tagging-API, bei der beliebige Tags an beliebige Entitäts-IDs angehängt werden können, mit tag-basierter Rückwärtssuche.
+Diese Anleitung demonstriert eine generische Entitäts-Tagging-API, bei der beliebige Tags an beliebige Entitäts-IDs angehängt werden können, mit tagbasierter Rückwärtssuche.
 
-## Musterübersicht
+## Übersicht
 
 - Tags werden global gespeichert und durch einen Slug (`a-z0-9-`, 1–50 Zeichen) identifiziert.
 - Jede Entität (identifiziert durch Integer-ID) kann mehrere Tags haben.
@@ -107,7 +107,7 @@ $id = (int) $raw;
 return $id > 0 ? $id : null;
 ```
 
-## Routen
+## Endpunkte
 
 ```
 POST   /tags                           Tag erstellen oder abrufen
@@ -118,7 +118,7 @@ GET    /entities/{entityId}/tags       Tags für Entität auflisten
 DELETE /entities/{entityId}/tags/{tag} Tag von Entität ablösen
 ```
 
-## Siehe auch
+## Verwandte Themen
 
 - FT209-Quelle: `../NENE2-FT/taglog/`
-- Verwandt: `docs/howto/note-taking.md` (FT202, tag-basierte Notizsuche)
+- Verwandt: `docs/howto/note-taking.md` (FT202, tagbasierte Notizsuche)

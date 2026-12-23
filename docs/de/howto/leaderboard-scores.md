@@ -1,13 +1,13 @@
 # How-to: Bestenliste & Punktzahl-Tracking-API
 
-Diese Anleitung zeigt, wie mit NENE2 ein Bestenlisten-System mit Punktzahl-Einreichung, Top-N-Rankings mittels Aggregation der Bestwerte pro Benutzer und persönlicher Punktzahlhistorie aufgebaut wird.
-Das Muster wird im **leaderboardlog**-Feldversuch (FT206) demonstriert.
+Diese Anleitung zeigt, wie mit NENE2 ein Bestenlisten-System mit Punktzahl-Einreichung, Top-N-Rankings mittels Aggregation der Bestwerte pro Benutzer und persönlichem Punktzahlverlauf aufgebaut wird.
+Das Muster wird im **leaderboardlog**-Field-Trial (FT206) demonstriert.
 
 ## Funktionen
 
 - Punktzahl-Einreichung pro Benutzer und Spiel (`X-User-Id`-Header)
 - Top-N-Bestenliste: beste Punktzahl pro Benutzer, absteigend sortiert (`MAX(score) GROUP BY user_id`)
-- Persönliche Punktzahlhistorie für jede Benutzer-/Spielkombination
+- Persönlicher Punktzahlverlauf für jede Benutzer-/Spielkombination
 - Abfrage der persönlichen Bestleistung
 - Konfigurierbares Limit (1–100; für Werte außerhalb des Bereichs gilt der Standardwert 10)
 
@@ -32,7 +32,7 @@ CREATE INDEX IF NOT EXISTS idx_scores_user ON scores (user_id, game);
 |--------|------|------|-------------|
 | `POST` | `/scores` | Benutzer | Punktzahl einreichen |
 | `GET` | `/leaderboard?game=<game>` | Öffentlich | Top-N-Bestenliste |
-| `GET` | `/scores/{userId}?game=<game>` | Öffentlich | Punktzahlhistorie eines Benutzers |
+| `GET` | `/scores/{userId}?game=<game>` | Öffentlich | Punktzahlverlauf eines Benutzers |
 
 ## Punktzahl-Einreichung
 
@@ -102,7 +102,7 @@ Beispielantwort:
 }
 ```
 
-## Limit-Begrenzung
+## Begrenzung des Limits
 
 ```php
 $limit = ctype_digit($limitRaw) ? (int) $limitRaw : 10;

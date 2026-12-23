@@ -46,7 +46,7 @@ new BearerTokenMiddleware($problems, $verifier);
 
 ## Claims in einem Handler lesen
 
-Nach erfolgreicher Verifikation werden Claims als Request-Attribut gespeichert:
+Nach erfolgreicher Verifizierung werden Claims als Request-Attribut gespeichert:
 
 ```php
 /** @var array<string, mixed> $claims */
@@ -54,7 +54,7 @@ $claims  = $request->getAttribute('nene2.auth.claims') ?? [];
 $ownerId = (string) ($claims['sub'] ?? '');
 ```
 
-Der Credential-Typ wird separat gespeichert:
+Der Zugangsdatentyp wird separat gespeichert:
 
 ```php
 $credType = $request->getAttribute('nene2.auth.credential_type'); // 'bearer'
@@ -98,7 +98,7 @@ Fehlercodes in `WWW-Authenticate`:
 | Noch nicht gültiges Token | `nbf`-Claim wird geprüft |
 | Manipuliertes Payload | Signatur deckt Header + Payload ab; Manipulation macht die Signatur ungültig |
 
-> `LocalBearerTokenVerifier` ist für lokale Entwicklung und Tests gedacht. Für die Produktion eine bibliotheksgestützte Implementierung von `TokenVerifierInterface` (z. B. firebase/php-jwt) injizieren, die Key-Rotation und asymmetrische Algorithmen unterstützt.
+> `LocalBearerTokenVerifier` ist für lokale Entwicklung und Tests gedacht. Für die Produktion eine bibliotheksgestützte Implementierung von `TokenVerifierInterface` (z. B. firebase/php-jwt) injizieren, die Schlüsselrotation und asymmetrische Algorithmen unterstützt.
 
 ## Testmuster
 
@@ -112,6 +112,6 @@ $token = $this->verifier->issue(['sub' => 'alice', 'exp' => time() + 3600]);
 // Abgelaufenes Token ausstellen (für Negativtest)
 $expired = $this->verifier->issue(['sub' => 'alice', 'exp' => time() - 1]);
 
-// Noch-nicht-gültiges Token ausstellen
+// Noch nicht gültiges Token ausstellen
 $future = $this->verifier->issue(['sub' => 'alice', 'nbf' => time() + 3600, 'exp' => time() + 7200]);
 ```

@@ -210,7 +210,7 @@ NENE2 で開発するためのタスク別ガイド集です。各ガイドは�
 | [add-html-view.md](add-html-view.md) | HTML ビューを追加する |
 | [add-jwt-authentication.md](add-jwt-authentication.md) | JWT 認証の追加 |
 | [add-mcp-tools.md](add-mcp-tools.md) | MCP ツールを追加する |
-| [add-optimistic-locking.md](add-optimistic-locking.md) | 楽観的同時実行制御（ETag / If-Match）を追加する方法 |
+| [add-optimistic-locking.md](add-optimistic-locking.md) | 楽観的並行制御（ETag / If-Match）を追加する方法 |
 | [add-pagination.md](add-pagination.md) | ページネーションを追加する |
 | [add-rate-limiting.md](add-rate-limiting.md) | レート制限を追加する |
 | [add-second-entity.md](add-second-entity.md) | 2 つ目のドメインエンティティを追加する |
@@ -224,25 +224,25 @@ NENE2 で開発するためのタスク別ガイド集です。各ガイドは�
 | [article-relations-api.md](article-relations-api.md) | ハウツー: 記事リレーション API |
 | [article-versioning-api.md](article-versioning-api.md) | ハウツー: 記事バージョニング API |
 | [asset-checkout.md](asset-checkout.md) | ハウツー: 資産チェックアウト / チェックイン管理 |
-| [audit-trail.md](audit-trail.md) | HOWTO: 監査証跡 — 誰が何を変更したかを記録する |
+| [audit-trail.md](audit-trail.md) | ハウツー: 監査証跡 — 誰が何を変更したかを記録する |
 | [authorization-header-fallback.md](authorization-header-fallback.md) | `Authorization` を剥がすプロキシ配下で Bearer 認証を復旧する |
 | [batch-api-partial-success.md](batch-api-partial-success.md) | ハウツー: 部分成功を伴うバッチ API |
 | [bearer-token-middleware.md](bearer-token-middleware.md) | ハウツー: Bearer トークンミドルウェア（JWT 認証のエッジケース） |
 | [bookmark-api.md](bookmark-api.md) | ハウツー: ブックマーク API |
 | [bookmark-system.md](bookmark-system.md) | ブックマークシステム |
 | [budget-tracking.md](budget-tracking.md) | ハウツー: 予算追跡 API |
-| [bulk-operations-partial-success.md](bulk-operations-partial-success.md) | ハウツー: 部分成功セマンティクスを持つバルク操作 |
+| [bulk-operations-partial-success.md](bulk-operations-partial-success.md) | ハウツー: 部分成功セマンティクスを持つ一括操作 |
 | [bulk-reorder-api.md](bulk-reorder-api.md) | ハウツー: 一括並べ替え（ドラッグ&ドロップ順序）API |
-| [bulk-status-update.md](bulk-status-update.md) | ハウツー: バルクステータス更新 API |
-| [category-hierarchy-api.md](category-hierarchy-api.md) | How-to: カテゴリ階層ツリー API |
-| [circuit-breaker.md](circuit-breaker.md) | How-to: Circuit Breaker |
+| [bulk-status-update.md](bulk-status-update.md) | ハウツー: 一括ステータス更新 API |
+| [category-hierarchy-api.md](category-hierarchy-api.md) | ハウツー: カテゴリ階層ツリー API |
+| [circuit-breaker.md](circuit-breaker.md) | ハウツー: サーキットブレーカー |
 | [collection-api.md](collection-api.md) | ハウツー: コレクション API（ユーザーがキュレーションするリスト） |
-| [comment-thread.md](comment-thread.md) | How-to: コメントスレッド API |
-| [contact-management.md](contact-management.md) | How-to: 連絡先管理 API |
-| [content-approval-workflow.md](content-approval-workflow.md) | How-to: コンテンツ承認ワークフロー |
+| [comment-thread.md](comment-thread.md) | ハウツー: コメントスレッド API |
+| [contact-management.md](contact-management.md) | ハウツー: 連絡先管理 API |
+| [content-approval-workflow.md](content-approval-workflow.md) | ハウツー: コンテンツ承認ワークフロー |
 | [content-collection.md](content-collection.md) | コンテンツコレクション |
 | [content-draft-lifecycle.md](content-draft-lifecycle.md) | NENE2 でコンテンツ Draft ライフサイクル（Draft → Published → Archived）を構築する |
-| [content-negotiation-api.md](content-negotiation-api.md) | How-to: コンテンツネゴシエーション — JSON API |
+| [content-negotiation-api.md](content-negotiation-api.md) | ハウツー: コンテンツネゴシエーション — JSON API |
 | [content-negotiation.md](content-negotiation.md) | コンテンツネゴシエーション |
 | [content-pinning.md](content-pinning.md) | コンテンツのピン留め |
 | [content-relations.md](content-relations.md) | コンテンツリレーション — 型付き M:N 自己参照リンク |
@@ -256,9 +256,9 @@ NENE2 で開発するためのタスク別ガイド集です。各ガイドは�
 | [cqrs-pattern.md](cqrs-pattern.md) | ハウツー: CQRS パターン |
 | [credit-ledger.md](credit-ledger.md) | ハウツー: クレジット台帳 API |
 | [csrf-and-json-api.md](csrf-and-json-api.md) | CSRF と JSON API |
-| [csv-bulk-import.md](csv-bulk-import.md) | CSV バルクインポート API の実装ガイド |
+| [csv-bulk-import.md](csv-bulk-import.md) | CSV 一括インポート API の実装ガイド |
 | [csv-export-formula-injection.md](csv-export-formula-injection.md) | ハウツー: エクスポート時の CSV / スプレッドシート数式インジェクションを防ぐ |
-| [cursor-pagination.md](cursor-pagination.md) | ハウツー: カーソルベースページネーション |
+| [cursor-pagination.md](cursor-pagination.md) | ハウツー: カーソルベースのページネーション |
 | [data-export-api.md](data-export-api.md) | ハウツー: データエクスポート API |
 | [data-masking.md](data-masking.md) | データマスキングの追加方法 |
 | [dead-letter-queue.md](dead-letter-queue.md) | ハウツー: デッドレターキュー（DLQ） |
@@ -266,17 +266,17 @@ NENE2 で開発するためのタスク別ガイド集です。各ガイドは�
 | [deploy-production.md](deploy-production.md) | 本番環境へデプロイする |
 | [direct-messaging-system.md](direct-messaging-system.md) | NENE2 でダイレクトメッセージシステムを構築する方法 |
 | [distributed-lock.md](distributed-lock.md) | ハウツー: 分散ロック |
-| [distributed-locking.md](distributed-locking.md) | 分散ロッキング |
+| [distributed-locking.md](distributed-locking.md) | 分散ロック |
 | [document-template-engine.md](document-template-engine.md) | ハウツー: ドキュメントテンプレートエンジン |
 | [document-versioning.md](document-versioning.md) | ハウツー: ドキュメントバージョニング API |
-| [draft-publish-workflow.md](draft-publish-workflow.md) | ハウツー: ドラフト → 公開 → アーカイブ ワークフロー |
+| [draft-publish-workflow.md](draft-publish-workflow.md) | ハウツー: 下書き → 公開 → アーカイブ ワークフロー |
 | [dynamic-filter-query.md](dynamic-filter-query.md) | ハウツー: 動的フィルタークエリ（動的 WHERE 句） |
 | [dynamic-sort-order-injection.md](dynamic-sort-order-injection.md) | ハウツー: 動的ソート・フィルターと ORDER BY インジェクション防止 |
 | [emoji-reaction-system.md](emoji-reaction-system.md) | NENE2 で絵文字リアクションシステムを構築する方法 |
 | [emoji-reactions-api.md](emoji-reactions-api.md) | ハウツー: 絵文字リアクション API |
 | [emoji-reactions-toggle.md](emoji-reactions-toggle.md) | ハウツー: トグルとグループ化カウントを持つ絵文字リアクション |
 | [encrypted-field-storage.md](encrypted-field-storage.md) | 暗号化フィールドストレージの構築方法 |
-| [enforce-resource-ownership.md](enforce-resource-ownership.md) | リソースオーナーシップの強制（IDOR 防止） |
+| [enforce-resource-ownership.md](enforce-resource-ownership.md) | リソース所有権の強制（IDOR 防止） |
 | [etag-conditional-requests.md](etag-conditional-requests.md) | ETag と条件付きリクエスト |
 | [event-analytics-api.md](event-analytics-api.md) | ハウツー: イベントアナリティクス API |
 | [event-analytics.md](event-analytics.md) | ハウツー: イベントアナリティクス API |
@@ -291,7 +291,7 @@ NENE2 で開発するためのタスク別ガイド集です。各ガイドは�
 | [feedback-collection.md](feedback-collection.md) | ハウツー: フィードバック収集 API |
 | [file-metadata-sharing.md](file-metadata-sharing.md) | ファイルメタデータ管理・共有 API の実装ガイド |
 | [file-sharing-api.md](file-sharing-api.md) | ハウツー: ファイル共有 API |
-| [file-upload-metadata.md](file-upload-metadata.md) | ハウツー: ファイルアップロードメタデータ API（VULN-A〜L） |
+| [file-upload-metadata.md](file-upload-metadata.md) | ハウツー: ファイルアップロードメタデータ API（VULN-A〜VULN-L） |
 | [file-upload.md](file-upload.md) | ファイルアップロード（base64 JSON） |
 | [fixed-window-rate-limiter.md](fixed-window-rate-limiter.md) | ハウツー: 固定ウィンドウ レートリミッター |
 | [flash-sale-api.md](flash-sale-api.md) | ハウツー: フラッシュセール API |
@@ -299,8 +299,8 @@ NENE2 で開発するためのタスク別ガイド集です。各ガイドは�
 | [follow-api.md](follow-api.md) | ハウツー: フォロー / アンフォロー API |
 | [ft-registry.md](ft-registry.md) | FT Registry |
 | [game-score-leaderboard-api.md](game-score-leaderboard-api.md) | ハウツー: ゲームスコア & リーダーボード API |
-| [geolocation-api.md](geolocation-api.md) | ハウツー: ジオロケーション API |
-| [geolocation.md](geolocation.md) | ジオロケーション検索の追加方法 |
+| [geolocation-api.md](geolocation-api.md) | ハウツー: 位置情報 API |
+| [geolocation.md](geolocation.md) | 位置情報検索の追加方法 |
 | [group-member-management.md](group-member-management.md) | ハウツー: グループメンバー管理 |
 | [group-membership-management.md](group-membership-management.md) | NENE2 でグループメンバーシップ管理を構築する方法 |
 | [guest-order-system.md](guest-order-system.md) | NENE2 でゲスト注文システム（カート → 注文 → 注文明細）を構築する方法 |
@@ -329,10 +329,10 @@ NENE2 で開発するためのタスク別ガイド集です。各ガイドは�
 | [leaderboard-ranking.md](leaderboard-ranking.md) | ハウツー: ゲームリーダーボード & ランキング API |
 | [leaderboard-scores.md](leaderboard-scores.md) | ハウツー: リーダーボード & スコアトラッキング API |
 | [live-penetration-testing.md](live-penetration-testing.md) | ハウツー: ライブコンテナペネトレーションテスト |
-| [live-poll-system.md](live-poll-system.md) | ハウツー: ライブポールシステム |
+| [live-poll-system.md](live-poll-system.md) | ハウツー: ライブ投票システム |
 | [magic-link-authentication.md](magic-link-authentication.md) | ハウツー: マジックリンク認証 |
-| [mass-assignment-defence.md](mass-assignment-defence.md) | ハウツー: 明示的 DTO によるマス代入防御 |
-| [mass-assignment.md](mass-assignment.md) | マス代入防御 |
+| [mass-assignment-defence.md](mass-assignment-defence.md) | ハウツー: 明示的 DTO によるマスアサインメント防御 |
+| [mass-assignment.md](mass-assignment.md) | マスアサインメント防御 |
 | [media-watchlist.md](media-watchlist.md) | ハウツー: メディアウォッチリスト API |
 | [money-integer-arithmetic.md](money-integer-arithmetic.md) | ハウツー: 金額と整数演算 |
 | [multi-currency-money-ledger.md](multi-currency-money-ledger.md) | ハウツー: 整数セントを使ったマルチ通貨金銭台帳 |
@@ -342,14 +342,14 @@ NENE2 で開発するためのタスク別ガイド集です。各ガイドは�
 | [multi-value-tag-filter.md](multi-value-tag-filter.md) | ハウツー: マルチ値タグフィルター API |
 | [multilingual-content.md](multilingual-content.md) | ハウツー: 多言語コンテンツ API |
 | [nested-json-validation.md](nested-json-validation.md) | ハウツー: ネスト JSON バリデーション |
-| [note-management-ownership.md](note-management-ownership.md) | ハウツー: オーナーシップ付きノート管理 |
+| [note-management-ownership.md](note-management-ownership.md) | ハウツー: 所有権付きノート管理 |
 | [note-management-with-tags.md](note-management-with-tags.md) | ハウツー: タグ付きノート管理 |
 | [notification-inbox.md](notification-inbox.md) | ハウツー: 通知受信トレイ API |
 | [notification-queue.md](notification-queue.md) | ハウツー: 通知キュー API |
 | [numeric-verification-code.md](numeric-verification-code.md) | 数値確認コードの構築方法 |
-| [oauth2-social-login.md](oauth2-social-login.md) | OAuth2 Social Login の実装ガイド |
+| [oauth2-social-login.md](oauth2-social-login.md) | OAuth2 ソーシャルログインの実装ガイド |
 | [offset-cursor-pagination.md](offset-cursor-pagination.md) | ハウツー: オフセット & カーソルページネーション |
-| [one-time-secrets.md](one-time-secrets.md) | ハウツー: ワンタイムシークレット API & ATK-01〜12 クラッカー攻撃テスト |
+| [one-time-secrets.md](one-time-secrets.md) | ハウツー: ワンタイムシークレット API & ATK-01〜ATK-12 クラッカー視点の攻撃テスト |
 | [optimistic-concurrency-version.md](optimistic-concurrency-version.md) | ハウツー: 楽観的並行制御（バージョンフィールド） |
 | [optimistic-lock-patch-version.md](optimistic-lock-patch-version.md) | ハウツー: PATCH + バージョンフィールドによる楽観的ロック |
 | [optimistic-locking-etag.md](optimistic-locking-etag.md) | ハウツー: ETag / If-Match による楽観的ロック |
@@ -365,7 +365,7 @@ NENE2 で開発するためのタスク別ガイド集です。各ガイドは�
 | [password-reset.md](password-reset.md) | パスワードリセットフロー |
 | [passwordless-auth-magic-link.md](passwordless-auth-magic-link.md) | パスワードレス認証（マジックリンク） |
 | [patch-partial-update.md](patch-partial-update.md) | ハウツー: PATCH 部分更新（JSON Merge Patch） |
-| [payment-webhook.md](payment-webhook.md) | Payment Webhook 受信の実装ガイド |
+| [payment-webhook.md](payment-webhook.md) | 決済 Webhook 受信の実装ガイド |
 | [personal-data-export.md](personal-data-export.md) | 個人データエクスポート |
 | [pii-masking.md](pii-masking.md) | ハウツー: PII マスキング API |
 | [pin-bookmark-ordering.md](pin-bookmark-ordering.md) | ハウツー: ピン/ブックマーク（並び順付き） |
@@ -376,7 +376,7 @@ NENE2 で開発するためのタスク別ガイド集です。各ガイドは�
 | [prevent-double-booking.md](prevent-double-booking.md) | 二重予約を防ぐ方法（予約と定員管理） |
 | [price-history.md](price-history.md) | ハウツー: 商品価格履歴 API |
 | [privacy-consent-management.md](privacy-consent-management.md) | プライバシー同意管理の構築方法 |
-| [product-catalog.md](product-catalog.md) | ハウツー: 商品カタログ API（ATK-01〜12） |
+| [product-catalog.md](product-catalog.md) | ハウツー: 商品カタログ API（ATK-01〜ATK-12） |
 | [product-review-system.md](product-review-system.md) | 商品レビュー・評価システム |
 | [project-task-management.md](project-task-management.md) | ハウツー: ネストされたリソースを使ったプロジェクト・タスク管理 |
 | [quality-tools.md](quality-tools.md) | 品質ツール |
@@ -399,17 +399,17 @@ NENE2 で開発するためのタスク別ガイド集です。各ガイドは�
 | [secret-vault.md](secret-vault.md) | ハウツー: パーソナルシークレットボールト API |
 | [service-status-page.md](service-status-page.md) | ハウツー: サービスステータスページ API |
 | [session-management.md](session-management.md) | ハウツー: マルチデバイスセッションマネージャーの構築 |
-| [session-token-management.md](session-token-management.md) | ハウツー: セッション/トークン管理 API（ATK-01〜12） |
+| [session-token-management.md](session-token-management.md) | ハウツー: セッション/トークン管理 API（ATK-01〜ATK-12） |
 | [shift-management.md](shift-management.md) | ハウツー: シフト管理 API |
 | [shopping-cart-api.md](shopping-cart-api.md) | ハウツー: ショッピングカート API |
 | [signed-url-download.md](signed-url-download.md) | ハウツー: セキュアダウンロードのための署名付き URL |
 | [signed-urls.md](signed-urls.md) | 署名付き URL |
 | [sliding-window-rate-limiter.md](sliding-window-rate-limiter.md) | ハウツー: スライディングウィンドウレートリミッター |
-| [slug-management.md](slug-management.md) | スラグ管理 — 衝突解決と履歴付きの一意な URL スラグ |
-| [slug-url-history.md](slug-url-history.md) | ハウツー: 履歴付きのスラグ URL 管理 |
-| [soft-delete-restore-permanent.md](soft-delete-restore-permanent.md) | ハウツー: ソフトデリート、リストア、完全削除 |
+| [slug-management.md](slug-management.md) | スラッグ管理 — 衝突解決と履歴付きの一意な URL スラッグ |
+| [slug-url-history.md](slug-url-history.md) | ハウツー: 履歴付きのスラッグ URL 管理 |
+| [soft-delete-restore-permanent.md](soft-delete-restore-permanent.md) | ハウツー: ソフトデリート、復元、完全削除 |
 | [soft-delete-trash-purge.md](soft-delete-trash-purge.md) | ハウツー: ソフトデリート、ゴミ箱、完全パージ |
-| [soft-delete-trash-restore.md](soft-delete-trash-restore.md) | ハウツー: ソフトデリート、ゴミ箱 & リストア API |
+| [soft-delete-trash-restore.md](soft-delete-trash-restore.md) | ハウツー: ソフトデリート、ゴミ箱 & 復元 API |
 | [soft-delete.md](soft-delete.md) | ソフトデリート（論理削除） |
 | [sql-injection-defence.md](sql-injection-defence.md) | ハウツー: SQL インジェクション防御 |
 | [sql-injection.md](sql-injection.md) | SQL インジェクション防御 |
@@ -419,7 +419,7 @@ NENE2 で開発するためのタスク別ガイド集です。各ガイドは�
 | [state-machine-workflow-api.md](state-machine-workflow-api.md) | ハウツー: ステートマシンワークフロー API |
 | [step-workflow-approval.md](step-workflow-approval.md) | ハウツー: 承認付きステップベースワークフロー |
 | [subscription-plan-management.md](subscription-plan-management.md) | ハウツー: サブスクリプションプラン管理 |
-| [subscription-plan.md](subscription-plan.md) | ハウツー: サブスクリプション / プラン管理 API（VULN-A〜L） |
+| [subscription-plan.md](subscription-plan.md) | ハウツー: サブスクリプション / プラン管理 API（VULN-A〜VULN-L） |
 | [system-announcement-management.md](system-announcement-management.md) | ハウツー: システムアナウンス管理の構築 |
 | [tag-label-api.md](tag-label-api.md) | ハウツー: タグ / ラベル API |
 | [tagging-system.md](tagging-system.md) | タグ付けシステム（M:N） |
@@ -445,20 +445,20 @@ NENE2 で開発するためのタスク別ガイド集です。各ガイドは�
 | [use-window-functions.md](use-window-functions.md) | ハウツー: SQLite ウィンドウ関数を使う |
 | [user-follow-system.md](user-follow-system.md) | ハウツー: NENE2 でユーザーフォローシステムを構築する |
 | [user-invitation.md](user-invitation.md) | ユーザー招待システム |
-| [user-preferences-api.md](user-preferences-api.md) | ハウツー: ユーザープリファレンス API |
+| [user-preferences-api.md](user-preferences-api.md) | ハウツー: ユーザー設定 API |
 | [user-preferences-management.md](user-preferences-management.md) | ユーザー設定管理 |
 | [user-profile-api.md](user-profile-api.md) | ハウツー: ユーザープロフィール API |
 | [user-profile-management.md](user-profile-management.md) | ユーザープロフィール管理 |
 | [validate-unicode-input.md](validate-unicode-input.md) | ハウツー: Unicode 入力のバリデーション |
 | [voting-system.md](voting-system.md) | 投票システム（アップボート / ダウンボート） |
-| [waitlist-management.md](waitlist-management.md) | ウェイティングリスト管理 |
+| [waitlist-management.md](waitlist-management.md) | ウェイトリスト管理 |
 | [waitlist-system.md](waitlist-system.md) | ハウツー: ウェイトリストシステム |
 | [webhook-delivery-api.md](webhook-delivery-api.md) | ハウツー: Webhook 配信 API |
 | [webhook-delivery-system.md](webhook-delivery-system.md) | ハウツー: Webhook 配信システム |
 | [webhook-delivery.md](webhook-delivery.md) | アウトバウンド Webhook 配信 |
 | [webhook-signature-verification.md](webhook-signature-verification.md) | ハウツー: HMAC-SHA256 による Webhook 署名検証 |
 | [webhook-signature.md](webhook-signature.md) | Webhook 署名検証 |
-| [wish-list-api.md](wish-list-api.md) | ハウツー: ウィッシュリスト API（VULN-A〜L セキュリティアセスメント） |
+| [wish-list-api.md](wish-list-api.md) | ハウツー: ウィッシュリスト API（VULN-A〜VULN-L セキュリティアセスメント） |
 | [wishlist-management.md](wishlist-management.md) | ウィッシュリスト管理 |
 
 <!-- AUTO-INDEX:END -->

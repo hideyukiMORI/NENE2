@@ -7,7 +7,7 @@ Ce guide présente une API d'historique des prix où chaque produit conserve une
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
@@ -23,7 +23,7 @@ Ce guide présente une API d'historique des prix où chaque produit conserve une
 
 ## Modèle de palier de prix
 
-Chaque prix a un horodatage `effective_from` et `effective_to`. Un palier est "actif" quand :
+Chaque prix a un horodatage `effective_from` et `effective_to`. Un palier est « actif » quand :
 
 ```
 effective_from <= now  AND  (effective_to IS NULL  OR  effective_to > now)
@@ -120,11 +120,11 @@ if ($amount === null || $amount < 0) {
 
 ---
 
-## ATK — Test d'attaque dans l'esprit d'un cracker (FT228)
+## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker (FT228)
 
 ### ATK-01 — Pas d'authentification
 
-**Attaque** : Définir un prix sur n'importe quel produit sans credentials.
+**Attaque** : Définir un prix sur n'importe quel produit sans identifiants.
 
 ```http
 POST /products/1/prices
@@ -134,7 +134,7 @@ POST /products/1/prices
 **Observé** : `201 Created` — pas de token requis.
 
 **Verdict** : **EXPOSED** (par conception pour la démo FT67).
-Protéger les mutations de prix derrière un rôle admin ou une clé API en production.
+Protéger les mutations de prix derrière un rôle admin ou une clé d'API en production.
 
 ---
 
@@ -194,7 +194,7 @@ GET /products/1/prices/at?datetime=2026-01-01' OR '1'='1
 
 ---
 
-### ATK-06 — Injection de code de devise (pas d'allowlist)
+### ATK-06 — Injection de code de devise (pas de liste blanche)
 
 **Attaque** : Définir un prix avec une chaîne de devise arbitraire ou malveillante.
 
@@ -206,7 +206,7 @@ GET /products/1/prices/at?datetime=2026-01-01' OR '1'='1
 
 **Observé** : Toutes les requêtes retournent `201 Created`. La chaîne de devise est stockée telle quelle. La chaîne d'injection SQL est sûre (paramétrée), mais `"NOTCURRENCY"` et le payload XSS sont stockés.
 
-**Verdict** : **EXPOSED** — valider `currency` par rapport à une allowlist ISO 4217 :
+**Verdict** : **EXPOSED** — valider `currency` par rapport à une liste blanche ISO 4217 :
 ```php
 $validCurrencies = ['USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD'];
 if (!in_array($currency, $validCurrencies, true)) {
@@ -263,7 +263,7 @@ if ($dt === false) {
 
 **Observé** : `201 Created`. `currentPrice()` retourne toujours le prix précédent (l'`effective_from` du palier futur est > now), mais `priceAt("2099-12-31T01:00:00Z")` retourne le nouveau palier.
 
-**Verdict** : **ACCEPTED BY DESIGN** — les prix programmés sont un cas d'utilisation légitime. Le documenter dans la spec API. Si la programmation doit être restreinte aux admins, exiger une authentification et vérifier `effective_from <= now + 30 days` pour les appelants non-admin.
+**Verdict** : **ACCEPTED BY DESIGN** — les prix programmés sont un cas d'usage légitime. Le documenter dans la spec API. Si la programmation doit être restreinte aux admins, exiger une authentification et vérifier `effective_from <= now + 30 days` pour les appelants non-admin.
 
 ---
 
@@ -291,13 +291,13 @@ POST /products/99999/prices
 {"amount": 100, "currency": "USD", "effective_from": "2026-05-27T00:00:00Z"}
 ```
 
-**Observé** : `404 Not Found` — `findProduct(99999)` retourne `null` et le controller retourne une réponse Problem Details de type "non trouvé" avant d'appeler `setPrice`.
+**Observé** : `404 Not Found` — `findProduct(99999)` retourne `null` et le controller retourne une réponse Problem Details de type « non trouvé » avant d'appeler `setPrice`.
 
 **Verdict** : **BLOCKED** — vérification d'existence avant mutation.
 
 ---
 
-### ATK-12 — IDs de chemin non numériques
+### ATK-12 — ID de chemin non numériques
 
 **Attaque** : Passer des chaînes non numériques comme `{id}`.
 
@@ -322,18 +322,18 @@ POST /products/0/prices
 | ATK-03 | Injection SQL via `?datetime=` | BLOCKED |
 | ATK-04 | Prix à montant zéro | ACCEPTED BY DESIGN |
 | ATK-05 | Montant négatif | BLOCKED |
-| ATK-06 | Injection de code de devise (pas d'allowlist) | EXPOSED |
+| ATK-06 | Injection de code de devise (pas de liste blanche) | EXPOSED |
 | ATK-07 | Montant extrêmement élevé | BLOCKED |
 | ATK-08 | Format datetime invalide | PARTIALLY EXPOSED |
 | ATK-09 | `effective_from` futur (prix programmé) | ACCEPTED BY DESIGN |
 | ATK-10 | Condition de course entre appels setPrice concurrents | EXPOSED |
 | ATK-11 | Produit inexistant | BLOCKED |
-| ATK-12 | IDs de chemin non numériques | BLOCKED |
+| ATK-12 | ID de chemin non numériques | BLOCKED |
 
 **Vulnérabilités réelles à corriger avant la production** :
 1. **ATK-01** — Ajouter une authentification et une autorisation
 2. **ATK-02** — Restreindre l'antidatage aux appelants admin (ou l'interdire complètement)
-3. **ATK-06** — Valider `currency` par rapport à une allowlist ISO 4217
+3. **ATK-06** — Valider `currency` par rapport à une liste blanche ISO 4217
 4. **ATK-08** — Valider le format `?datetime=` avant la requête DB
 5. **ATK-10** — Envelopper l'UPDATE+INSERT de `setPrice` dans une transaction
 

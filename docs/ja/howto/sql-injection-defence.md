@@ -1,13 +1,13 @@
 # ハウツー: SQL インジェクション防御
 
-> **FT リファレンス**: FT264 (`NENE2-FT/injectionlog`) — SQL インジェクション防御: パラメーター化クエリ、LIKE インジェクション、ORDER BY allowlist
-> **ATK**: FT264 — クラッカー攻撃テスト（ATK-01〜ATK-12）
+> **FT リファレンス**: FT264 (`NENE2-FT/injectionlog`) — SQL インジェクション防御: パラメーター化クエリ、LIKE インジェクション、ORDER BY 許可リスト
+> **ATK**: FT264 — クラッカー視点の攻撃テスト（ATK-01〜ATK-12）
 
-PHP API における 3 つの主要な SQL インジェクションベクター — 値インジェクション、LIKE ワイルドカードインジェクション、ORDER BY カラムインジェクション — とそれぞれの正しい防御を実演します。完全なクラッカー攻撃アセスメントを含みます。
+PHP API における 3 つの主要な SQL インジェクションベクター — 値インジェクション、LIKE ワイルドカードインジェクション、ORDER BY カラムインジェクション — とそれぞれの正しい防御を実演します。完全なクラッカー視点の攻撃アセスメントを含みます。
 
 ---
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |--------|------|------|
@@ -68,7 +68,7 @@ $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q);
 $rows = $db->fetchAll("... WHERE name LIKE '%' || ? || '%' ESCAPE '\\'", [$escaped]);
 ```
 
-### 3. ORDER BY インジェクション: カラム allowlist
+### 3. ORDER BY インジェクション: カラム許可リスト
 
 ```php
 private const array ALLOWED_SORT_FIELDS = ['id', 'name', 'category', 'price'];
@@ -80,7 +80,7 @@ public function search(string $query = '', string $sortField = 'id', string $sor
     }
 
     $sortDir    = strtolower($sortDir) === 'desc' ? 'DESC' : 'ASC';
-    $sortClause = $sortField . ' ' . $sortDir;   // 安全: allowlist 済みカラム + ホワイトリスト済みの方向
+    $sortClause = $sortField . ' ' . $sortDir;   // 安全: 許可リスト照合済みカラム + 許可リスト照合済みの方向
 
     $rows = $db->fetchAll(
         "SELECT * FROM products ORDER BY {$sortClause}",
@@ -89,13 +89,13 @@ public function search(string $query = '', string $sortField = 'id', string $sor
 ```
 
 `ORDER BY` にはパラメーター化プレースホルダーを使えません — カラム名は補間するしかありません。
-正しい防御は明示的な allowlist です: `ALLOWED_SORT_FIELDS` にある値のみが SQL 文字列に入ります。それ以外の値では例外がスローされます（コントローラーは 400 を返します）。
+正しい防御は明示的な許可リストです: `ALLOWED_SORT_FIELDS` にある値のみが SQL 文字列に入ります。それ以外の値では例外がスローされます（コントローラーは 400 を返します）。
 
 `sortDir` は必ず `'ASC'` か `'DESC'` のどちらかにマップされます — ユーザー入力は直接補間されません。
 
 ---
 
-## ATK — クラッカー攻撃テスト（FT264）
+## ATK アセスメント — クラッカー視点の攻撃テスト（FT264）
 
 ### ATK-01 — GET パラメーター経由のクラシック SELECT インジェクション
 
@@ -105,7 +105,7 @@ public function search(string $query = '', string $sortField = 'id', string $sor
 GET /products?q=' OR '1'='1
 ```
 
-**観察**: `$q` は `LIKE '%' || ? || '%'` の `?` パラメーターとしてバインドされます。文字列全体 `' OR '1'='1` は、照合対象のリテラルテキストとして扱われます。追加の行は返されません。
+**観察結果**: `$q` は `LIKE '%' || ? || '%'` の `?` パラメーターとしてバインドされます。文字列全体 `' OR '1'='1` は、照合対象のリテラルテキストとして扱われます。追加の行は返されません。
 
 **判定**: **BLOCKED** — パラメーター化 LIKE が値インジェクションを防ぎます。
 
@@ -119,7 +119,7 @@ GET /products?q=' OR '1'='1
 GET /products?q='; DROP TABLE products; --
 ```
 
-**観察**: ペイロードは LIKE パターンパラメーターとしてバインドされます。`'; DROP TABLE products; --` はリテラルテキストとして検索されます。テーブルは削除されません。
+**観察結果**: ペイロードは LIKE パターンパラメーターとしてバインドされます。`'; DROP TABLE products; --` はリテラルテキストとして検索されます。テーブルは削除されません。
 
 **判定**: **BLOCKED** — パラメーター化クエリはインジェクトされたステートメントを実行できません。
 
@@ -133,9 +133,9 @@ GET /products?q='; DROP TABLE products; --
 GET /products?sort=password
 ```
 
-**観察**: `in_array('password', self::ALLOWED_SORT_FIELDS, true)` は `false` を返します。`InvalidSortFieldException` がスローされます。コントローラーがそれをキャッチして 400 を返します。
+**観察結果**: `in_array('password', self::ALLOWED_SORT_FIELDS, true)` は `false` を返します。`InvalidSortFieldException` がスローされます。コントローラーがそれをキャッチして 400 を返します。
 
-**判定**: **BLOCKED** — カラム allowlist が未知のカラム名を拒否します。
+**判定**: **BLOCKED** — カラム許可リストが未知のカラム名を拒否します。
 
 ---
 
@@ -147,9 +147,9 @@ GET /products?sort=password
 GET /products?sort=(SELECT%20name%20FROM%20users%20LIMIT%201)
 ```
 
-**観察**: デコードされた値 `(SELECT name FROM users LIMIT 1)` は `ALLOWED_SORT_FIELDS` にありません。`InvalidSortFieldException` がスローされます。400 が返されます。
+**観察結果**: デコードされた値 `(SELECT name FROM users LIMIT 1)` は `ALLOWED_SORT_FIELDS` にありません。`InvalidSortFieldException` がスローされます。400 が返されます。
 
-**判定**: **BLOCKED** — allowlist は、サブクエリも含め、既知のカラムリストにない値をすべて拒否します。
+**判定**: **BLOCKED** — 許可リストは、サブクエリも含め、既知のカラムリストにない値をすべて拒否します。
 
 ---
 
@@ -161,7 +161,7 @@ GET /products?sort=(SELECT%20name%20FROM%20users%20LIMIT%201)
 GET /products?order=DESC;%20DROP%20TABLE%20products;--
 ```
 
-**観察**: インジェクトされた値に対して `strtolower($sortDir) === 'desc'` は `false` です。方向は `'ASC'` にフォールスルーします。インジェクトされた SQL は補間されません。ASC 順に並んだ商品とともに 200 が返されます。
+**観察結果**: インジェクトされた値に対して `strtolower($sortDir) === 'desc'` は `false` です。方向は `'ASC'` にフォールスルーします。インジェクトされた SQL は補間されません。ASC 順に並んだ商品とともに 200 が返されます。
 
 **判定**: **BLOCKED** — 方向は必ず `'ASC'` か `'DESC'` のどちらかにマップされ、入力値は補間されません。
 
@@ -175,7 +175,7 @@ GET /products?order=DESC;%20DROP%20TABLE%20products;--
 GET /products?q=' UNION SELECT id,name,email,password,'' FROM users --
 ```
 
-**観察**: インジェクション文字列全体が LIKE パラメーター値としてバインドされます。`UNION SELECT` は `name` と `description` カラムのリテラルテキストとして検索されます。ユーザーデータは返されません。
+**観察結果**: インジェクション文字列全体が LIKE パラメーター値としてバインドされます。`UNION SELECT` は `name` と `description` カラムのリテラルテキストとして検索されます。ユーザーデータは返されません。
 
 **判定**: **BLOCKED** — パラメーター化クエリが UNION インジェクションを防ぎます。
 
@@ -189,7 +189,7 @@ GET /products?q=' UNION SELECT id,name,email,password,'' FROM users --
 GET /products/1;%20DROP%20TABLE%20products;
 ```
 
-**観察**: パスパラメーター `{id}` は `(int) $params['id']` によって `int` にキャストされます。SQL は `WHERE id = 1` になります — インジェクションサフィックスはキャストによって切り捨てられます。テーブルは削除されません。
+**観察結果**: パスパラメーター `{id}` は `(int) $params['id']` によって `int` にキャストされます。SQL は `WHERE id = 1` になります — インジェクションサフィックスはキャストによって切り捨てられます。テーブルは削除されません。
 
 **判定**: **BLOCKED** — `(int)` キャストは最初の非数字文字で切り捨てます。
 
@@ -204,7 +204,7 @@ GET /products?q=' AND '1'='1
 GET /products?q=' AND '1'='2
 ```
 
-**観察**: 両方の文字列は LIKE パラメーターとしてバインドされます。どちらも、そのリテラル文字列（1 つ目のクエリでは `' AND '1'='1`）を名前または説明に含む商品を返します。どちらのクエリも SQL の WHERE ロジックを変更しません。両方とも同じ（空の）結果セットを返します。
+**観察結果**: 両方の文字列は LIKE パラメーターとしてバインドされます。どちらも、そのリテラル文字列（1 つ目のクエリでは `' AND '1'='1`）を名前または説明に含む商品を返します。どちらのクエリも SQL の WHERE ロジックを変更しません。両方とも同じ（空の）結果セットを返します。
 
 **判定**: **BLOCKED** — パラメーター化バインディングがブーリアンインジェクションを防ぎます。
 
@@ -219,7 +219,7 @@ POST /products {"name": "'; DROP TABLE products; --", "category": "test", "price
 GET /products
 ```
 
-**観察**: `INSERT` はパラメーター化された `?` を使用します — インジェクションペイロードはリテラルテキストとして保存されます。`SELECT *` と `LIKE` クエリもパラメーター化クエリを使用します。ペイロードは SQL として実行されることなく文字列値として返されます。
+**観察結果**: `INSERT` はパラメーター化された `?` を使用します — インジェクションペイロードはリテラルテキストとして保存されます。`SELECT *` と `LIKE` クエリもパラメーター化クエリを使用します。ペイロードは SQL として実行されることなく文字列値として返されます。
 
 **判定**: **BLOCKED** — すべての読み取りと書き込みパスがパラメーター化クエリを使用します。
 
@@ -233,7 +233,7 @@ GET /products
 GET /products?q=%25   (URL デコード: %)
 ```
 
-**観察**: `$q = '%'` が LIKE パラメーターとしてバインドされます。`LIKE '%' || '%' || '%'` = `LIKE '%%%'` はすべての行にマッチします。すべての商品が返されます。
+**観察結果**: `$q = '%'` が LIKE パラメーターとしてバインドされます。`LIKE '%' || '%' || '%'` = `LIKE '%%%'` はすべての行にマッチします。すべての商品が返されます。
 
 **判定**: **EXPOSED** — ユーザー入力の `%` と `_` はエスケープされません。`%` の検索はすべてにマッチし、`_` の検索は空でないすべての値にマッチします。LIKE メタ文字をエスケープするか、動作を意図的なものとして文書化してください。
 
@@ -247,7 +247,7 @@ GET /products?q=%25   (URL デコード: %)
 GET /products?q=widget%00extra
 ```
 
-**観察**: PDO の `?` バインディングはヌルバイトを含む生の文字列を SQLite のパラメーター化クエリに渡します。SQLite はヌルバイトを文字列の一部として扱います。`LIKE '%widget\0extra%'` は通常の商品名にマッチしません。インジェクションは発生しません。
+**観察結果**: PDO の `?` バインディングはヌルバイトを含む生の文字列を SQLite のパラメーター化クエリに渡します。SQLite はヌルバイトを文字列の一部として扱います。`LIKE '%widget\0extra%'` は通常の商品名にマッチしません。インジェクションは発生しません。
 
 **判定**: **BLOCKED** — パラメーター化クエリはヌルバイトをリテラル文字列コンテンツとして処理します。
 
@@ -261,7 +261,7 @@ GET /products?q=widget%00extra
 GET /products?q=test'; INSERT INTO products VALUES (99,'hacked','x',0,''); --
 ```
 
-**観察**: ネイティブのプリペアドステートメントでは（NENE2 は `PDO::ATTR_EMULATE_PREPARES` を `false` に設定します）、PDO は `prepare()` 呼び出しごとに 1 つのステートメントのみを実行します — スタックドクエリはサポートされていません。PDO が複数のステートメントを許可しても、値はパラメーターとしてバインドされます（補間されない）。インジェクトされた INSERT はリテラルの LIKE 検索テキストとして扱われます。
+**観察結果**: ネイティブのプリペアドステートメントでは（NENE2 は `PDO::ATTR_EMULATE_PREPARES` を `false` に設定します）、PDO は `prepare()` 呼び出しごとに 1 つのステートメントのみを実行します — スタックドクエリはサポートされていません。PDO が複数のステートメントを許可しても、値はパラメーターとしてバインドされます（補間されない）。インジェクトされた INSERT はリテラルの LIKE 検索テキストとして扱われます。
 
 **判定**: **BLOCKED** — パラメーター化バインディング + PDO 単一ステートメントモードがスタックドクエリを防ぎます。
 
@@ -301,8 +301,8 @@ GET /products?q=test'; INSERT INTO products VALUES (99,'hacked','x',0,''); --
 
 ---
 
-## 関連 howto
+## 関連ハウツー
 
-- [`mass-assignment-defence.md`](mass-assignment-defence.md) — より広い防御パターンとしての明示的な DTO の allowlist 化
+- [`mass-assignment-defence.md`](mass-assignment-defence.md) — より広い防御パターンとしての明示的な DTO の許可リスト化
 - [`sqlite-fts5-search.md`](sqlite-fts5-search.md) — 全文検索で LIKE の代わりに使う FTS5
 - [`jwt-authentication.md`](jwt-authentication.md) — SQL インジェクションを含む VULN アセスメント（V-08）

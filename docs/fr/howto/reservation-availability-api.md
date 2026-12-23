@@ -170,7 +170,7 @@ GET /resources/1/availability
 
 ### ATK-03 — Injecter un chevauchement pour absorber les créneaux adjacents 🚫 BLOCKED
 
-**Attaque** : L'attaquant soumet une réservation avec un `starts_at` conçu pour correspondre exactement à une limite de réservation existante, espérant "absorber" les créneaux adjacents.
+**Attaque** : L'attaquant soumet une réservation avec un `starts_at` conçu pour correspondre exactement à une limite de réservation existante, espérant « absorber » les créneaux adjacents.
 **Résultat** : BLOCKED — La sémantique d'intervalles semi-ouverts est stricte. `starts_at == existant.ends_at` est adjacent, pas chevauchant. Tout chevauchement partiel injecté est détecté par la requête de conflit SQL.
 
 ---
@@ -185,7 +185,7 @@ GET /resources/1/availability
 ### ATK-05 — Débordement de `resource_id` pour accéder aux ressources inaccessibles 🚫 BLOCKED
 
 **Attaque** : L'attaquant envoie `resource_id: 9999999999999999999` pour contourner la validation.
-**Résultat** : BLOCKED — `resource_id` est validé comme entier positif. Les valeurs qui provoquent un débordement → 422. La vérification d'existence de la ressource retourne 404 pour les IDs inconnus avant toute logique de réservation.
+**Résultat** : BLOCKED — `resource_id` est validé comme entier positif. Les valeurs qui provoquent un débordement → 422. La vérification d'existence de la ressource retourne 404 pour les ID inconnus avant toute logique de réservation.
 
 ---
 

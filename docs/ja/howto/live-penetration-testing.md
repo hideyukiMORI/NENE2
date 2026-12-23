@@ -19,7 +19,7 @@
 隔離されたテストターゲットを起動します。専用ポート（本番ポートは決して使わない）を使い、テスト用認証情報を注入します:
 
 ```bash
-# PHP ビルトインサーバーターゲット — 最速で起動でき、生の NENE2 の振る舞いをテストする
+# PHP 組み込みサーバーターゲット — 最速で起動でき、生の NENE2 の振る舞いをテストする
 NENE2_MACHINE_API_KEY=pentest-key docker compose run -d --rm \
   -e NENE2_LOCAL_JWT_SECRET=pentest-jwt-secret-32chars-min!! \
   -e APP_ENV=local \
@@ -111,7 +111,7 @@ curl -si -H "Authorization: Bearer $H.$P." http://localhost:8299/examples/protec
 | S-04 | 時間ベース `AND SLEEP(2)--` | <50ms で 201 | ✅ SAFE — SLEEP は実行されない |
 | S-05 | パスパラメーター SQLi `/notes/1' OR '1'='1` | 200（int キャスト → 1） | ✅ SAFE |
 | S-06 | ヌルバイト `\0' OR '1'='1` | 201（リテラル） | ✅ SAFE |
-| S-07 | セカンドオーダー: ペイロードを保存してから読む | 200（リテラルとして再読込） | ✅ SAFE |
+| S-07 | セカンド注文: ペイロードを保存してから読む | 200（リテラルとして再読込） | ✅ SAFE |
 | S-08 | ボディフィールド内の SLEEP(5) | <50ms で 201 | ✅ SAFE |
 | S-10 | クエリ文字列内の `limit=UNION SELECT...` | 422（バリデーション） | ✅ SAFE |
 
@@ -135,7 +135,7 @@ time curl -si -X POST -H "Content-Type: application/json" \
 | P-06 | `{id}` パラメーター経由の LFI | 404 | ✅ BLOCKED |
 | P-07 | ヌルバイト `1%00.html` | 200（int キャスト → 1） | ✅ SAFE — id=1 の DB レコードが返る |
 | P-08 | Apache 上の `.htaccess` | 403 | ✅ BLOCKED |
-| P-08b | PHP ビルトインサーバー上の `.htaccess` | **200** | ⚠️ EXPOSED（VULN-01 参照） |
+| P-08b | PHP 組み込みサーバー上の `.htaccess` | **200** | ⚠️ EXPOSED（VULN-01 参照） |
 | P-09 | `.git/HEAD` | 404 | ✅ BLOCKED |
 | P-10 | バックアップファイル（`.bak`、`.swp`、`~` など） | 404 | ✅ BLOCKED |
 
@@ -143,16 +143,16 @@ time curl -si -X POST -H "Content-Type: application/json" \
 
 | ID   | 攻撃                                 | 期待値                                     | v1.5.329   |
 |----|--------|----------|----------|
-| H-01 | CL.TE リクエストスマグリング | レスポンスなし（PHP ビルトインがブロック） | ✅ |
+| H-01 | CL.TE リクエストスマグリング | レスポンスなし（PHP 組み込みがブロック） | ✅ |
 | H-02 | TE.CL スマグリング | 405（root メソッド不一致） | ✅ |
 | H-03 | TE.TE 難読化 Transfer-Encoding | レスポンスなし | ✅ |
 | H-04 | HTTP/1.0 ダウングレード | 200（正しいボディ） | ✅ |
 | H-05 | 絶対 URI プロキシ悪用 | 404 | ✅ |
-| H-06 | HTTP ヘッダーフォールディング | 500（PHP ビルトインのバグ） | ⚠️ VULN-02 |
+| H-06 | HTTP ヘッダーフォールディング | 500（PHP 組み込みのバグ） | ⚠️ VULN-02 |
 | H-07 | HTTP パイプライニング | レスポンスがインターリーブ | ✅ SAFE |
 | H-08 | 100 個の同時カスタムヘッダー | 200 | ✅ SAFE |
 | H-10 | WebSocket アップグレード | 200（アップグレードは無視） | ✅ SAFE |
-| H-12 | 無効な HTTP バージョン（`HTTP/9.9`） | 200（PHP ビルトインは受理） | ✅ SAFE |
+| H-12 | 無効な HTTP バージョン（`HTTP/9.9`） | 200（PHP 組み込みは受理） | ✅ SAFE |
 
 ### フェーズ 5 — マスアサインメント / IDOR / ビジネスロジック
 
@@ -197,7 +197,7 @@ done)
 
 | ID   | 攻撃                                   | 期待値                           | v1.5.329                                |
 |----|--------|----------|----------|
-| I-01 | XSS `<script>alert(1)</script>` を保存 | 201、JSON 文字列として返る | ✅ SAFE — JSON エンコーディングによって無害化 |
+| I-01 | XSS `<script>alert(1)</script>` を保存 | 201、JSON 文字列として返る | ✅ SAFE — JSON エンコーディングによってサニタイズ |
 | I-02 | SSTI `{{7*7}}` / `${7*7}` | 201、リテラルとして保存 | ✅ SAFE — テンプレートエンジンなし |
 | I-03 | PHP `<?php system("id"); ?>` | 201、リテラルとして保存 | ✅ SAFE |
 | I-04 | Log4Shell `${jndi:ldap://...}` | 200（ヘッダーは無視） | ✅ SAFE — Java ではなく PHP |
@@ -207,7 +207,7 @@ done)
 
 > **格納型 XSS に関する注意**: XSS ペイロードは保存され、JSON レスポンスでそのまま返されます。API は JSON 専用（`Content-Type: application/json` + `X-Content-Type-Options: nosniff`）であるため、ブラウザはスクリプトを実行しません。リスクが顕在化するのは、別のアプリケーションがこのデータをエスケープせずに HTML コンテキストでレンダリングした場合のみです。
 
-### フェーズ 8 — デシリアライゼーション / PHP オブジェクトインジェクション
+### フェーズ 8 — デシリアライズ / PHP オブジェクトインジェクション
 
 | ID   | 攻撃                                              | 期待値                     | v1.5.329   |
 |----|--------|----------|----------|
@@ -220,7 +220,7 @@ done)
 | ID   | 攻撃                                                        | 期待値                            | v1.5.329           |
 |----|--------|----------|----------|
 | R-01 | 作成された note id 経由の Location ヘッダーインジェクション | `/examples/notes/<int>` | ✅ SAFE — int のみ |
-| R-02 | JWT エラー経由の WWW-Authenticate 内 CRLF | 無害化された固定メッセージ | ✅ SAFE |
+| R-02 | JWT エラー経由の WWW-Authenticate 内 CRLF | サニタイズされた固定メッセージ | ✅ SAFE |
 | R-03 | Content-Type スニッフィング | `X-Content-Type-Options: nosniff` | ✅ SAFE |
 | R-04 | クリックジャッキング | `X-Frame-Options: SAMEORIGIN` | ✅ SAFE |
 
@@ -229,7 +229,7 @@ done)
 | ID   | 攻撃                                      | 期待値                          | v1.5.329 |
 |----|--------|----------|----------|
 | C-01 | `Origin: null`（サンドボックス化 iframe） | Vary: Origin、ACAO ヘッダーなし | ✅ SAFE |
-| C-02 | Origin ヘッダー内の CRLF | curl/http 層で無害化 | ✅ SAFE |
+| C-02 | Origin ヘッダー内の CRLF | curl/http 層でサニタイズ | ✅ SAFE |
 | C-03 | Vary ヘッダーキャッシュポイズニング | `Vary: Origin` あり | ✅ SAFE |
 | C-04 | 注入されたメソッド付きプリフライト | メソッドは PHP に無視される | ✅ SAFE |
 | C-05 | `Access-Control-Allow-Origin: *` | ヘッダーなし（許可リストが空） | ✅ SAFE |
@@ -241,7 +241,7 @@ done)
 | E-01 | JSON 内の絵文字 / 高位 Unicode | ✅ 201（正しく保存） |
 | E-02 | BiDi RTL オーバーライド（なりすましリスク） | ✅ 201（表示のみ） |
 | E-05 | クエリパラメーター経由のページネーション SQLi | ✅ 422（整数として検証） |
-| H-06b | フォールドされた Authorization ヘッダー | ⚠️ 500（PHP ビルトインのバグ） |
+| H-06b | フォールドされた Authorization ヘッダー | ⚠️ 500（PHP 組み込みのバグ） |
 | 20 | 129 文字の X-Request-Id | ✅ サーバーが新しいランダム ID を生成 |
 | 21 | X-Request-Id `%0a` 経由のログインジェクション | ✅ 拒否（無効な文字） |
 | 22 | Apache ServerTokens/ServerSignature | ✅ `Server: Apache` のみ |
@@ -256,11 +256,11 @@ done)
 
 ## 3. 発見事項
 
-### VULN-01 — PHP ビルトインサーバーから `.htaccess` が読める ⚠️ MEDIUM
+### VULN-01 — PHP 組み込みサーバーから `.htaccess` が読める ⚠️ MEDIUM
 
 **再現方法**: `curl http://localhost:8299/.htaccess`  
 **レスポンス**: 200 + ファイル全体の内容（Apache リライトルール）  
-**根本原因**: PHP のビルトインサーバー（`php -S`）は `.htaccess` のアクセス制限を強制しません — `.htaccess` を静的ファイルとして扱います。  
+**根本原因**: PHP の組み込みサーバー（`php -S`）は `.htaccess` のアクセス制限を強制しません — `.htaccess` を静的ファイルとして扱います。  
 **影響**: URL リライトルールを露出します。内容は非機密（パスワード/トークンなし）ですが、index.php へのリライトパターンを確認できてしまいます。  
 **対策**: セキュリティを重視するテストでは `php -S` ではなく Apache コンテナ（`docker compose up -d app`）を使ってください。Apache は正しく 403 を返します。
 
@@ -268,19 +268,19 @@ done)
 # Apache（正しい）: 403 Forbidden
 curl -si http://localhost:8200/.htaccess | head -1
 
-# PHP ビルトインサーバー（露出）: 200 OK
+# PHP 組み込みサーバー（露出）: 200 OK
 curl -si http://localhost:8299/.htaccess | head -1
 ```
 
-### VULN-02 — HTTP ヘッダーフォールディングが PHP ビルトインサーバーをクラッシュさせる ⚠️ LOW
+### VULN-02 — HTTP ヘッダーフォールディングが PHP 組み込みサーバーをクラッシュさせる ⚠️ LOW
 
 **再現方法**:
 ```
 GET / HTTP/1.1\r\nHost: localhost\r\nX-NENE2-API-Key:\r\n <key>\r\n\r\n
 ```
 **レスポンス**: `HTTP/1.0 500 Internal Server Error`（空ボディ）  
-**根本原因**: PHP のビルトイン HTTP サーバーは RFC 7230 のヘッダーフォールディング（RFC 7230 で廃止され、送信側による生成は禁止されている）をサポートしません。NENE2 フレームワークコードは関与していません。  
-**影響**: 開発時のみ（PHP ビルトインサーバー）。Apache はフォールドされたヘッダーを正しく処理します。
+**根本原因**: PHP の組み込み HTTP サーバーは RFC 7230 のヘッダーフォールディング（RFC 7230 で廃止され、送信側による生成は禁止されている）をサポートしません。NENE2 フレームワークコードは関与していません。  
+**影響**: 開発時のみ（PHP 組み込みサーバー）。Apache はフォールドされたヘッダーを正しく処理します。
 
 ### INFO-01 — 重複した JSON キー: 最後の値が勝つ
 
@@ -364,4 +364,4 @@ curl -si -H "Authorization: Bearer $NEXP" $TARGET/examples/protected | grep "det
 - [ページネーション境界 & リミットインジェクション](pagination-boundary-attack.md)
 - [Webhook 署名検証](webhook-signature-verification.md)
 - [JWT 認証を追加する](add-jwt-authentication.md)
-- ADR 0011: セキュリティレビューポリシー
+- ADR 0011: セキュリティレビューの方針

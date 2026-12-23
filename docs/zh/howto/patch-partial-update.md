@@ -1,6 +1,6 @@
-# 操作指南：PATCH 局部更新（JSON Merge Patch）
+# 操作指南：PATCH 部分更新（JSON Merge Patch）
 
-> **FT 参考**：FT326（`NENE2-FT/patchlog`）——JSON Merge Patch（RFC 7396）局部更新：null 字段重置、不可变字段拒绝、ETag/If-Match、仅所有者修改，42 个测试 / 141 个断言 PASS。
+> **FT 参考**：FT326（`NENE2-FT/patchlog`）——JSON Merge Patch（RFC 7396）部分更新：null 字段重置、不可变字段拒绝、ETag/If-Match、仅所有者修改，42 个测试 / 141 个断言 PASS。
 
 本指南展示如何实现遵循 JSON Merge Patch 语义的 `PATCH` 端点：只有提供的字段被更新，`null` 会将字段重置为默认值，不可变字段被拒绝。
 
@@ -26,7 +26,7 @@ CREATE TABLE documents (
 | `POST`  | `/documents` | 创建（需要 `X-User-Id`） |
 | `GET`   | `/documents` | 列表 |
 | `GET`   | `/documents/{id}` | 获取文档（响应带 ETag 头） |
-| `PATCH` | `/documents/{id}` | 局部更新（需要 `X-User-Id`） |
+| `PATCH` | `/documents/{id}` | 部分更新（需要 `X-User-Id`） |
 | `DELETE`| `/documents/{id}` | 删除（仅所有者） |
 
 ## 创建

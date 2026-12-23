@@ -9,7 +9,7 @@ related: [audit-trail, resource-reservation, optimistic-locking]
 # How-To: Asset Check-out / Check-in Management
 
 Demonstrates how to track exclusive asset holds with an append-only audit log.
-Field trial: FT194 (`../NENE2-FT/assetlog/`).
+Field Trial: FT194 (`../NENE2-FT/assetlog/`).
 
 ---
 
@@ -27,7 +27,7 @@ Field trial: FT194 (`../NENE2-FT/assetlog/`).
 
 ---
 
-## Routes
+## Endpoints
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
@@ -40,7 +40,7 @@ Field trial: FT194 (`../NENE2-FT/assetlog/`).
 
 ---
 
-## Database schema
+## Schema
 
 ```sql
 CREATE TABLE assets (

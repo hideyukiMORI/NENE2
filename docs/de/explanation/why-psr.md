@@ -18,7 +18,7 @@ Eine eigene `Request`-Klasse ist schnell geschrieben und einfach zu kontrolliere
 - Middleware, die für ein Projekt geschrieben wurde, lässt sich nicht in ein anderes übernehmen.
 - Tests erfordern entweder einen laufenden HTTP-Server oder die eigene Klasse selbst.
 
-PSR-7-Objekte sind unveränderliche Value Objects. Ein Handler, der `ServerRequestInterface` akzeptiert und `ResponseInterface` zurückgibt, macht keine Annahmen über das Framework, das ihn aufruft.
+PSR-7-Objekte sind unveränderliche Value-Objects. Ein Handler, der `ServerRequestInterface` akzeptiert und `ResponseInterface` zurückgibt, macht keine Annahmen über das Framework, das ihn aufruft.
 
 ## Warum unveränderliche Nachrichten?
 

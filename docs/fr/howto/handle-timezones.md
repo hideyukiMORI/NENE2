@@ -1,6 +1,6 @@
 # How-to : Gestion des fuseaux horaires
 
-La gestion des fuseaux horaires en PHP comporte plusieurs modes de défaillance silencieux. Ce guide couvre les patterns et les pièges rencontrés lors d'essais sur le terrain réels de NENE2.
+La gestion des fuseaux horaires en PHP comporte plusieurs modes de défaillance silencieux. Ce guide couvre les patterns et les pièges rencontrés lors de Field Trials réels de NENE2.
 
 ## Toujours préciser le fuseau horaire à la création d'un `DateTimeImmutable`
 

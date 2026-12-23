@@ -2,7 +2,7 @@
 
 本指南演示一个通知队列，管理员向用户发送定向通知，用户可以列出、阅读和删除它们。
 
-## 模式概述
+## 概述
 
 - 管理员通过 `POST /notifications`（仅管理员）向指定用户发送通知。
 - 用户通过 `GET`、`POST /read`、`DELETE` 接收和管理自己的通知。
@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS notifications (
 );
 ```
 
-## 类型允许列表
+## 类型白名单
 
 ```php
 private const array ALLOWED_TYPES = ['info', 'warning', 'error', 'success'];
@@ -90,7 +90,7 @@ private function send(ServerRequestInterface $req): ResponseInterface
 
 目标 `user_id` 在请求体中指定，校验为 `is_int() && >= 1`。
 
-## 校验摘要
+## 校验规则
 
 | 字段 | 规则 |
 |---|---|
@@ -100,7 +100,7 @@ private function send(ServerRequestInterface $req): ResponseInterface
 | `X-User-Id` 请求头 | 读取/删除必填；`ctype_digit`，> 0 |
 | `X-Admin-Key` 请求头 | 发送必填；为空时一律拒绝（fail-closed） |
 
-## 路由
+## 端点
 
 ```
 POST   /notifications                  发送通知（仅管理员）
@@ -109,7 +109,7 @@ POST   /notifications/{id}/read        标记为已读（仅所有者）
 DELETE /notifications/{id}             删除通知（所有者或管理员）
 ```
 
-## 参见
+## 相关内容
 
 - FT214 源码：`../NENE2-FT/notiflog/`
 - 相关：`docs/howto/session-token-management.md`（FT208，管理员密钥模式）

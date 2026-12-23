@@ -5,7 +5,7 @@
 
 ---
 
-## エンドポイント一覧
+## エンドポイント
 
 | メソッド | パス | 説明 | 認証 |
 |---|---|---|---|
@@ -17,7 +17,7 @@
 
 ---
 
-## DB スキーマ
+## スキーマ
 
 ```sql
 CREATE TABLE reviews (
@@ -40,7 +40,7 @@ CREATE TABLE reviews (
 
 `UNIQUE(product_id, user_id)` 制約により、データ層で二重レビューを防ぎます。
 
-アプリ層でも事前チェックし、409 Conflict を返します:
+アプリケーション層でも事前チェックし、409 Conflict を返します:
 
 ```php
 if ($this->repository->findByProductAndUser($productId, $userId) !== null) {
@@ -136,6 +136,6 @@ GET /products/1/reviews?limit=20&before_id=42
 
 ---
 
-## 実装サンプル（FT154）
+## 参照実装（FT154）
 
 `../NENE2-FT/reviewlog/`

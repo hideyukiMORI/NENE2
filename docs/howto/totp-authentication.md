@@ -15,7 +15,7 @@ It covers secret generation compatible with Google Authenticator and Authy, code
 
 ---
 
-## Database Schema
+## Schema
 
 ```sql
 CREATE TABLE totp_secrets (
@@ -43,7 +43,7 @@ The `used_totp_steps` table is the core of **replay attack prevention**. It reco
 
 ---
 
-## Endpoint Design
+## Endpoints
 
 | Method | Path | Description |
 |---|---|---|
@@ -237,4 +237,4 @@ $disableCode = $gen->computeCode($secret, $gen->currentTimeStep() + 2); // used 
 
 ## Reference Implementation
 
-`../NENE2-FT/totplog/` — FT159 field trial (21 tests + 12 vulnerability assessment items = 32 tests)
+`../NENE2-FT/totplog/` — FT159 Field Trial (21 tests + 12 vulnerability assessment items = 32 tests)

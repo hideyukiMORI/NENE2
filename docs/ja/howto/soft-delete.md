@@ -1,7 +1,7 @@
 # ソフトデリート（論理削除）
 
 ソフトデリートはレコードをデータベースに保持しますが、`deleted_at` タイムスタンプを設定することで削除済みとしてマークします。これにより以下が可能になります:
-- 取り消し / リストア機能
+- 取り消し / 復元機能
 - 監査証跡（何がいつ削除されたか）
 - 参照整合性（パージされるまでレコードは参照可能）
 
@@ -152,7 +152,7 @@ $id = $this->executor->insert('INSERT INTO articles ...', [...]);
 | `GET` | `/articles/trash` | 削除されたレコードのみ |
 | `GET` | `/articles/{id}` | 1 件取得する（削除済みの場合は 404） |
 | `DELETE` | `/articles/{id}` | ソフトデリート → すでに削除済みの場合は 404 |
-| `POST` | `/articles/{id}/restore` | リストアする → ゴミ箱にない場合は 404 |
+| `POST` | `/articles/{id}/restore` | 復元する → ゴミ箱にない場合は 404 |
 | `DELETE` | `/articles/{id}/purge` | ハードデリート → ゴミ箱にない場合は 404 |
 
 **REST セマンティクスの注意:** `DELETE /articles/{id}` は完全な削除ではなくソフトデリートとして動作します。これがクライアントにとって想定外の動作になる場合は、OpenAPI スペックで明確に文書化するか、ソフトデリートアクションには `POST /articles/{id}/trash` を使用してください。
@@ -168,7 +168,7 @@ return $this->json->create([
     'body'       => $article->body,
     'created_at' => $article->createdAt,
     'updated_at' => $article->updatedAt,
-    'deleted_at' => $article->deletedAt, // null = アクティブ; タイムスタンプ = 削除済み
+    'deleted_at' => $article->deletedAt, // null = アクティブ。タイムスタンプ = 削除済み
 ]);
 ```
 
@@ -188,5 +188,5 @@ return $this->json->create([
 - [ ] ソフトデリートを使用するテーブルとの JOIN クエリも結合テーブルで `deleted_at IS NULL` をフィルタリングする
 - [ ] クライアントが状態を判定できるように `deleted_at` が API レスポンスに含まれている
 - [ ] `DELETE /articles/{id}` の動作（ソフト vs ハード）が OpenAPI で文書化されている
-- [ ] テストが以下をカバーしている: 削除 → GET で 404、一覧が削除済みを除外、リストア → 再表示、パージ → どこからも消える、二重削除 → 404、アクティブをパージ → 404
+- [ ] テストが以下をカバーしている: 削除 → GET で 404、一覧が削除済みを除外、復元 → 再表示、パージ → どこからも消える、二重削除 → 404、アクティブをパージ → 404
 - [ ] INSERT には `insert()` が使用されている（`execute()` + `lastInsertId()` ではなく）

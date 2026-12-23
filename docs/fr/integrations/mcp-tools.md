@@ -57,7 +57,7 @@ Les outils `write`, `admin` et `destructive` nécessitent :
 - Comportement de confirmation explicite pour les actions destructives
 - Tests couvrant les échecs et les frontières de permissions
 
-Les frontières relatives aux clés d'API et aux jetons sont définies dans `docs/development/authentication-boundary.md`.
+Les frontières relatives aux clés d'API et aux tokens sont définies dans `docs/development/authentication-boundary.md`.
 
 ## Outils de développement local
 
@@ -83,7 +83,7 @@ Les outils MCP de production doivent être conçus comme des fonctionnalités pr
 Avant d'activer un outil de production, documentez :
 
 - Propriétaire et objectif
-- Identifiants ou portées requis
+- Identifiants ou scopes requis
 - Environnements autorisés
 - Limites de débit ou mesures anti-abus
 - Champs d'audit
@@ -96,7 +96,7 @@ Lorsqu'un outil correspond à une opération d'API HTTP :
 - Utiliser le summary et le schéma de l'opération OpenAPI comme point de départ
 - Faire correspondre les noms de paramètres au contrat API
 - Conserver le comportement d'erreur Problem Details
-- Inclure le request id dans les logs et dans les métadonnées retournées lorsque c'est utile (voir `docs/integrations/ai-debugging.md` pour le débogage assisté par IA)
+- Inclure le request id dans les journaux et dans les métadonnées retournées lorsque c'est utile (voir `docs/integrations/ai-debugging.md` pour le débogage assisté par IA)
 
 Si un outil nécessite une forme qui ne correspond pas à l'API actuelle, mettez d'abord à jour le contrat API ou documentez pourquoi une frontière de service interne est meilleure.
 
@@ -126,5 +126,5 @@ Une valeur de type chaîne (`"2026"`) sera rejetée par la validation de l'adapt
 
 - Fournir des outils d'accès direct à la base de données de production comme premier jalon MCP.
 - Introduire un comportement métier propre à MCP qui contourne les tests HTTP/API.
-- Stocker des credentials MCP dans le dépôt.
+- Stocker des identifiants MCP dans le dépôt.
 - Exposer des outils destructifs avant que des politiques d'authentification, d'autorisation et d'audit soient en place.

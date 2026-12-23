@@ -1,4 +1,4 @@
-# Implementierungsanleitung für Application-Caching
+# Implementierungsleitfaden für Application-Caching
 
 ## Übersicht
 
@@ -7,7 +7,7 @@ Sie umfasst das Cache-Aside-Muster, TTL-basierte Ablaufzeiten, Invalidierung bei
 
 ---
 
-## Endpunkt-Design
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |---|---|---|
@@ -83,7 +83,7 @@ class InMemoryCache implements CacheInterface
 
 ---
 
-## Design-Schwerpunkte
+## Designhinweise
 
 ### Cache-Aside-Muster
 
@@ -109,7 +109,7 @@ public function handleGet(int $id): ResponseInterface
 }
 ```
 
-### Invalidierung bei Schreibvorgängen
+### Invalidierung beim Schreiben
 
 Nach create/update/delete den zugehörigen Cache löschen, damit beim nächsten Lesevorgang frische Daten aus der DB geholt werden:
 
@@ -141,9 +141,9 @@ Für Collection-Caches bei **häufigen Schreibvorgängen** eine **kurze TTL** se
 
 | Art der Daten | Empfohlene TTL |
 |---|---|
-| Statische Stammdaten (z.B. Kategorien) | 5–60 Minuten |
+| Statische Stammdaten (z. B. Kategorien) | 5–60 Minuten |
 | Bestand/Preis (mittlere Aktualisierungsfrequenz) | 30–60 Sekunden |
-| Benutzersitzungsbezogene Daten | Nach Bedarf bis zum Sitzungsablauf |
+| Benutzersessionbezogene Daten | Nach Bedarf bis zum Session-Ablauf |
 | Echtzeit-Daten | Nicht cachen |
 
 ### Tests: TTL mit Uhr-Injektion simulieren
@@ -176,7 +176,7 @@ Trefferrate = hits / (hits + misses). In der Produktion lässt sich die Cache-Ef
 
 ---
 
-## Antwortbeispiele
+## Beispielantworten
 
 ### GET /products (1. Aufruf — Cache-Fehltreffer)
 

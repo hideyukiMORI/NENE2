@@ -1,13 +1,13 @@
 # 出站 Webhook 投递
 
-出站 Webhook 在应用中发生事件时通知第三方系统。主要安全关注点是 SSRF（向内部基础设施发送请求）、secret 泄露和签名完整性。
+出站 webhook 在应用中发生事件时通知第三方系统。主要安全关注点是 SSRF（向内部基础设施发送请求）、密钥泄露和签名完整性。
 
 ## 核心组件
 
-- **端点注册表**：每个订阅者存储 URL、事件过滤器和经过哈希的 secret。
+- **端点注册表**：每个订阅者存储 URL、事件过滤器和经过哈希的密钥。
 - **投递队列**：每个（端点，事件）组合对应一条记录，跟踪尝试次数和状态。
 - **签名器**：生成接收方可以验证的 HMAC-SHA256 签名。
-- **URL 验证器**：在存储端点之前阻断 SSRF 目标。
+- **URL 校验器**：在存储端点之前阻断 SSRF 目标。
 
 ## 数据库结构
 
@@ -37,7 +37,7 @@ CREATE TABLE webhook_deliveries (
 );
 ```
 
-只存储 secret 的 SHA-256 哈希。原始 secret 从不持久化——如果数据库被攻破，哈希无法被还原以伪造签名（随机 32 字节 secret 的 SHA-256 哈希实际上无法被逆推）。
+只存储密钥的 SHA-256 哈希。原始密钥从不持久化——如果数据库被攻破，哈希无法被还原以伪造签名（随机 32 字节密钥的 SHA-256 哈希实际上无法被逆推）。
 
 ## 签名格式
 
@@ -46,7 +46,7 @@ X-Webhook-Signature: sha256={hex}
 X-Webhook-Timestamp: {unix_timestamp}
 ```
 
-签名内容：`{timestamp}.{body}` — 将签名绑定到 payload 和时间点。
+签名内容：`{timestamp}.{body}`——将签名绑定到载荷和时间点。
 
 ```php
 public function sign(string $rawSecret, string $body, string $timestamp): string
@@ -62,7 +62,7 @@ public function sign(string $rawSecret, string $body, string $timestamp): string
 
 ## SSRF 防护
 
-在存储之前验证每个 webhook URL。至少应执行以下检查：
+在存储之前校验每个 webhook URL。至少应执行以下检查：
 
 ```php
 final class UrlValidator
@@ -91,9 +91,9 @@ final class UrlValidator
 
 IPv6：`::1`、`fc00::/7`（ULA）、`fe80::/10`（链路本地）。
 
-**DNS 重绑定**：仅在注册时验证 URL 是不够的——DNS 记录可能在注册和投递之间发生变化，指向内部 IP。在生产环境中，还需要在投递时、建立 TCP 连接之前验证解析后的 IP。
+**DNS 重绑定**：仅在注册时校验 URL 是不够的——DNS 记录可能在注册和投递之间发生变化，指向内部 IP。在生产环境中，还需要在投递时、建立 TCP 连接之前校验解析后的 IP。
 
-## 响应过滤——永远不暴露 secret
+## 响应过滤——永远不暴露密钥
 
 `WebhookEndpoint` 的 `toArray()` 方法必须省略 `secret` 和 `secret_hash`：
 
@@ -141,8 +141,8 @@ SELECT * FROM webhook_endpoints WHERE event_type = ? AND active = 1
 
 ## 设计决策
 
-**为什么存储 `secret_hash` 而不是原始 secret？**
-如果 DB 被攻破，攻击者无法提取 secret 来伪造发送给接收方的 webhook 签名。原始 secret 在创建时一次性返回，必须由调用方安全存储。
+**为什么存储 `secret_hash` 而不是原始密钥？**
+如果 DB 被攻破，攻击者无法提取密钥来伪造发送给接收方的 webhook 签名。原始密钥在创建时一次性返回，必须由调用者安全存储。
 
 **为什么在签名中包含时间戳？**
 没有时间戳的签名可以无限期重放。在 HMAC 中包含 `{timestamp}.{body}` 意味着拦截到 webhook 的攻击者无法在事后重新发送它——接收方可以拒绝 ±5 分钟窗口之外的时间戳。

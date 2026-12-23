@@ -11,7 +11,7 @@ $product = $this->db->fetchOne(
     [$productId],
 );
 
-// Recherche LIKE — wildcard dans le littéral SQL, valeur liée séparément
+// Recherche LIKE — joker dans le littéral SQL, valeur liée séparément
 $rows = $this->db->fetchAll(
     "SELECT * FROM products WHERE name LIKE '%' || ? || '%'",
     [$searchQuery],

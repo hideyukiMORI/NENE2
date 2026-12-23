@@ -24,7 +24,7 @@
 | [add-mcp-tools.md](add-mcp-tools.md) | 添加 MCP 工具 |
 | [add-optimistic-locking.md](add-optimistic-locking.md) | 如何添加乐观并发控制（ETag / If-Match） |
 | [add-pagination.md](add-pagination.md) | 添加分页 |
-| [add-rate-limiting.md](add-rate-limiting.md) | 添加速率限制 |
+| [add-rate-limiting.md](add-rate-limiting.md) | 添加限流 |
 | [add-second-entity.md](add-second-entity.md) | 添加第二个领域实体 |
 | [admin-report-aggregation.md](admin-report-aggregation.md) | 如何添加管理员报表聚合 |
 | [aggregate-reporting.md](aggregate-reporting.md) | 操作指南：聚合报表 API |
@@ -36,10 +36,10 @@
 | [article-relations-api.md](article-relations-api.md) | 操作指南：文章关联 API |
 | [article-versioning-api.md](article-versioning-api.md) | 操作指南：文章版本控制 API |
 | [asset-checkout.md](asset-checkout.md) | 操作指南：资产借出/归还管理 |
-| [audit-trail.md](audit-trail.md) | 操作指南：审计追踪——记录谁更改了什么 |
+| [audit-trail.md](audit-trail.md) | 操作指南：审计跟踪——记录谁更改了什么 |
 | [authorization-header-fallback.md](authorization-header-fallback.md) | 在剥离 `Authorization` 的代理后面恢复 Bearer 认证 |
 | [batch-api-partial-success.md](batch-api-partial-success.md) | 操作指南：支持部分成功的批量 API |
-| [bearer-token-middleware.md](bearer-token-middleware.md) | 操作指南：Bearer Token 中间件（JWT 认证边界情况） |
+| [bearer-token-middleware.md](bearer-token-middleware.md) | 操作指南：Bearer 令牌中间件（JWT 认证边界情况） |
 | [bookmark-api.md](bookmark-api.md) | 操作指南：书签 API |
 | [bookmark-system.md](bookmark-system.md) | 书签系统 |
 | [budget-tracking.md](budget-tracking.md) | 操作指南：预算追踪 API |
@@ -103,7 +103,7 @@
 | [feedback-collection.md](feedback-collection.md) | 操作指南：反馈收集 API |
 | [file-metadata-sharing.md](file-metadata-sharing.md) | 文件元数据管理与共享 API 实现指南 |
 | [file-sharing-api.md](file-sharing-api.md) | 操作指南：文件共享 API |
-| [file-upload-metadata.md](file-upload-metadata.md) | 操作指南：文件上传元数据 API（VULN-A~L） |
+| [file-upload-metadata.md](file-upload-metadata.md) | 操作指南：文件上传元数据 API（VULN-A 至 VULN-L） |
 | [file-upload.md](file-upload.md) | 文件上传（base64 JSON） |
 | [fixed-window-rate-limiter.md](fixed-window-rate-limiter.md) | 操作指南：固定窗口限流器 |
 | [flash-sale-api.md](flash-sale-api.md) | 操作指南：限时特卖 API |
@@ -161,7 +161,7 @@
 | [numeric-verification-code.md](numeric-verification-code.md) | 操作指南：数字验证码 |
 | [oauth2-social-login.md](oauth2-social-login.md) | OAuth2 社交登录实现指南 |
 | [offset-cursor-pagination.md](offset-cursor-pagination.md) | 操作指南：偏移量与游标分页 |
-| [one-time-secrets.md](one-time-secrets.md) | 操作指南：一次性秘密 API 与 ATK-01~12 破解者攻击测试 |
+| [one-time-secrets.md](one-time-secrets.md) | 操作指南：一次性秘密 API 与 ATK-01 至 ATK-12 攻击者思维攻击测试 |
 | [optimistic-concurrency-version.md](optimistic-concurrency-version.md) | 操作指南：乐观并发控制（版本字段） |
 | [optimistic-lock-patch-version.md](optimistic-lock-patch-version.md) | 操作指南：PATCH + 版本字段的乐观锁 |
 | [optimistic-locking-etag.md](optimistic-locking-etag.md) | 操作指南：ETag / If-Match 乐观锁 |
@@ -176,7 +176,7 @@
 | [password-reset-flow.md](password-reset-flow.md) | 操作指南：密码重置流程 |
 | [password-reset.md](password-reset.md) | 密码重置流程 |
 | [passwordless-auth-magic-link.md](passwordless-auth-magic-link.md) | 无密码认证（Magic Link） |
-| [patch-partial-update.md](patch-partial-update.md) | 操作指南：PATCH 局部更新（JSON Merge Patch） |
+| [patch-partial-update.md](patch-partial-update.md) | 操作指南：PATCH 部分更新（JSON Merge Patch） |
 | [payment-webhook.md](payment-webhook.md) | 支付 Webhook 接收实现指南 |
 | [personal-data-export.md](personal-data-export.md) | 个人数据导出 |
 | [pii-masking.md](pii-masking.md) | 操作指南：PII 脱敏 API |
@@ -188,7 +188,7 @@
 | [prevent-double-booking.md](prevent-double-booking.md) | 如何防止重复预订（预约与容量限制） |
 | [price-history.md](price-history.md) | 操作指南：产品价格历史 API |
 | [privacy-consent-management.md](privacy-consent-management.md) | 如何构建隐私同意管理 |
-| [product-catalog.md](product-catalog.md) | 操作指南：商品目录 API（ATK-01~12） |
+| [product-catalog.md](product-catalog.md) | 操作指南：商品目录 API（ATK-01 至 ATK-12） |
 | [product-review-system.md](product-review-system.md) | 商品评价与评分系统 |
 | [project-task-management.md](project-task-management.md) | 操作指南：项目与任务管理（嵌套资源） |
 | [quality-tools.md](quality-tools.md) | 质量工具 |
@@ -210,8 +210,8 @@
 | [search-autocomplete.md](search-autocomplete.md) | 全文搜索与自动补全 API 实现指南 |
 | [secret-vault.md](secret-vault.md) | 操作指南：个人密钥保险箱 API |
 | [service-status-page.md](service-status-page.md) | 操作指南：服务状态页 API |
-| [session-management.md](session-management.md) | 操作指南：多设备 Session 管理器 |
-| [session-token-management.md](session-token-management.md) | 操作指南：Session/令牌管理 API（ATK-01~12） |
+| [session-management.md](session-management.md) | 操作指南：多设备会话管理器 |
+| [session-token-management.md](session-token-management.md) | 操作指南：会话/令牌管理 API（ATK-01 至 ATK-12） |
 | [shift-management.md](shift-management.md) | 操作指南：班次管理 API |
 | [shopping-cart-api.md](shopping-cart-api.md) | 操作指南：购物车 API |
 | [signed-url-download.md](signed-url-download.md) | 操作指南：签名 URL 安全下载 |
@@ -231,7 +231,7 @@
 | [state-machine-workflow-api.md](state-machine-workflow-api.md) | 操作指南：状态机工作流 API |
 | [step-workflow-approval.md](step-workflow-approval.md) | 操作指南：基于步骤的审批工作流 |
 | [subscription-plan-management.md](subscription-plan-management.md) | 操作指南：订阅方案管理 |
-| [subscription-plan.md](subscription-plan.md) | 操作指南：订阅/方案管理 API（VULN-A~L） |
+| [subscription-plan.md](subscription-plan.md) | 操作指南：订阅/方案管理 API（VULN-A 至 VULN-L） |
 | [system-announcement-management.md](system-announcement-management.md) | 操作指南：系统公告管理 |
 | [tag-label-api.md](tag-label-api.md) | 操作指南：标签/标记 API |
 | [tagging-system.md](tagging-system.md) | 标签系统（M:N） |
@@ -241,7 +241,7 @@
 | [threaded-comments.md](threaded-comments.md) | 嵌套评论 |
 | [time-tracking.md](time-tracking.md) | 操作指南：时间追踪 API |
 | [timezone-aware-scheduling.md](timezone-aware-scheduling.md) | 操作指南：时区感知的事件调度 |
-| [token-lifecycle-api.md](token-lifecycle-api.md) | 操作指南：API Token 生命周期管理 |
+| [token-lifecycle-api.md](token-lifecycle-api.md) | 操作指南：API 令牌生命周期管理 |
 | [totp-authentication.md](totp-authentication.md) | TOTP 双因素认证实现指南 |
 | [transaction-scope-pattern.md](transaction-scope-pattern.md) | 操作指南：事务作用域模式 |
 | [transactions.md](transactions.md) | 数据库事务 |
@@ -250,7 +250,7 @@
 | [url-bookmark-api.md](url-bookmark-api.md) | 操作指南：带标签过滤的 URL 书签 API |
 | [url-shortener-ssrf-prevention.md](url-shortener-ssrf-prevention.md) | 操作指南：带 SSRF 防护的 URL 短链服务 |
 | [url-shortener-ssrf.md](url-shortener-ssrf.md) | URL 短链 API 与 SSRF 防护 |
-| [use-bearer-auth.md](use-bearer-auth.md) | 操作指南：使用 Bearer Token 认证 |
+| [use-bearer-auth.md](use-bearer-auth.md) | 操作指南：使用 Bearer 令牌认证 |
 | [use-fts5-search.md](use-fts5-search.md) | 使用 SQLite FTS5 全文搜索 |
 | [use-postgresql.md](use-postgresql.md) | 如何使用 PostgreSQL |
 | [use-transactions.md](use-transactions.md) | 使用数据库事务 |
@@ -261,7 +261,7 @@
 | [user-preferences-management.md](user-preferences-management.md) | 用户偏好设置管理 |
 | [user-profile-api.md](user-profile-api.md) | 操作指南：用户档案 API |
 | [user-profile-management.md](user-profile-management.md) | 用户档案管理 |
-| [validate-unicode-input.md](validate-unicode-input.md) | 如何验证 Unicode 输入 |
+| [validate-unicode-input.md](validate-unicode-input.md) | 如何校验 Unicode 输入 |
 | [voting-system.md](voting-system.md) | 投票系统（点赞/点踩） |
 | [waitlist-management.md](waitlist-management.md) | 等待列表管理 |
 | [waitlist-system.md](waitlist-system.md) | 操作指南：等待列表系统 |
@@ -270,7 +270,7 @@
 | [webhook-delivery.md](webhook-delivery.md) | 出站 Webhook 投递 |
 | [webhook-signature-verification.md](webhook-signature-verification.md) | 操作指南：使用 HMAC-SHA256 进行 Webhook 签名验证 |
 | [webhook-signature.md](webhook-signature.md) | Webhook 签名验证 |
-| [wish-list-api.md](wish-list-api.md) | 操作指南：愿望清单 API（VULN-A~L 安全评估） |
+| [wish-list-api.md](wish-list-api.md) | 操作指南：愿望清单 API（VULN-A 至 VULN-L 安全评估） |
 | [wishlist-management.md](wishlist-management.md) | 愿望清单管理 |
 
 <!-- AUTO-INDEX:END -->

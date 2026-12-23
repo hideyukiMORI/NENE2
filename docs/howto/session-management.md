@@ -12,7 +12,7 @@ related: [session-token-management, refresh-token-pattern, access-token-manageme
 
 ---
 
-## What This Covers
+## Overview
 
 A multi-device session manager lets users:
 
@@ -54,7 +54,7 @@ CREATE TABLE sessions (
 
 ---
 
-## API Design
+## Endpoints
 
 | Method | Path | Header | Description |
 |---|---|---|---|

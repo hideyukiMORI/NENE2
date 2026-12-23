@@ -140,7 +140,7 @@ routeRegistrars: [
 Or split them across multiple registrar functions for clarity when the route list grows long.
 
 > **Route registration order**: The router matches in registration order. **Always register
-> static routes before parameterised ones** when both share the same prefix. If you register
+> static routes before parameterized ones** when both share the same prefix. If you register
 > `GET /items/{id}` first and then `GET /items/summary`, a request to `/items/summary` will
 > match the `{id}` route with `id = "summary"` — producing a confusing domain-specific 404
 > rather than a routing error.

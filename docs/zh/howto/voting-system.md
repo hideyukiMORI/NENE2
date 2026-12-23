@@ -26,11 +26,11 @@ CREATE TABLE votes (
 );
 ```
 
-`UNIQUE (user_id, item_id)` 约束在数据库层强制每用户每条目只能投一票。即使应用层验证被绕过，`CHECK (direction IN ('up', 'down'))` 也能防止无效值。
+`UNIQUE (user_id, item_id)` 约束在数据库层强制每用户每条目只能投一票。即使应用层校验被绕过，`CHECK (direction IN ('up', 'down'))` 也能防止无效值。
 
 ## 方向枚举
 
-使用带值枚举防止无效方向值到达 repository：
+使用带值枚举防止无效方向值到达仓储：
 
 ```php
 enum VoteDirection: string
@@ -44,7 +44,7 @@ enum VoteDirection: string
 
 ## 取消投票与切换方向的逻辑
 
-这三种情况（取消投票、切换方向、新投票）都在 repository 中处理：
+这三种情况（取消投票、切换方向、新投票）都在仓储中处理：
 
 ```php
 public function castVote(int $userId, int $itemId, VoteDirection $direction, string $now): ?VoteDirection
@@ -131,16 +131,16 @@ return ['vote' => $current !== null ? $current->value : null];
 
 ## 安全属性
 
-| 属性 | 实现方式 |
+| 属性 | 实现 |
 |---|---|
 | 每用户每条目只投一票 | `UNIQUE (user_id, item_id)` DB 约束 |
 | 拒绝无效方向 | `CHECK (direction IN ('up', 'down'))` + `VoteDirection::tryFrom()` |
 | 未知用户/条目 | 返回 404 |
 | 取消投票的安全性 | 在 DELETE/UPDATE 之前检查当前投票 |
 
-## 路由概览
+## 端点
 
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |---|---|---|
 | `POST` | `/users` | 创建用户 |
 | `POST` | `/items` | 创建条目 |

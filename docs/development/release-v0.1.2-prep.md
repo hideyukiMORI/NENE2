@@ -12,7 +12,7 @@ Reasons:
 
 - the changes improve the existing `v0.1.1` foundation without broadening the public framework surface
 - the domain layer example, policy doc, and tests make NENE2 meaningfully more useful as a client project starter
-- the friction fixes and smoke helper reduce the MCP setup effort observed in the field trial
+- the friction fixes and smoke helper reduce the MCP setup effort observed in the Field Trial
 - the scope matches `docs/development/release-v0.1.x-policy.md`
 
 Do not tag `v0.1.2` without explicit release approval.
@@ -26,8 +26,8 @@ Candidate highlights since `v0.1.1`:
 - PHPUnit unit tests for the use case (in-memory repository, no DB) and integration tests for the PDO adapter (SQLite in-memory)
 - Phinx migration for the `notes` table
 - OpenAPI schema for the example domain endpoint
-- field-trial friction fix: document the type requirement for integer path parameters in MCP tools
-- field-trial friction fix: document that the Cursor GitHub MCP PAT is independent of the `gh` CLI
+- Field Trial friction fix: document the type requirement for integer path parameters in MCP tools
+- Field Trial friction fix: document that the Cursor GitHub MCP PAT is independent of the `gh` CLI
 - local MCP smoke helper script (`tools/mcp-smoke.sh`) with stdin piping fix
 
 ## Related Issues
@@ -86,7 +86,7 @@ bash tools/mcp-smoke.sh getHealth '{}'
 - No release automation.
 - No `1.0.0` public API stability promise.
 
-## Related Work
+## Related
 
 - Patch release policy: `docs/development/release-v0.1.x-policy.md`
 - Release checklist: `docs/development/release-checklist.md`

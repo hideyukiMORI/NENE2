@@ -117,7 +117,7 @@ public function searchProperties(
 }
 ```
 
-将 `min` 和 `max` 条件分开，而非使用 `BETWEEN`——这允许客户端只提供一个边界（例如"价格不超过 500 万，无下限"）。
+将 `min` 和 `max` 条件分开，而非使用 `BETWEEN`——这允许客户端只提供一个边界（例如“价格不超过 500 万，无下限”）。
 
 ---
 
@@ -269,7 +269,7 @@ $categoryId = QueryStringParser::int($request, 'category_id');   // ?int
 
 ---
 
-## 常见错误
+## 常见陷阱
 
 | 错误 | 问题 | 修复方法 |
 |------|------|---------|
@@ -283,7 +283,7 @@ $categoryId = QueryStringParser::int($request, 'category_id');   // ?int
 
 ## 相关操作指南
 
-- [`multi-value-tag-filter.md`](multi-value-tag-filter.md) ——N:M 标签过滤的 AND/OR 语义（`HAVING COUNT(DISTINCT)`）
-- [`dynamic-sort-order-injection.md`](dynamic-sort-order-injection.md) ——带白名单的安全 ORDER BY
-- [`add-pagination.md`](add-pagination.md) ——与偏移量/游标分页结合
-- [`contact-management.md`](contact-management.md) ——带 LIKE + EXISTS 过滤器的完整示例
+- [`multi-value-tag-filter.md`](multi-value-tag-filter.md)——N:M 标签过滤的 AND/OR 语义（`HAVING COUNT(DISTINCT)`）
+- [`dynamic-sort-order-injection.md`](dynamic-sort-order-injection.md)——带白名单的安全 ORDER BY
+- [`add-pagination.md`](add-pagination.md)——与偏移量/游标分页结合
+- [`contact-management.md`](contact-management.md)——带 LIKE + EXISTS 过滤器的完整示例

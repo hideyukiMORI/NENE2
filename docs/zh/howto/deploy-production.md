@@ -2,7 +2,7 @@
 
 本指南涵盖在生产环境中运行基于 NENE2 的应用程序所需的最基本步骤：构建生产镜像、安全管理环境变量以及在应用前面部署反向代理。
 
-**前提条件**：您的应用程序可通过 `docker compose up -d app` 在本地正常运行。
+**前提条件**：你的应用程序可通过 `docker compose up -d app` 在本地正常运行。
 
 ---
 
@@ -77,10 +77,10 @@ docker push my-registry/my-app:latest
 | `DB_ADAPTER` | `mysql` |
 | `DB_HOST` | 托管数据库主机名 |
 | `DB_PORT` | `3306` |
-| `DB_NAME` | 您的数据库名称 |
-| `DB_USER` | 您的数据库用户名 |
-| `DB_PASSWORD` | 来自密钥存储 — 切勿硬编码 |
-| `NENE2_MACHINE_API_KEY` | 来自密钥存储 — 切勿硬编码 |
+| `DB_NAME` | 你的数据库名称 |
+| `DB_USER` | 你的数据库用户名 |
+| `DB_PASSWORD` | 来自密钥存储——切勿硬编码 |
+| `NENE2_MACHINE_API_KEY` | 来自密钥存储——切勿硬编码 |
 
 ### 示例：使用密钥文件的 Docker Compose
 
@@ -111,7 +111,7 @@ NENE2_MACHINE_API_KEY=<from secret manager>
 
 ### 各平台的注入方式
 
-| 平台 | 方式 |
+| 平台 | 方法 |
 |----------|--------|
 | Docker Swarm | `docker secret create` + compose 中的 `secrets:` |
 | Kubernetes | `Secret` 资源 + `envFrom` |
@@ -175,7 +175,7 @@ Caddy 会通过 Let's Encrypt 自动配置 TLS 证书。
 >    [`lcobucci/jwt`](https://github.com/lcobucci/jwt)）实现 `TokenVerifierInterface` 和
 >    `TokenIssuerInterface`。
 > 2. 使用非对称密钥（RS256 或 ES256），使 API 无需持有签名密钥即可验证令牌。
-> 3. 不要在生产环境中设置 `NENE2_LOCAL_JWT_SECRET` — 它只应出现在开发用的 `.env` 文件中。
+> 3. 不要在生产环境中设置 `NENE2_LOCAL_JWT_SECRET`——它只应出现在开发用的 `.env` 文件中。
 >
 > 完整理由参见 [ADR 0008](../../adr/0008-jwt-authentication.md)。
 
@@ -185,8 +185,8 @@ Caddy 会通过 Let's Encrypt 自动配置 TLS 证书。
 
 在接收流量之前，请确认：
 
-- [ ] `APP_ENV=production` — 禁用开发错误详情
-- [ ] `APP_DEBUG=false` — 抑制 HTTP 响应中的堆栈跟踪
+- [ ] `APP_ENV=production`——禁用开发错误详情
+- [ ] `APP_DEBUG=false`——抑制 HTTP 响应中的堆栈跟踪
 - [ ] 数据库凭据来自密钥存储，而非镜像中的 `.env`
 - [ ] `NENE2_MACHINE_API_KEY` 为强随机值（≥ 32 字符）
 - [ ] JWT：`LocalBearerTokenVerifier` 已替换为生产级库（参见上文 §4）
@@ -226,7 +226,7 @@ https://nene2.dev/problems/validation-failed
 
 `nene2.dev` 是 NENE2 框架的注册域名。内置错误类型的页面会自动在该域名下解析，标准错误集无需任何配置。
 
-如果您的项目定义了**自定义问题类型**（例如 `payment-failed`），并希望这些 URI 解析到您自己的域名，请在 `.env` 中设置 `PROBLEM_DETAILS_BASE_URL`：
+如果你的项目定义了**自定义问题类型**（例如 `payment-failed`），并希望这些 URI 解析到你自己的域名，请在 `.env` 中设置 `PROBLEM_DETAILS_BASE_URL`：
 
 ```ini
 PROBLEM_DETAILS_BASE_URL=https://problems.example.com/
@@ -236,9 +236,9 @@ PROBLEM_DETAILS_BASE_URL=https://problems.example.com/
 
 ---
 
-## 延伸阅读
+## 相关内容
 
-- [教程：您的第一个 API](../tutorial/first-api.md)
+- [教程：你的第一个 API](../tutorial/first-api.md)
 - [操作指南：添加数据库端点](add-database-endpoint.md)
 - [开发：设置指南](../development/setup.md)
 - [说明：为什么使用 Problem Details？](../explanation/why-problem-details.md)

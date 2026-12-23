@@ -4,11 +4,11 @@
 
 Build a comprehensive, tested howto guide library covering the most common JSON API patterns,
 so that any developer (or AI agent) using NENE2 can implement production-ready features
-by following a self-contained guide with a reference field trial implementation.
+by following a self-contained guide with a reference Field Trial implementation.
 
 ## Theme: Pattern Coverage × Security by Default
 
-Every guide ships with a reference field trial app (in `../NENE2-FT/<name>/`) and a
+Every guide ships with a reference Field Trial app (in `../NENE2-FT/<name>/`) and a
 corresponding PHPUnit test suite. Security assessments and attack tests are woven into
 the loop on a fixed cadence, ensuring guides document safe patterns by default.
 
@@ -30,7 +30,7 @@ Status: **✅ Complete** — howto guides merged into `docs/howto/`.
 
 ## Phase II — FT121–FT156: Implementation Sprint
 
-Goal: run full field trial implementations (code + tests + howto) for 36 new patterns,
+Goal: run full Field Trial implementations (code + tests + howto) for 36 new patterns,
 integrated with security assessments and MySQL integration tests.
 
 ### Completed patterns
@@ -131,8 +131,8 @@ After FT170:
 
 - [x] FT157–FT170 each merged to `main` with passing tests
 - [x] 100 howto guides in `docs/howto/`
-- [x] All security assessments: VULN-A〜L Pass
-- [x] All attack tests: ATK-01〜12 Pass
+- [x] All security assessments: VULN-A through VULN-L Pass
+- [x] All attack tests: ATK-01 through ATK-12 Pass
 - [x] `docs/howto/README.md` updated with all new entries
 - [x] `docs/todo/current.md` updated after each FT
 

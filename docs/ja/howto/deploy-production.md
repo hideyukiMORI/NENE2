@@ -174,9 +174,9 @@ Caddy は Let's Encrypt 経由で TLS 証明書を自動発行します。
 >
 > 1. [`firebase/php-jwt`](https://github.com/firebase/php-jwt) や
 >    [`lcobucci/jwt`](https://github.com/lcobucci/jwt) などの本番品質のライブラリを使って
->    `TokenVerifierInterface` と `TokenIssuerInterface` を実装する。
-> 2. 非対称鍵（RS256 または ES256）を使い、API が署名鍵を保持せずにトークンを検証できるようにする。
-> 3. `NENE2_LOCAL_JWT_SECRET` を本番環境に置かない — 開発用の `.env` にのみ存在させる。
+>    `TokenVerifierInterface` と `TokenIssuerInterface` を実装します。
+> 2. 非対称鍵（RS256 または ES256）を使い、API が署名鍵を保持せずにトークンを検証できるようにします。
+> 3. `NENE2_LOCAL_JWT_SECRET` を本番環境に置かない — 開発用の `.env` にのみ存在させます。
 >
 > 根拠の全文は [ADR 0008](../../adr/0008-jwt-authentication.md) を参照してください。
 
@@ -237,9 +237,9 @@ PROBLEM_DETAILS_BASE_URL=https://problems.example.com/
 
 ---
 
-## 関連ドキュメント
+## 関連
 
 - [チュートリアル: 最初の API を動かす](../tutorial/first-api.md)
-- [HOWTO: DB 付きエンドポイントを追加する](add-database-endpoint.md)
+- [ハウツー: DB 付きエンドポイントを追加する](add-database-endpoint.md)
 - [開発ガイド: セットアップ](../development/setup.md)
 - [解説: なぜ Problem Details？](../explanation/why-problem-details.md)

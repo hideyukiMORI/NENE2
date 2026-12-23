@@ -187,7 +187,7 @@ $intIndex = (int) $index;
 
 ---
 
-## Antwortschema
+## Antwortstruktur
 
 ```json
 {

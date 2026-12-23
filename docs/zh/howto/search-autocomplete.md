@@ -21,9 +21,9 @@ CREATE TABLE products (
 
 ---
 
-## 端点设计
+## 端点
 
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |---|---|---|
 | GET | `/search` | 全文搜索 |
 | GET | `/autocomplete` | 名称前缀补全 |
@@ -32,18 +32,18 @@ CREATE TABLE products (
 
 **GET /search**
 
-| 参数 | 必填 | 默认值 | 说明 |
+| 参数 | 必填 | 默认值 | 描述 |
 |---|---|---|---|
-| `q` | ✓ | — | 搜索查询（2~100 个字符） |
+| `q` | ✓ | — | 搜索查询（2–100 个字符） |
 | `category` | — | — | 分类过滤 |
 | `limit` | — | 10 | 最大 50 |
 | `offset` | — | 0 | 分页 |
 
 **GET /autocomplete**
 
-| 参数 | 必填 | 默认值 | 说明 |
+| 参数 | 必填 | 默认值 | 描述 |
 |---|---|---|---|
-| `q` | ✓ | — | 前缀（2~100 个字符） |
+| `q` | ✓ | — | 前缀（2–100 个字符） |
 | `limit` | — | 5 | 最大 10 |
 
 ---
@@ -159,7 +159,7 @@ private function handleSearch(ServerRequestInterface $request): ResponseInterfac
 
 ---
 
-## 设计要点
+## 设计说明
 
 ### LIKE 特殊字符转义
 
@@ -200,7 +200,7 @@ END AS relevance
 
 ### 自动补全仅用前缀匹配
 
-搜索（`%query%`）和自动补全（`query%`）用途不同。如果自动补全返回"包含"匹配的结果，作为预测输入会显得不自然。
+搜索（`%query%`）和自动补全（`query%`）用途不同。如果自动补全返回“包含”匹配的结果，作为预测输入会显得不自然。
 
 ```php
 // 仅前缀匹配："Apple" → ["Apple iPhone 15", "Apple Watch Series 9"]
@@ -297,4 +297,4 @@ $limit = $this->clamp((int) ($params['limit'] ?? 10), 1, 50);
 
 ## 参考实现
 
-`../NENE2-FT/searchlog/` — FT157 实地试验（22 个测试）
+`../NENE2-FT/searchlog/`——FT157 Field Trial（22 个测试）

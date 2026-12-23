@@ -132,7 +132,7 @@ private function validate(string $key, string $value): ?string
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |-------------|--------|
 | Beliebigen String für `theme` akzeptieren | UI stürzt beim Rendern unbekannter Themes ab; gegen das Enum validieren |
 | Standardwerte in der DB speichern | Jeder neue Benutzer erfordert einen DB-Insert für jeden Standardwert; Standardwerte im Code verwenden |

@@ -27,11 +27,11 @@ Le document OpenAPI décrit quelles opérations existent, quelles entrées elles
 
 ### 2. L'autorisation se situe au niveau de l'API
 
-L'authentification par clé API, la politique CORS et les limites de taille de requête sont appliquées dans le middleware PSR-15. Une connexion directe à la base de données contourne tous ces contrôles.
+L'authentification par clé d'API, la politique CORS et les limites de taille de requête sont appliquées dans le middleware PSR-15. Une connexion directe à la base de données contourne tous ces contrôles.
 
 ### 3. Les erreurs structurées aident les agents à se rétablir
 
-Quand un appel API échoue, l'agent reçoit une réponse Problem Details avec un `type` lisible par une machine et des `errors` structurés. Une requête SQL en échec renvoie une chaîne d'erreur de base de données que l'agent doit analyser ou ignorer.
+Quand un appel API échoue, l'agent reçoit une réponse Problem Details avec un `type` lisible par une machine et des `errors` structurés. Une requête SQL en échec retourne une chaîne d'erreur de base de données que l'agent doit analyser ou ignorer.
 
 ### 4. Les mêmes endpoints servent tous les clients
 
@@ -53,14 +53,14 @@ Les outils MCP de NENE2 portent un niveau de sécurité explicite :
 
 | Niveau | Exemples | Exigences |
 |-------|----------|-----------|
-| `read` | `getHealth`, `getExampleNoteById` | Clé API uniquement |
+| `read` | `getHealth`, `getExampleNoteById` | Clé d'API uniquement |
 | `write` | `createExampleNote`, `updateExampleNoteById` | Un token Bearer (`NENE2_LOCAL_JWT_SECRET`) |
 | `admin` | Modifications de rôles (hypothétiques) | Étape de confirmation explicite |
 | `destructive` | Suppressions en masse | Hors périmètre en développement local |
 
 Commencer par les outils `read` et n'ajouter des outils `write` que lorsque leur périmètre est explicitement défini réduit le risque qu'un agent modifie l'état de façon involontaire.
 
-## Pour aller plus loin
+## Voir aussi
 
 - `docs/integrations/mcp-tools.md` — politique du catalogue d'outils
 - `docs/integrations/local-mcp-server.md` — exécution du serveur local

@@ -16,7 +16,7 @@ and supports sharing between users (view/edit permissions).
 
 ---
 
-## Database Schema
+## Schema
 
 ```sql
 CREATE TABLE files (

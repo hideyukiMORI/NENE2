@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT325 (`NENE2-FT/pagelog`) — Stratégie de pagination double (basée sur offset et curseur) avec `next_offset`/`next_cursor`, `has_more`, filtre de catégorie, 15 tests / 47 assertions PASS.
 
-Ce guide montre comment implémenter des endpoints de pagination à la fois par offset et par curseur pour la même ressource, permettant aux clients de choisir la stratégie qui convient à leur cas d'utilisation.
+Ce guide montre comment implémenter des endpoints de pagination à la fois par offset et par curseur pour la même ressource, permettant aux clients de choisir la stratégie qui convient à leur cas d'usage.
 
 ## Schéma
 
@@ -95,7 +95,7 @@ GET /articles/by-category?category=tech&limit=5
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|

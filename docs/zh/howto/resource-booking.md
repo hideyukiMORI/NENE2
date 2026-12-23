@@ -8,7 +8,7 @@
 
 ---
 
-## 数据库设计
+## 数据库结构
 
 ```sql
 CREATE TABLE IF NOT EXISTS resources (
@@ -32,15 +32,15 @@ CREATE TABLE IF NOT EXISTS bookings (
 ```
 
 关键约束：
-- `UNIQUE (resource_id, user_id, slot_date, slot_hour)` — 每用户每时间段只能预订一次。
+- `UNIQUE (resource_id, user_id, slot_date, slot_hour)`——每用户每时间段只能预订一次。
 - `cancelled` 软删除标志——保留历史记录，同时允许其他用户重新预订该时间段（`UNIQUE` 约束也涵盖已取消的行，因此同一用户无法重新预订）。
 - 容量在查询时检查（活跃预订数量 vs resource.capacity）。
 
 ---
 
-## 路由表
+## 端点
 
-| 方法 | 路径 | 认证 | 说明 |
+| 方法 | 路径 | 认证 | 描述 |
 |--------|------|------|-------------|
 | `GET` | `/resources` | 无 | 列出所有资源 |
 | `POST` | `/resources` | 管理员 | 创建资源 |
@@ -77,7 +77,7 @@ if ($count >= (int) $resource['capacity']) {
 
 ---
 
-## IDOR 隔离
+## IDOR 防护
 
 用户只能读取/取消自己的预订。读取时返回 404（而非 403）以避免暴露该预订是否存在（取消其他用户的预订返回 403）：
 

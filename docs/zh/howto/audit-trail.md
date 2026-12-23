@@ -1,10 +1,10 @@
-# 操作指南：审计追踪——记录谁更改了什么
+# 操作指南：审计跟踪——记录谁更改了什么
 
-> **FT 参考**：FT268（`NENE2-FT/auditlog`）——只追加审计追踪：JWT 操作者提取，变更前/后载荷快照，不可变审计表，未认证审计读取漏洞
+> **FT 参考**：FT268（`NENE2-FT/auditlog`）——仅追加审计跟踪：JWT 操作者提取，变更前/后载荷快照，不可变审计表，未认证审计读取漏洞
 >
 > **ATK 评估**：ATK-01 至 ATK-12 包含在本文档末尾。
 
-本指南展示如何在 NENE2 应用程序中实现只追加审计追踪。审计追踪记录每次创建、更新和删除操作，包含操作者（来自 JWT 声明）、资源和载荷快照。这些记录是不可变的：API 从不暴露审计表的 UPDATE 或 DELETE 端点。
+本指南展示如何在 NENE2 应用程序中实现仅追加审计跟踪。审计跟踪记录每次创建、更新和删除操作，包含操作者（来自 JWT 声明）、资源和载荷快照。这些记录是不可变的：API 从不暴露审计表的 UPDATE 或 DELETE 端点。
 
 ---
 
@@ -103,7 +103,7 @@ final readonly class AuditRepository
 
 ## 在处理器中记录审计
 
-在处理器（此处承担 UseCase 的角色）中记录审计事件，而非在 Repository 中。在 Repository 中记录会丢失业务上下文（"是什么操作触发了这个？"）。
+在处理器（此处承担 UseCase 的角色）中记录审计事件，而非在仓储中。在仓储中记录会丢失业务上下文（“是什么操作触发了这个？”）。
 
 ### 创建——记录初始快照
 
@@ -239,7 +239,7 @@ GET /audit?limit=20&offset=40
 
 ---
 
-## 安全考虑
+## 安全说明
 
 | 风险 | 缓解措施 |
 |---|---|
@@ -270,9 +270,9 @@ $dummyHash = '$argon2id$v=19$m=65536,t=4,p=1$VkZVLkx3L3FPaVA5NndVSA$vwBHHeAqq1Dp
 
 ---
 
-## ATK 评估（FT268）
+## ATK 评估——攻击者思维攻击测试（FT268）
 
-针对 `NENE2-FT/auditlog` 的破解者视角攻击测试。攻击面：JWT 认证的任务 CRUD + 未认证的审计日志读取。
+针对 `NENE2-FT/auditlog` 的攻击者思维攻击测试。攻击面：JWT 认证的任务 CRUD + 未认证的审计日志读取。
 
 ### ATK-01 — JWT None 算法攻击 🚫 BLOCKED
 
@@ -354,10 +354,10 @@ Signature: （空）
 
 ---
 
-### ATK-11 — 登录暴力破解（无速率限制） ⚠️ EXPOSED
+### ATK-11 — 登录暴力破解（没有限流） ⚠️ EXPOSED
 
 **攻击**：使用相同邮箱和不同密码快速连续发送 `POST /auth/login` 请求。
-**结果**：无速率限制、无锁定、无 CAPTCHA。攻击者可以无限次尝试密码。Argon2id KDF 使每次尝试约需 180ms，使强密码的暴力破解不切实际，但弱密码仍可行。
+**结果**：没有限流、没有锁定、无 CAPTCHA。攻击者可以无限次尝试密码。Argon2id KDF 使每次尝试约需 180ms，使强密码的暴力破解不切实际，但弱密码仍可行。
 **建议**：在 `/auth/login` 上添加 `ThrottleMiddleware`（例如，每个 IP 5 次尝试/15 分钟）。将失败的尝试连同 request_id 一起写入日志，以便监控。
 
 ---
@@ -365,9 +365,9 @@ Signature: （空）
 ### ATK-12 — 任意状态值注入 ⚠️ EXPOSED
 
 **攻击**：`PUT /tasks/1` 请求体为 `{"status":"<script>alert(1)</script>"}` 或 `{"status":"admin_override"}`。
-**结果**：处理器接受任何非空字符串作为 `status`。仓储按原样写入。任务被更新为 `status="<script>alert(1)</script>"`。没有枚举验证，没有白名单。
+**结果**：处理器接受任何非空字符串作为 `status`。仓储按原样写入。任务被更新为 `status="<script>alert(1)</script>"`。没有枚举校验，没有白名单。
 **影响**：如果状态在浏览器中未经转义就被渲染，则存在存储型 XSS。如果业务逻辑假设状态在 `{open, closed, in_progress}` 中，则领域模型会被破坏。
-**建议**：使用白名单或 PHP BackedEnum 验证状态：
+**建议**：使用白名单或 PHP BackedEnum 校验状态：
 ```php
 $validStatuses = ['open', 'in_progress', 'closed'];
 if (!in_array($status, $validStatuses, true)) {
@@ -379,7 +379,7 @@ if (!in_array($status, $validStatuses, true)) {
 
 ---
 
-### ATK 总结
+### ATK 汇总
 
 | ID | 攻击 | 结果 |
 |----|--------|--------|
@@ -393,9 +393,9 @@ if (!in_array($status, $validStatuses, true)) {
 | ATK-08 | 跨操作者审计枚举 | ⚠️ EXPOSED |
 | ATK-09 | 审计搜索中的 SQL 注入 | 🚫 BLOCKED |
 | ATK-10 | Limit -1 / 超大 Limit DoS | ✅ BLOCKED |
-| ATK-11 | 登录暴力破解（无速率限制） | ⚠️ EXPOSED |
+| ATK-11 | 登录暴力破解（没有限流） | ⚠️ EXPOSED |
 | ATK-12 | 任意状态值注入 | ⚠️ EXPOSED |
 
-**8 项 BLOCKED / SAFE，4 项 EXPOSED**（ATK-07、08 来自同一个未认证审计读取漏洞）。
+**8 BLOCKED / SAFE，4 EXPOSED**（ATK-07、08 来自同一个未认证审计读取漏洞）。
 
-关键发现是 **ATK-07**：审计日志端点没有认证保护，向任何未认证的调用者暴露完整的操作者活动历史。ATK-12（状态白名单）和 ATK-11（速率限制）是标准的安全加固缺口。没有发现 SQL 注入或 JWT 伪造向量。
+关键发现是 **ATK-07**：审计日志端点没有认证保护，向任何未认证的调用者暴露完整的操作者活动历史。ATK-12（状态白名单）和 ATK-11（限流）是标准的安全加固缺口。没有发现 SQL 注入或 JWT 伪造向量。

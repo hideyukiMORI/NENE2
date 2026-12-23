@@ -21,7 +21,7 @@ src/Example/YourEntity/
   YourEntityServiceProvider.php ← câblage DI + registrar de routes
 ```
 
-`RuntimeServiceProvider` reçoit le nouveau registrar de routes et le gestionnaire d'exception — **aucune modification de `RuntimeApplicationFactory`** n'est nécessaire.
+`RuntimeServiceProvider` reçoit le nouveau registrar de routes et le gestionnaire d'exceptions — **aucune modification de `RuntimeApplicationFactory`** n'est nécessaire.
 
 ---
 
@@ -83,9 +83,9 @@ final readonly class PdoProductRepository implements ProductRepositoryInterface
 }
 ```
 
-### 3 — Use cases et handlers
+### 3 — Cas d'usage et handlers
 
-Suivez le même pattern que `GetNoteByIdUseCase` / `GetNoteByIdHandler`. Chaque use case est une classe à méthode unique ; chaque handler convertit le résultat en réponse JSON.
+Suivez le même pattern que `GetNoteByIdUseCase` / `GetNoteByIdHandler`. Chaque cas d'usage est une classe à méthode unique ; chaque handler convertit le résultat en réponse JSON.
 
 Les paramètres de chemin (ex. `id` dans `/products/{id}`) sont lus dans l'attribut de requête
 `Router::PARAMETERS_ATTRIBUTE` — ils ne sont **pas** disponibles comme attributs PSR-7 individuels.
@@ -100,7 +100,7 @@ public function handle(ServerRequestInterface $request): ResponseInterface
     $params = $request->getAttribute(Router::PARAMETERS_ATTRIBUTE, []);
     $id     = (int) ($params['id'] ?? 0);
 
-    // valider $id, appeler le use case, retourner la réponse …
+    // valider $id, appeler le cas d'usage, retourner la réponse …
 }
 ```
 
@@ -193,7 +193,7 @@ Ouvrez `src/Http/RuntimeServiceProvider.php` et faites deux petits ajouts :
 // 1. Enregistrer le nouveau provider (aux côtés de Note et Tag) :
 $builder->addProvider(new ProductServiceProvider());
 
-// 2. Récupérer le registrar et le gestionnaire d'exception dans le binding de RuntimeApplicationFactory :
+// 2. Récupérer le registrar et le gestionnaire d'exceptions dans le binding de RuntimeApplicationFactory :
 $productRegistrar      = $container->get('nene2.route_registrar.product');
 $productNotFoundHandler = $container->get(ProductNotFoundExceptionHandler::class);
 

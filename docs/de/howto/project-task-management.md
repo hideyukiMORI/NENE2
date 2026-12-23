@@ -4,11 +4,11 @@
 
 Demonstriert eine zweistufige verschachtelte Ressourcen-API, bei der Aufgaben zu Projekten gehören,
 mit Existenzprüfung der übergeordneten Ressource, selektiven PATCH-Aktualisierungen via `array_key_exists()`,
-Status-Allowlist via CHECK-Constraint, Priorität als Ganzzahl und `204 No Content` für DELETE-Antworten.
+Status-Allowlist via CHECK-Constraint, Priorität als Integer und `204 No Content` für DELETE-Antworten.
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |---|---|---|

@@ -81,7 +81,7 @@ Phinx mappt seine Spaltentypen automatisch auf PostgreSQL-Typen. Häufige Zuordn
 
 `DatabaseQueryExecutorInterface::lastInsertId()` gibt unter PostgreSQL `0` zurück, weil `PDO::lastInsertId()` den Sequenznamen als Argument benötigt, den NENE2 nicht vorhält.
 
-`fetchOne()` mit `RETURNING id` im INSERT-SQL verwenden, um den generierten Primärschlüssel in einem einzigen Roundtrip abzurufen:
+`fetchOne()` mit `RETURNING id` im INSERT-SQL verwenden, um den generierten Primärschlüssel in einem einzigen Round-Trip abzurufen:
 
 ```php
 // ✓ PostgreSQL-kompatibles Muster
@@ -131,4 +131,4 @@ Um eine bestimmte Kodierung zu erzwingen, `DATABASE_URL` mit dem `options`-Param
 DATABASE_URL=pgsql://myapp:secret@db:5432/myapp?options=--client_encoding%3DUTF8
 ```
 
-Oder nach dem Verbindungsaufbau einen `SET`-Befehl absetzen (nicht direkt über `PdoDatabaseQueryExecutor` möglich — dafür wäre eine benutzerdefinierte Connection Factory erforderlich).
+Oder nach dem Verbindungsaufbau einen `SET`-Befehl absetzen (nicht direkt über `PdoDatabaseQueryExecutor` möglich — dafür wäre eine benutzerdefinierte Connection-Factory erforderlich).

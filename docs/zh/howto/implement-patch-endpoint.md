@@ -8,7 +8,7 @@ PATCH 用于**部分更新**：只有客户端发送的字段才应变更。这�
 | 键存在，值非 null | 更新为新值 |
 | 键存在，值为 `null` | 清空字段（设为 null） |
 
-`isset()` 无法区分"缺失"和"显式 null"——两者都返回 `false`。请改用 `array_key_exists()`。
+`isset()` 无法区分“缺失”和“显式 null”——两者都返回 `false`。请改用 `array_key_exists()`。
 
 ---
 
@@ -84,7 +84,7 @@ $response = $this->request('PATCH', "/entries/{$id}", new \stdClass());
 
 ## 4. 校验 PATCH 字段
 
-只校验**存在的**字段。跳过不存在字段的校验——它们不会被修改。在仓储的方法签名中使用可为 null 的参数，其中 `null` 表示"保留现有值"（这种写法无法通过显式的 `null` 清空字段）：
+只校验**存在的**字段。跳过不存在字段的校验——它们不会被修改。在仓储的方法签名中使用可为 null 的参数，其中 `null` 表示“保留现有值”（这种写法无法通过显式的 `null` 清空字段）：
 
 ```php
 $body   = JsonRequestBodyParser::parse($request);
@@ -142,7 +142,7 @@ public function update(int $id, ?int $amount, ?string $category, ?string $date, 
 ```
 
 > **为什么用 `array_key_exists` 而非 `isset`？** `isset($body['field'])` 对缺失的键和值为 `null` 的键都返回 `false`。对于 PATCH，这个区别很重要：
-> "未发送"意味着"保留现有值"，而 `null` 可能意味着"清空此字段"。
+> “未发送”意味着“保留现有值”，而 `null` 可能意味着“清空此字段”。
 > PATCH 字段检测务必使用 `array_key_exists`。
 
 ---
@@ -175,5 +175,5 @@ public function update(int $id, array $fields): ?Entry
 
 ## 6. 相关操作指南
 
-- [`add-pagination.md`](add-pagination.md) — 带 `PaginationQueryParser` 的 GET 端点
-- [`add-domain-exception-handler.md`](add-domain-exception-handler.md) — 缺失资源的 404 处理器
+- [`add-pagination.md`](add-pagination.md)——带 `PaginationQueryParser` 的 GET 端点
+- [`add-domain-exception-handler.md`](add-domain-exception-handler.md)——缺失资源的 404 处理器

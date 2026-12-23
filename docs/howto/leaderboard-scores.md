@@ -11,7 +11,7 @@ ft: FT206
 
 This guide shows how to build a leaderboard system with score submission, top-N rankings using
 best-per-user aggregation, and personal score history with NENE2.
-This pattern is demonstrated by the **leaderboardlog** field trial (FT206).
+This pattern is demonstrated by the **leaderboardlog** Field Trial (FT206).
 
 ## Features
 

@@ -134,12 +134,12 @@ Minimum 8 caractères ; appliqué à la fois lors de l'inscription et de la réi
 
 ---
 
-## Évaluation VULN — Diagnostic de vulnérabilité
+## Évaluation des vulnérabilités
 
-### V-01 — Énumération d'utilisateurs via le timing/contenu de la réponse de réinitialisation 🛡️ SAFE
+### V-01 — Énumération d'utilisateurs via le temps ou le contenu de la réponse de réinitialisation 🛡️ SAFE
 
 **Menace** : L'attaquant envoie des demandes de réinitialisation pour de nombreux emails afin d'identifier les utilisateurs enregistrés.
-**Défense** : Les emails enregistrés et non enregistrés retournent `202 { "status": "pending" }` avec un corps de réponse et un code de statut identiques. Seule une faible différence de timing subsiste (création et stockage du token ; aucune vérification de hash de mot de passe n'est nécessaire pour une demande de réinitialisation).
+**Défense** : Les emails enregistrés et non enregistrés retournent `202 { "status": "pending" }` avec un corps de réponse et un code de statut identiques. Seule une faible différence temporelle subsiste (création et stockage du token ; aucune vérification de hash de mot de passe n'est nécessaire pour une demande de réinitialisation).
 **Résultat** : SAFE — l'énumération est impossible à partir de la réponse API.
 
 ---
@@ -147,16 +147,16 @@ Minimum 8 caractères ; appliqué à la fois lors de l'inscription et de la réi
 ### V-02 — Attaque par force brute sur le token 🛡️ SAFE
 
 **Menace** : L'attaquant devine des valeurs de token et les soumet pour réinitialiser n'importe quel compte.
-**Défense** : `bin2hex(random_bytes(32))` génère 256 bits d'entropie (64 caractères hex). À 10 000 tentatives/seconde, une attaque par force brute prendrait ~10^65 ans. Rechercher le token par son hash SHA-256 évite aussi un oracle de timing sur le token brut.
+**Défense** : `bin2hex(random_bytes(32))` génère 256 bits d'entropie (64 caractères hex). À 10 000 tentatives/seconde, une attaque par force brute prendrait ~10^65 ans. Rechercher le token par son hash SHA-256 évite aussi un oracle temporel sur le token brut.
 **Résultat** : SAFE — un token de 256 bits d'entropie est impossible à deviner.
 
 ---
 
-### V-03 — Replay de token après utilisation 🛡️ SAFE
+### V-03 — Rejeu de token après utilisation 🛡️ SAFE
 
 **Menace** : L'attaquant intercepte un token de réinitialisation et l'utilise après que l'utilisateur légitime a déjà réinitialisé son mot de passe.
 **Défense** : `markUsed()` définit `used_at` après la réinitialisation. Les tentatives suivantes vérifient `isUsed()` → 409 Conflict.
-**Résultat** : SAFE — l'usage unique imposé empêche le replay.
+**Résultat** : SAFE — l'usage unique imposé empêche le rejeu.
 
 ---
 
@@ -222,7 +222,7 @@ Minimum 8 caractères ; appliqué à la fois lors de l'inscription et de la réi
 |----|--------|----------|
 | V-01 | Énumération d'utilisateurs via la réponse de réinitialisation | 🛡️ SAFE |
 | V-02 | Attaque par force brute sur le token | 🛡️ SAFE |
-| V-03 | Replay de token après utilisation | 🛡️ SAFE |
+| V-03 | Rejeu de token après utilisation | 🛡️ SAFE |
 | V-04 | Token expiré accepté | 🛡️ SAFE |
 | V-05 | Injection SQL via chemin de token | 🛡️ SAFE |
 | V-06 | Token stocké en clair | 🛡️ SAFE |
@@ -236,15 +236,15 @@ La prévention de l'énumération d'utilisateurs, l'entropie de token de 256 bit
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|
 | Retourner 404 pour email non enregistré, 202 pour enregistré | Énumération d'utilisateurs — l'attaquant cartographie les comptes enregistrés |
 | Stocker le token brut en DB | Une fuite DB expose tous les tokens de réinitialisation actifs ; prise de contrôle de compte massive |
-| Envoyer le token dans le corps de la réponse HTTP (production) | Le token peut fuiter via les logs du navigateur, les proxies ou du JS ; envoyer uniquement par email |
+| Envoyer le token dans le corps de la réponse HTTP (production) | Le token peut fuiter via les journaux du navigateur, les proxies ou du JS ; envoyer uniquement par email |
 | Pas d'expiration sur les tokens de réinitialisation | Les anciens tokens restent valides indéfiniment ; les tokens volés restent utilisables des mois plus tard |
-| Permettre la réutilisation du token après la réinitialisation du mot de passe | Attaque par replay de token après interception d'email |
+| Permettre la réutilisation du token après la réinitialisation du mot de passe | Attaque par rejeu de token après interception d'email |
 | Pas de longueur minimale de mot de passe | Les utilisateurs définissent `aa` comme nouveau mot de passe |
 | Retourner 200 pour GET `/password-reset/{token}` sur token utilisé | Le client ne peut pas distinguer un token valide d'un token déjà utilisé |
 | Utiliser MD5/SHA-1 pour le hash de token | Des tables arc-en-ciel précalculées existent ; utiliser SHA-256 ou mieux |

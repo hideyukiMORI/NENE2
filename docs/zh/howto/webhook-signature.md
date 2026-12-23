@@ -1,8 +1,8 @@
 # Webhook 签名验证
 
-从外部服务（Stripe、GitHub 等）接收 webhook 时，在处理 payload 之前始终验证签名。这证明 webhook 来自预期的发送方，且 body 未被篡改。
+从外部服务（Stripe、GitHub 等）接收 webhook 时，在处理载荷之前始终验证签名。这证明 webhook 来自预期的发送方，且请求体未被篡改。
 
-## 签名头部格式
+## 签名请求头格式
 
 使用 Stripe 兼容格式：
 
@@ -10,7 +10,7 @@
 X-Webhook-Signature: t=<unix-timestamp>,v1=<hmac-sha256-hex>
 ```
 
-签名 payload 是 `"<timestamp>.<rawBody>"`——时间戳包含在签名内容中，而不仅仅在头部。这将时间戳与 body 绑定：如果攻击者更改时间戳以绕过过期检查，签名就会失效。
+签名载荷是 `"<timestamp>.<rawBody>"`——时间戳包含在签名内容中，而不仅仅在请求头。这将时间戳与请求体绑定：如果攻击者更改时间戳以绕过过期检查，签名就会失效。
 
 ## 关键规则：使用 `hash_equals()`，永远不用 `===`
 
@@ -59,7 +59,7 @@ final class WebhookVerifier
         }
     }
 
-    /** 为出站 webhook（和测试）生成头部值。 */
+    /** 为出站 webhook（和测试）生成请求头值。 */
     public function sign(string $rawBody, int $timestamp): string
     {
         return "t={$timestamp},v1={$this->computeSignature($timestamp, $rawBody)}";
@@ -98,7 +98,7 @@ final class WebhookVerifier
 
 ## 控制器集成
 
-在任何 JSON 解析之前读取原始 body——签名是对原始字节计算的：
+在任何 JSON 解析之前读取原始请求体——签名是对原始字节计算的：
 
 ```php
 private function receive(ServerRequestInterface $request): ResponseInterface
@@ -125,9 +125,9 @@ private function receive(ServerRequestInterface $request): ResponseInterface
 
 返回 401（而非 403）：发送方身份无法验证，这是认证失败，而非授权失败。
 
-## Secret 管理
+## 密钥管理
 
-将 webhook secret 存储在环境变量中，永远不写入代码：
+将 webhook 密钥存储在环境变量中，永远不写入代码：
 
 ```php
 // 在配置加载器中
@@ -147,9 +147,9 @@ $verifier = new WebhookVerifier($secret);
 - 发送方和接收方之间的实际时钟偏差（通常 < 30 秒）是可以接受的。
 - `abs(time() - $timestamp)` 处理过去和未来的时间戳，因此任一方向的轻微时钟漂移都可接受。
 
-## Secret 轮换
+## 密钥轮换
 
-轮换 secret 时，应在过渡期内同时接受用旧 secret 或新 secret 生成的签名：
+轮换密钥时，应在过渡期内同时接受用旧密钥或新密钥生成的签名：
 
 ```php
 final class RotatingWebhookVerifier
@@ -214,10 +214,10 @@ public function testTamperedPayloadReturns401(): void
 ## 代码审查清单
 
 - [ ] 签名比较使用 `hash_equals()`，而非 `===` 或 `==`
-- [ ] 时间戳包含在签名 payload 中（`"<t>.<body>"`），而非仅在头部
+- [ ] 时间戳包含在签名载荷中（`"<t>.<body>"`），而非仅在请求头
 - [ ] 强制执行时间戳窗口（`abs(time() - $timestamp) > TOLERANCE`）
-- [ ] 在解析之前读取原始 body；签名对原始字节验证
-- [ ] Webhook secret 来自环境变量，而非硬编码
+- [ ] 在解析之前读取原始请求体；签名对原始字节验证
+- [ ] Webhook 密钥来自环境变量，而非硬编码
 - [ ] 签名失败返回 401（而非 403 或 400）
-- [ ] 错误消息不暴露 secret 或预期签名值
-- [ ] 测试涵盖：有效签名、错误 secret、篡改 body、过期时间戳、缺少头部
+- [ ] 错误消息不暴露密钥或预期签名值
+- [ ] 测试涵盖：有效签名、错误密钥、篡改请求体、过期时间戳、缺少请求头

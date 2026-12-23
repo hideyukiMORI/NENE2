@@ -17,7 +17,7 @@ computed with `SUM(CASE WHEN type = 'credit' ...)` in a single SQL query.
 
 ---
 
-## Routes
+## Endpoints
 
 | Method | Path            | Description                                 |
 |--------|-----------------|---------------------------------------------|

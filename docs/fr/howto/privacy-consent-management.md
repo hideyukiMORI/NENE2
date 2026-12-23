@@ -1,10 +1,10 @@
 # Comment implémenter la gestion du consentement en matière de vie privée
 
-> **Pattern éprouvé par FT189 consentlog** — Suivi du consentement de type RGPD avec historique immuable, prévention IDOR et résistance à l'énumération d'utilisateurs. VULN-A à L tous Pass.
+> **Pattern éprouvé par FT189 consentlog** — Suivi du consentement de type RGPD avec historique immuable, prévention IDOR et résistance à l'énumération d'utilisateurs. VULN-A à VULN-L tous Pass.
 
 ---
 
-## Ce que couvre ce guide
+## Vue d'ensemble
 
 Un flux de gestion du consentement en matière de vie privée :
 
@@ -18,7 +18,7 @@ Garanties de sécurité :
 | Préoccupation | Technique |
 |---|---|
 | IDOR — consentements d'un autre utilisateur | Toutes les requêtes sont limitées par `WHERE user_id = :user_id` |
-| Mass assignment (champ granted) | `granted` est contrôlé par le serveur ; le body ne peut pas le remplacer |
+| Mass assignment (champ granted) | `granted` est contrôlé par le serveur ; le corps ne peut pas le remplacer |
 | Injection SQL dans purpose | `ctype_alnum()` — alphanumérique uniquement |
 | ReDoS dans purpose | `ctype_alnum()` O(n) — pas de regex |
 | Confusion de type | `is_string()` avant `ctype_alnum()` |
@@ -54,7 +54,7 @@ CREATE TABLE consent_history (
 
 ---
 
-## API
+## Endpoints
 
 | Méthode | Chemin | En-tête | Description |
 |---|---|---|---|
@@ -127,7 +127,7 @@ private function resolvePurpose(mixed $raw): ?string
 
 ---
 
-## Pattern de base : Prévention de l'énumération d'utilisateurs
+## Pattern principal : Prévention de l'énumération d'utilisateurs
 
 ```php
 // VULN-F : retourner un tableau vide pour un utilisateur inconnu — pas 404
@@ -146,7 +146,7 @@ Retourner 404 pour un utilisateur inconnu révèle que cet ID utilisateur n'exis
 
 ---
 
-## Pattern de base : Prévention IDOR
+## Pattern principal : Prévention IDOR
 
 ```php
 // VULN-B : toutes les lectures et écritures scopent à l'utilisateur authentifié
@@ -161,19 +161,19 @@ Aucune requête ne touche jamais l'enregistrement d'un autre utilisateur.
 ## Pattern de base : Champ granted contrôlé par le serveur
 
 ```php
-// VULN-C/E : granted est contrôlé par l'endpoint — jamais depuis le body
+// VULN-C/E : granted est contrôlé par l'endpoint — jamais depuis le corps
 // POST /consents → accorde toujours (granted = 1)
 // DELETE /consents/{purpose} → retire toujours (granted = 0)
 // Body { "granted": false } sur POST est silencieusement ignoré
 ```
 
-L'endpoint lui-même détermine la valeur de `granted`. Un champ dans le body ne peut jamais la remplacer.
+L'endpoint lui-même détermine la valeur de `granted`. Un champ dans le corps ne peut jamais la remplacer.
 
 ---
 
 ## Conception des réponses
 
-| Scénario | Statut | Body |
+| Scénario | Statut | Corps |
 |---|---|---|
 | Grant réussi | 201 | `{consent: {id, purpose, granted: true, updated_at}}` |
 | Withdraw réussi | 200 | `{consent: {id, purpose, granted: false, updated_at}}` |
@@ -185,13 +185,13 @@ L'endpoint lui-même détermine la valeur de `granted`. Un champ dans le body ne
 
 ---
 
-## VULN-A à L : tous Pass
+## VULN-A à VULN-L : tous Pass
 
 | VULN | Attaque | Défense |
 |---|---|---|
 | A | Injection SQL dans X-User-Id | `ctype_digit()` + garde strlen > 18 |
 | B | IDOR — manipulation du consentement d'un autre utilisateur | Toutes les requêtes avec `WHERE user_id = :user_id` |
-| C | Mass assignment (falsification du champ granted) | granted est déterminé par l'endpoint — body non utilisé |
+| C | Mass assignment (falsification du champ granted) | granted est déterminé par l'endpoint — corps non utilisé |
 | D | XSS dans purpose | `ctype_alnum()` — alphanumérique uniquement |
 | E | Réécriture directe de l'état de consentement | grant/withdraw sont des endpoints indépendants |
 | F | Énumération d'utilisateurs | pour un user_id inconnu, réponse 200 avec un tableau vide |

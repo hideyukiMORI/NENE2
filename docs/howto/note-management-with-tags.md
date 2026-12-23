@@ -16,7 +16,7 @@ This guide covers building a tagged note management API with NENE2. Features inc
 
 ---
 
-## Schema Design
+## Schema
 
 ```sql
 CREATE TABLE IF NOT EXISTS notes (
@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS note_tags (
 
 ---
 
-## Route Table
+## Endpoints
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|

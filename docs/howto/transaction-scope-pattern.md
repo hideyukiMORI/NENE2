@@ -17,7 +17,7 @@ and their writes are **not** rolled back if the transaction fails.
 
 ---
 
-## Routes
+## Endpoints
 
 | Method | Path      | Description                        |
 |--------|-----------|------------------------------------|

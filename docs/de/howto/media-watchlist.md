@@ -6,7 +6,7 @@ Demonstriert eine persönliche Medien-Merkliste mit Backed-String-Enums für Sta
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |----------|------|-------------|
@@ -70,7 +70,7 @@ if ($statusRaw !== null && $status === null) {
 }
 ```
 
-Dieses Muster — parsen, Enum-Konvertierung versuchen, validieren — hält die Logik zum Parsen der Query-Parameter aus dem Domain-Code heraus. Das Repository akzeptiert `?WatchStatus` und `?MediaType` und filtert entsprechend.
+Dieses Muster — parsen, Enum-Konvertierung versuchen, validieren — hält die Logik zum Parsen der Query-Parameter aus dem Domänencode heraus. Das Repository akzeptiert `?WatchStatus` und `?MediaType` und filtert entsprechend.
 
 **Unterstützte Filter**:
 - `?status=watching` — nach Status filtern
@@ -192,7 +192,7 @@ private function serialize(WatchEntry $entry): array
 
 ## Verwandte Anleitungen
 
-- [`content-draft-lifecycle.md`](content-draft-lifecycle.md) — Zustandsmaschine mit Status-Übergängen
+- [`content-draft-lifecycle.md`](content-draft-lifecycle.md) — Zustandsautomat mit Status-Übergängen
 - [`soft-delete.md`](soft-delete.md) — Soft Delete mit `deleted_at`-Zeitstempel
 - [`implement-patch-endpoint.md`](implement-patch-endpoint.md) — partielle Updates mit `array_key_exists`
 - [`add-custom-route.md`](add-custom-route.md) — POST-Aktions-Endpunkt-Muster (`/archive`, `/restore`, `/publish`)

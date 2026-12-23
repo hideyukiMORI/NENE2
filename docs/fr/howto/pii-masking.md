@@ -23,7 +23,7 @@ CREATE TABLE mask_audit_log (
 );
 ```
 
-Les PII brutes sont stockées dans `customers`. Chaque accès admin aux données brutes est enregistré dans `mask_audit_log` (ajout uniquement — pas de route de mise à jour/suppression).
+Les PII brutes sont stockées dans `customers`. Chaque accès admin aux données brutes est enregistré dans `mask_audit_log` (ajout seul — pas de route de mise à jour/suppression).
 
 ## Patterns de masquage
 
@@ -100,7 +100,7 @@ private function handleGet(ServerRequestInterface $request): ResponseInterface
 - **Admin avec `X-Accessor`** : reçoit les données brutes et l'accès est journalisé.
 - **Admin sans `X-Accessor`** : 403 — l'auteur de l'accès ne peut pas être vide dans la piste d'audit.
 
-## Journal d'audit — Ajout uniquement
+## Journal d'audit — ajout seul
 
 ```php
 public function register(Router $router): void
@@ -116,95 +116,95 @@ Le journal d'audit n'a pas de route de suppression ou de mise à jour. Les entr�
 
 ---
 
-## Évaluation de vulnérabilité
+## Évaluation des vulnérabilités
 
 ### V-01 — PII non exposées dans le GET par défaut ✅ SAFE
 
 **Risque** : Un non-admin lit l'email/téléphone/nom brut d'un client.
-**Résultat** : SAFE — la réponse par défaut applique toujours `applyMask()`. Les champs bruts ne sont jamais retournés sans `X-Role: admin`.
+**Constat** : SAFE — la réponse par défaut applique toujours `applyMask()`. Les champs bruts ne sont jamais retournés sans `X-Role: admin`.
 
 ---
 
 ### V-02 — Injection SQL dans le champ nom ✅ SAFE
 
 **Risque** : `"name": "'; DROP TABLE customers; --"` supprime des données.
-**Résultat** : SAFE — les requêtes paramétrées stockent la chaîne d'injection telle quelle comme nom.
+**Constat** : SAFE — les requêtes paramétrées stockent la chaîne d'injection telle quelle comme nom.
 
 ---
 
 ### V-03 — Injection SQL dans le champ email ✅ SAFE
 
 **Risque** : Injection SQL via email lors de la création.
-**Résultat** : SAFE — même protection par requête paramétrée.
+**Constat** : SAFE — même protection par requête paramétrée.
 
 ---
 
 ### V-04 — IDOR : non-admin lit les PII brutes via l'ID client ✅ SAFE
 
 **Risque** : Sans `X-Role: admin`, un utilisateur essaie `GET /customers/1` pour obtenir les PII complètes.
-**Résultat** : SAFE — toute requête sans `X-Role: admin` reçoit des données masquées quel que soit l'ID client.
+**Constat** : SAFE — toute requête sans `X-Role: admin` reçoit des données masquées quel que soit l'ID client.
 
 ---
 
 ### V-05 — Escalade de rôle : en-tête X-Role arbitraire ✅ SAFE
 
 **Risque** : Envoyer `X-Role: superuser` ou `X-Role: ADMIN` pour contourner le masquage.
-**Résultat** : SAFE — seule la chaîne exacte `'admin'` accorde l'accès brut : `if ($role === 'admin')`. Toute autre valeur aboutit à la réponse masquée.
+**Constat** : SAFE — seule la chaîne exacte `'admin'` accorde l'accès brut : `if ($role === 'admin')`. Toute autre valeur aboutit à la réponse masquée.
 
 ---
 
 ### V-06 — Admin sans en-tête X-Accessor ✅ SAFE
 
 **Risque** : L'admin accède aux données brutes sans X-Accessor pour éviter la piste d'audit.
-**Résultat** : SAFE — `if ($accessor === '') return 403`. L'accès admin nécessite un identifiant non vide de l'auteur de l'accès.
+**Constat** : SAFE — `if ($accessor === '') return 403`. L'accès admin nécessite un identifiant non vide de l'auteur de l'accès.
 
 ---
 
 ### V-07 — Journal d'audit non accessible aux non-admins ✅ SAFE
 
 **Risque** : Un non-admin lit `GET /customers/1/audit` pour découvrir qui a accédé à ses données.
-**Résultat** : SAFE — l'endpoint d'audit vérifie `X-Role: admin`. Non-admin → 403.
+**Constat** : SAFE — l'endpoint d'audit vérifie `X-Role: admin`. Non-admin → 403.
 
 ---
 
 ### V-08 — Client inexistant retourne 404 ✅ SAFE
 
 **Risque** : Interroger un ID inexistant retourne 500 ou expose des erreurs DB.
-**Résultat** : SAFE — `if ($customer === null) return 404`. Erreur propre, pas d'information interne.
+**Constat** : SAFE — `if ($customer === null) return 404`. Erreur propre, pas d'information interne.
 
 ---
 
 ### V-09 — Une entrée extrêmement longue ne plante pas ✅ SAFE
 
 **Risque** : Un nom de 10 000 caractères cause une erreur DB ou un épuisement de mémoire.
-**Résultat** : SAFE — SQLite TEXT n'a pas de limite de longueur ; l'application stocke et masque la valeur sans planter. En production, ajouter une limite de longueur (ex. 500 caractères).
+**Constat** : SAFE — SQLite TEXT n'a pas de limite de longueur ; l'application stocke et masque la valeur sans planter. En production, ajouter une limite de longueur (ex. 500 caractères).
 
 ---
 
 ### V-10 — Payload XSS stocké comme littéral ✅ SAFE
 
 **Risque** : `"name": "<script>alert(1)</script>"` est exécuté dans un navigateur.
-**Résultat** : SAFE — l'API retourne `application/json`, que les navigateurs n'affichent pas comme du HTML. L'encodage JSON n'échappe pas `<` et `>`. Pas de rendu HTML dans la couche API.
+**Constat** : SAFE — l'API retourne `application/json`, que les navigateurs n'affichent pas comme du HTML. L'encodage JSON n'échappe pas `<` et `>`. Pas de rendu HTML dans la couche API.
 
 ---
 
 ### V-11 — La réponse masquée ne révèle jamais les PII complètes ✅ SAFE
 
 **Risque** : La réponse masquée contient suffisamment de données pour reconstruire les PII originales.
-**Résultat** : SAFE — email : seul le premier caractère + domaine ; téléphone : seuls les 4 derniers chiffres ; nom : seul le premier caractère de chaque mot. Impossible de reconstruire l'original.
+**Constat** : SAFE — email : seul le premier caractère + domaine ; téléphone : seuls les 4 derniers chiffres ; nom : seul le premier caractère de chaque mot. Impossible de reconstruire l'original.
 
 ---
 
 ### V-12 — Le journal d'audit est immuable ✅ SAFE
 
 **Risque** : L'admin supprime ses propres entrées du journal pour effacer ses traces.
-**Résultat** : SAFE — il n'existe pas de route `DELETE /customers/{id}/audit`. Les entrées du journal sont en ajout uniquement.
+**Constat** : SAFE — il n'existe pas de route `DELETE /customers/{id}/audit`. Les entrées du journal sont en ajout seul.
 
 ---
 
 ### Résumé VULN
 
-| ID | Vulnérabilité | Résultat |
+| ID | Vulnérabilité | Constat  |
 |----|---------------|----------|
 | V-01 | PII exposées dans le GET par défaut | ✅ SAFE |
 | V-02 | Injection SQL dans le nom | ✅ SAFE |
@@ -224,12 +224,12 @@ Le masquage par défaut, l'enregistrement obligatoire de l'auteur de l'accès, l
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|
 | Retourner les PII brutes par défaut | Tout utilisateur authentifié lit l'email/téléphone/nom complet |
-| Vérification de rôle insensible à la casse (`strtolower`) sans allowlist explicite | `ADMIN`, `Admin`, `aDmIn` passeraient tous ; accepter uniquement la chaîne exacte attendue |
+| Vérification de rôle insensible à la casse (`strtolower`) sans liste blanche explicite | `ADMIN`, `Admin`, `aDmIn` passeraient tous ; accepter uniquement la chaîne exacte attendue |
 | Permettre l'accès admin sans X-Accessor | Pas de piste d'audit ; non-conformité au RGPD |
 | Journal d'audit mutable | Les admins suppriment leurs propres entrées ; la piste d'investigation n'est pas fiable |
 | Exposer le journal d'audit aux non-admins | Les utilisateurs découvrent quels employés ont accédé à leurs données |

@@ -22,7 +22,7 @@ Eine REST-API, bei der:
 
 ---
 
-## Datenbankschema
+## Schema
 
 ```sql
 CREATE TABLE users (
@@ -57,7 +57,7 @@ Der `UNIQUE (initiator_id, recipient_id)`-Constraint erzwingt eine Konversation 
 
 ---
 
-## API-Endpunkte
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |--------|------|-------------|
@@ -141,7 +141,7 @@ private function resolveActorId(ServerRequestInterface $request): int
 }
 ```
 
-**Hinweis**: `is_numeric()` gibt false für nicht-numerische Strings zurück, daher führt `X-User-Id: admin` zu `actorId = 0` → 404.
+**Hinweis**: `is_numeric()` gibt false für nicht numerische Strings zurück, daher führt `X-User-Id: admin` zu `actorId = 0` → 404.
 
 ---
 
@@ -238,7 +238,7 @@ Zwölf Schwachstellentests decken die folgenden Angriffe ab:
 | VULN-E | Fehlender X-User-Id bei Konversationsliste | 403 | Pass |
 | VULN-F | Negative Benutzer-ID im Pfad | 404 | Pass |
 | VULN-G | Konversations-ID 0 im Pfad | 404 | Pass |
-| VULN-H | Nicht-numerischer X-User-Id-Header | nicht 200 | Pass |
+| VULN-H | Nicht numerischer X-User-Id-Header | nicht 200 | Pass |
 | VULN-I | SQL-Injection im Nachrichteninhalt | 201 (unverändert gespeichert) | Pass |
 | VULN-J | XSS im Nachrichteninhalt | 201 (unverändert gespeichert) | Pass |
 | VULN-K | Versuch einer Konversation mit sich selbst | 422 | Pass |
@@ -255,13 +255,13 @@ Alle 12 Schwachstellentests bestanden. Keine Schwachstellen gefunden.
 | `JsonRequestBodyParser::parse()` bei GET-Anfragen aufrufen | Nur für POST/PUT/PATCH-Handler aufrufen, die einen Body erwarten |
 | `UNIQUE (initiator_id, recipient_id)` verhindert nicht, dass A→B und B→A als zwei Konversationen gespeichert werden | Richtungsunabhängig mit OR-Abfrage vor INSERT suchen |
 | Teilnehmer nach Inhaltsvalidierung prüfen | Teilnehmer *vor* Inhalt prüfen, um Informationslecks zu vermeiden |
-| Jede Ganzzahl ungleich 0 als Akteur-ID akzeptieren, ohne die Existenz des Benutzers zu prüfen | Vor der Teilnahmeprüfung immer mit `findUserById(actorId)` prüfen, ob der Benutzer existiert |
+| Jeden Integer ungleich 0 als Akteur-ID akzeptieren, ohne die Existenz des Benutzers zu prüfen | Vor der Teilnahmeprüfung immer mit `findUserById(actorId)` prüfen, ob der Benutzer existiert |
 
 ---
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | Konversationen als `(user_a, user_b)` mit Richtung speichern — zwei getrennte Zeilen für A→B und B→A | Für dieselben zwei Benutzer sammeln sich doppelte Konversationen an; richtungsunabhängige Suche schlägt fehl |
 | Kein `CHECK (initiator_id != recipient_id)`-Constraint | Benutzer können sich selbst Nachrichten schicken, was verwirrende Selbst-Konversationen erzeugt |
@@ -272,4 +272,4 @@ Alle 12 Schwachstellentests bestanden. Keine Schwachstellen gefunden.
 | `is_numeric()` verwenden, ohne in `int` zu casten und anschließend `> 0` zu prüfen | `is_numeric("0")` ist true; Benutzer-ID 0 würde als gültig behandelt |
 | Benutzerexistenzprüfung vor der Teilnehmerprüfung überspringen | `isParticipant()` prüft nur FK — gelöschte oder nicht vorhandene Benutzer können noch erscheinen, wenn die DB kein Cascade hat |
 | Jedem Benutzer erlauben, die Konversationen eines anderen Benutzers aufzulisten | IDOR — immer `actorId === targetUserId` vor der Rückgabe der Konversationsliste verifizieren |
-| Nachrichten nur über `conversation_id` indexieren | Fehlt `id ASC` im Index, wird ORDER BY bei großen Nachrichtenhistorien langsam |
+| Nachrichten nur über `conversation_id` indexieren | Fehlt `id ASC` im Index, wird ORDER BY bei großen Nachrichtenverläufen langsam |

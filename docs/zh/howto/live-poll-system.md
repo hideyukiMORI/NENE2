@@ -8,7 +8,7 @@
 
 ---
 
-## 数据库结构设计
+## 数据库结构
 
 ```sql
 CREATE TABLE IF NOT EXISTS polls (
@@ -38,12 +38,12 @@ CREATE TABLE IF NOT EXISTS poll_votes (
 ```
 
 关键约束：
-- `UNIQUE (poll_id, user_id)` — 防止用户在同一投票中重复投票。
-- `ON DELETE CASCADE` — 删除投票时移除对应的选项和投票记录。
+- `UNIQUE (poll_id, user_id)`——防止用户在同一投票中重复投票。
+- `ON DELETE CASCADE`——删除投票时移除对应的选项和投票记录。
 
 ---
 
-## 路由表
+## 端点
 
 | 方法 | 路径 | 认证 | 描述 |
 |------|------|------|------|
@@ -165,7 +165,7 @@ ORDER BY po.id ASC
 
 ---
 
-## 校验检查清单
+## 校验规则
 
 - `question`：非空字符串
 - `options`：≥ 2 个非空字符串的数组

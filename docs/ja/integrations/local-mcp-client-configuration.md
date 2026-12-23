@@ -47,9 +47,9 @@ MCP サーバーは stdio プロセスです。HTTP サーバーではなく、M
 
 `http://app` を使用する理由:
 
-- MCP サーバープロセスは Docker Compose の `app` コンテナー内で動作する
+- MCP サーバープロセスは Docker Compose の `app` コンテナ内で動作する
 - ターゲット Web サービスは Compose サービス名で到達可能
-- そのコンテナー内の `localhost` は、実行中の Web サービスではなく、ワンオフの MCP コンテナー自身を指す
+- そのコンテナ内の `localhost` は、実行中の Web サービスではなく、ワンオフの MCP コンテナ自身を指す
 
 コミットされた MCP クライアント設定にシークレットを含めないでください。将来のローカルツールが認証情報を必要とする場合は、ドキュメントに環境変数名のみを記載し、値はリポジトリ外で設定してください。
 
@@ -143,7 +143,7 @@ docker compose run --rm app composer mcp
 - 目的を絞った設計と Issue なしに write・admin・destructive ツールを追加する
 - ユーザー固有の MCP クライアント設定をコミットする
 
-## 関連ドキュメント
+## 関連
 
 - ローカル MCP サーバーガイダンス: `docs/integrations/local-mcp-server.md`
 - MCP ツールポリシー: `docs/integrations/mcp-tools.md`

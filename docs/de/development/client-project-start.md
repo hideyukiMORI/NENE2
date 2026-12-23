@@ -10,11 +10,11 @@ Verwenden Sie diese Anleitung, wenn ein Projekt Folgendes benötigt:
 
 - eine laufende lokale JSON-API
 - OpenAPI-Dokumentation, die früh geteilt werden kann
-- einen kleinen Satz getesteter Endpoints
+- einen kleinen Satz getesteter Endpunkte
 - optionale React-Starter-Integration
 - sichere lokale MCP-Inspektion über dokumentierte API-Grenzen
 - grundlegende Authentifizierung für Maschinen-Clients
-- einen Docker-basierten Datenbank-Verifikationspfad
+- einen Docker-basierten Datenbank-Verifizierungspfad
 
 NENE2 ist eine `v1.x`-Grundlage. Die Grenzen der zentralen HTTP-Laufzeit, der Middleware und der Konfiguration sind stabil (siehe [ADR 0009](../../adr/0009-v1.0-public-api-scope.md)). Der Note/Tag-Beispielcode unter `src/Example/` dient nur als Referenz.
 
@@ -23,7 +23,7 @@ NENE2 ist eine `v1.x`-Grundlage. Die Grenzen der zentralen HTTP-Laufzeit, der Mi
 Nach dem ersten lokalen Meilenstein kann es helfen, sich eine **abgeschlossene öffentliche Demo** anzusehen, die durchgehend dem dokumentierten Scaffold-Ablauf gefolgt ist:
 
 - Repository: [`hideyukiMORI/sakura-exhibition-nene2-field-trial`](https://github.com/hideyukiMORI/sakura-exhibition-nene2-field-trial) (basiert auf NENE2 **`v0.1.1`**).
-- Inhalt: rein lesende JSON-APIs zum Thema Ausstellungen, OpenAPI, PHPUnit, lokale MCP-Tools und Markdown-Feldtest-Notizen.
+- Inhalt: rein lesende JSON-APIs zum Thema Ausstellungen, OpenAPI, PHPUnit, lokale MCP-Tools und Markdown-Notizen zum Field Trial.
 
 Dies ist **kein** offizielles Produkt-Repository und **stellt keine Empfehlung** einer echten Ausstellung dar. Alle Daten sind **fiktive Sandbox-Daten** — lesen Sie `README.md` und `SECURITY.md` dieses Projekts, bevor Sie Namen oder Jahre als Fakten behandeln.
 
@@ -47,7 +47,7 @@ APP_NAME="My Project"
 DB_ADAPTER=sqlite
 ```
 
-**`public/index.php`** — Front Controller, der den eingebauten Container verwendet:
+**`public/index.php`** — Front-Controller, der den eingebauten Container verwendet:
 ```php
 <?php
 declare(strict_types=1);
@@ -144,29 +144,29 @@ Lassen Sie Folgendes unverändert, sofern die Anwendung es nicht wirklich selbst
 - Low-Level-Framework-Namespaces in `src/`
 - Form der Problem Details
 - Verhalten der Request-ID
-- Endpoint-Scaffold-Workflow
+- Endpunkt-Scaffold-Workflow
 - Befehle für Tests und statische Analyse
 
 ## Ersten Anwendungsendpunkt hinzufügen
 
-Verwenden Sie `docs/development/endpoint-scaffold.md` für jeden ausgelieferten JSON-Endpoint.
+Verwenden Sie `docs/development/endpoint-scaffold.md` für jeden ausgelieferten JSON-Endpunkt.
 
-Für den ersten Client-Endpoint:
+Für den ersten Client-Endpunkt:
 
 1. Ein klar abgegrenztes GitHub Issue erstellen oder wiederverwenden.
 2. Die Route an der kleinsten klar abgegrenzten Laufzeitgrenze hinzufügen.
 3. Den OpenAPI-Pfad, `operationId`, Schema und Beispiele hinzufügen.
-4. Laufzeittests nahe am Verhalten des Endpoints hinzufügen.
+4. Laufzeittests nahe am Verhalten des Endpunkts hinzufügen.
 5. `tests/OpenApi/RuntimeContractTest.php` die dokumentierten Erfolgsbeispiele verifizieren lassen.
 6. Einen lokalen HTTP-Smoke-Check über Docker ausführen.
 
-Halten Sie frühe Endpoints schlank. Verlagern Sie das Verhalten in Use Cases oder kleine Services, sobald eine Route über eine einfache Laufzeitdemonstration hinauswächst. Die Konvention UseCase → RepositoryInterface → PDO-Adapter und das Pattern für die Container-Verdrahtung finden Sie in `docs/development/domain-layer.md`.
+Halten Sie frühe Endpunkte schlank. Verlagern Sie das Verhalten in Use-Cases oder kleine Services, sobald eine Route über eine einfache Laufzeitdemonstration hinauswächst. Die Konvention Use-Case → RepositoryInterface → PDO-Adapter und das Muster für die Container-Verdrahtung finden Sie in `docs/development/domain-layer.md`.
 
 ## OpenAPI als Übergabevertrag behalten
 
-OpenAPI sollte im selben PR wie das Endpoint-Verhalten aktualisiert werden.
+OpenAPI sollte im selben PR wie das Endpunkt-Verhalten aktualisiert werden.
 
-Jeder Endpoint sollte Folgendes enthalten:
+Jeder Endpunkt sollte Folgendes enthalten:
 
 - eine stabile `operationId`
 - eine prägnante Zusammenfassung und Beschreibung
@@ -183,9 +183,9 @@ docker compose run --rm app composer check
 
 ## MCP nur über API-Grenzen hinzufügen
 
-Beginnen Sie mit öffentlichem oder rein lesendem API-Verhalten. Fügen Sie MCP-Metadaten erst hinzu, wenn der Endpoint in OpenAPI vorhanden ist.
+Beginnen Sie mit öffentlichem oder rein lesendem API-Verhalten. Fügen Sie MCP-Metadaten erst hinzu, wenn der Endpunkt in OpenAPI vorhanden ist.
 
-Wenn ein Endpoint zu einem lokalen MCP-Tool werden soll:
+Wenn ein Endpunkt zu einem lokalen MCP-Tool werden soll:
 
 1. Die OpenAPI-Operation hinzufügen oder prüfen, ob sie bereits vorhanden ist.
 2. Einen Eintrag für ein Read-only-Tool in `docs/mcp/tools.json` hinzufügen.
@@ -267,7 +267,7 @@ Stilverstöße vorliegen.
 
 Standardmäßig verwenden die Datenbankadapter-Tests SQLite und laufen als Teil der Standardprüfung.
 
-Verwenden Sie die MySQL-Verifikation nur, wenn das Verhalten gegen eine Service-Datenbank geprüft werden soll:
+Verwenden Sie die MySQL-Verifizierung nur, wenn das Verhalten gegen eine Service-Datenbank geprüft werden soll:
 
 ```bash
 docker compose up -d mysql
@@ -283,8 +283,8 @@ Prüfen Sie vor der Übergabe eines Projekts im Stil eines Kundenprojekts Folgen
 - `README.md` beschreibt das Projekt, nicht nur den Starter.
 - `docs/openapi/openapi.yaml` entspricht dem ausgelieferten JSON-Verhalten.
 - Swagger UI lädt lokal.
-- Neue Endpoints haben Laufzeittests und OpenAPI-Beispiele.
-- Geschützte Routen dokumentieren erforderliche Anmeldedaten, ohne Secret-Werte preiszugeben.
+- Neue Endpunkte haben Laufzeittests und OpenAPI-Beispiele.
+- Geschützte Routen dokumentieren erforderliche Zugangsdaten, ohne Secret-Werte preiszugeben.
 - MCP-Tools, falls vorhanden, rufen nur dokumentierte API-Grenzen auf.
 - `docker compose run --rm app composer check` ist erfolgreich.
 - Die Frontend-Prüfungen sind erfolgreich, wenn der React-Starter Teil der Übergabe ist.
@@ -292,8 +292,8 @@ Prüfen Sie vor der Übergabe eines Projekts im Stil eines Kundenprojekts Folgen
 
 ## Nützliche Folgedokumente
 
-- Domain-Layer-Richtlinie: `docs/development/domain-layer.md`
-- Endpoint-Scaffold-Workflow: `docs/development/endpoint-scaffold.md`
+- Richtlinie für die Domänenschicht: `docs/development/domain-layer.md`
+- Endpunkt-Scaffold-Workflow: `docs/development/endpoint-scaffold.md`
 - Lokale MCP-Server-Anleitung: `docs/integrations/local-mcp-server.md`
 - Lokale MCP-Client-Konfiguration: `docs/integrations/local-mcp-client-configuration.md`
 - MCP-Tool-Richtlinie: `docs/integrations/mcp-tools.md`

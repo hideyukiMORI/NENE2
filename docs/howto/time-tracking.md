@@ -17,7 +17,7 @@ aggregate total tracked seconds per calendar day.
 
 ---
 
-## Routes
+## Endpoints
 
 | Method   | Path              | Description                                             |
 |----------|-------------------|---------------------------------------------------------|
@@ -161,7 +161,7 @@ SUM(strftime('%s', end_time) - strftime('%s', start_time)) AS total_seconds
 ```
 
 `strftime('%s', ...)` parses the ISO datetime string (including any `±HH:MM` offset,
-which it normalises to UTC) and returns whole epoch seconds. Subtracting the two gives
+which it normalizes to UTC) and returns whole epoch seconds. Subtracting the two gives
 the exact duration in seconds — matching the PHP-side `getTimestamp()` difference.
 
 `SUM(...)` totals all completed entries for the day. `WHERE end_time IS NOT NULL`

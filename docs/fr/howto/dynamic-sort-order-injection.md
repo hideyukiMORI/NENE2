@@ -24,7 +24,7 @@ GET /articles?sort=created_at&order=desc&status=published&limit=20
 
 ### Paramètres valides
 
-| Param | Valeurs autorisées | Défaut |
+| Paramètre | Valeurs autorisées | Valeur par défaut |
 |-------|-------------------|--------|
 | `sort` | `id`, `title`, `status`, `created_at` | `created_at` |
 | `order` | `asc`, `desc` | `desc` |
@@ -165,7 +165,7 @@ GET /articles?sort=id&order=desc&status=draft  → 200
 GET /articles?limit=50                         → 200
 ```
 
-## Sécurité de timing
+## Résistance aux attaques temporelles
 
 Chaque rejet est instantané (<100ms). La vérification de liste blanche utilise `in_array()`, qui effectue au plus une comparaison par entrée de la liste blanche — pas de backtracking regex :
 
@@ -185,5 +185,5 @@ Chaque rejet est instantané (<100ms). La vérification de liste blanche utilise
 | Comparaison insensible à la casse (`strcasecmp`) | `ORDER BY CREATED_AT` est du SQL valide mais contourne les tests sensibles à la casse |
 | Paramétrer `ORDER BY $sort` comme valeur de binding | La plupart des drivers DB le traitent silencieusement comme un littéral ou lèvent une erreur |
 | Ne mettre en liste blanche que `sort`, pas la direction `order` | `order=asc; UNION SELECT ...` contourne la vérification de colonne |
-| Faire confiance au tableau `sort[]` après le parsing PSR-7 | `implode(', ', $sort)` avec injection de tableau produit un ORDER BY multi-colonnes |
+| Faire confiance au tableau `sort[]` après l'analyse PSR-7 | `implode(', ', $sort)` avec injection de tableau produit un ORDER BY multi-colonnes |
 | Omettre la liste blanche du filtre `status` | Si la valeur est interpolée, `status=admin' OR '1'='1` devient `WHERE status = 'admin' OR '1'='1'` |

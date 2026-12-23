@@ -1,8 +1,8 @@
-# How-to : Épingles / signets avec ordre personnalisé
+# How-to : Épingles / marque-pages avec ordre personnalisé
 
 > **Référence FT** : FT327 (`NENE2-FT/pinlog`) — Épingles d'articles par utilisateur avec positions séquentielles, limite max d'épingles, recompactage sans lacune à la suppression, réorganisation via PUT, isolation utilisateur, évaluation VULN, 19 tests / 26 assertions PASS.
 
-Ce guide montre comment créer une fonctionnalité d'articles épinglés où les utilisateurs gèrent une liste ordonnée de 10 signets au maximum, réorganisable par glisser-déposer.
+Ce guide montre comment créer une fonctionnalité d'articles épinglés où les utilisateurs gèrent une liste ordonnée de 10 marque-pages au maximum, réorganisable par glisser-déposer.
 
 ## Schéma
 
@@ -134,41 +134,41 @@ PUT /pins/order  X-User-Id: 1  {}     → 422
 
 ---
 
-## Évaluation de vulnérabilité
+## Évaluation des vulnérabilités
 
 ### V-01 — IDOR lors du désépinglage ✅ SAFE
 
-**Risque** : L'utilisateur 2 désépingle les articles de l'utilisateur 1 en devinant les IDs d'articles.
-**Résultat** : SAFE — la requête DELETE inclut `WHERE user_id = $authUserId AND article_id = $articleId`. Une tentative de suppression par un autre utilisateur ne trouve aucune ligne → 404.
+**Risque** : L'utilisateur 2 désépingle les articles de l'utilisateur 1 en devinant les ID d'articles.
+**Constat** : SAFE — la requête DELETE inclut `WHERE user_id = $authUserId AND article_id = $articleId`. Une tentative de suppression par un autre utilisateur ne trouve aucune ligne → 404.
 
 ### V-02 — IDOR lors de la réorganisation ✅ SAFE
 
 **Risque** : L'utilisateur 2 réorganise la liste d'épingles de l'utilisateur 1.
-**Résultat** : SAFE — la réorganisation valide que tous les `article_ids` sont dans la liste d'épingles de l'utilisateur authentifié. Les IDs d'articles absents de cette liste retournent 422.
+**Constat** : SAFE — la réorganisation valide que tous les `article_ids` sont dans la liste d'épingles de l'utilisateur authentifié. Les ID d'articles absents de cette liste retournent 422.
 
 ### V-03 — Contournement de la limite d'épingles ✅ SAFE
 
 **Risque** : L'attaquant soumet des requêtes d'épinglage concurrentes pour dépasser la limite de 10 épingles.
-**Résultat** : SAFE — `UNIQUE(user_id, article_id)` prévient les doublons. Le nombre d'épingles est vérifié avant l'insertion. Les insertions concurrentes se heurtent à la contrainte unique.
+**Constat** : SAFE — `UNIQUE(user_id, article_id)` prévient les doublons. Le nombre d'épingles est vérifié avant l'insertion. Les insertions concurrentes se heurtent à la contrainte unique.
 
 ### V-04 — Épingler un article inexistant ✅ SAFE
 
 **Risque** : L'attaquant épingle `article_id=999999` pour insérer une référence FK orpheline.
-**Résultat** : SAFE — une vérification d'existence est effectuée avant l'insertion. Un article inexistant retourne 404.
+**Constat** : SAFE — une vérification d'existence est effectuée avant l'insertion. Un article inexistant retourne 404.
 
 ### V-05 — Épingler les articles d'un autre utilisateur ✅ SAFE
 
 **Risque** : Épinglage inter-utilisateurs (l'utilisateur 2 épingle comme l'utilisateur 1 en manipulant `X-User-Id`).
-**Résultat** : SAFE — `X-User-Id` est le token d'authentification dans ce FT. En production, utiliser un JWT/session signé — ne jamais faire confiance directement à un en-tête d'ID utilisateur fourni par le client.
+**Constat** : SAFE — `X-User-Id` est le token d'authentification dans ce FT. En production, utiliser un JWT/session signé — ne jamais faire confiance directement à un en-tête d'ID utilisateur fourni par le client.
 
 ### V-06 — Lacune de position après suppression expose l'ordre ✅ SAFE
 
 **Risque** : Les lacunes dans les positions (`1, 3`) révèlent qu'une suppression a eu lieu ; l'attaquant déduit l'historique de suppression.
-**Résultat** : SAFE — les positions sont immédiatement recompactées lors de la suppression. Les observateurs externes ne peuvent pas détecter qu'une suppression a eu lieu.
+**Constat** : SAFE — les positions sont immédiatement recompactées lors de la suppression. Les observateurs externes ne peuvent pas détecter qu'une suppression a eu lieu.
 
 ### Résumé VULN
 
-| ID | Vulnérabilité | Résultat |
+| ID | Vulnérabilité | Constat  |
 |----|---------------|----------|
 | V-01 | IDOR lors du désépinglage | ✅ SAFE |
 | V-02 | IDOR lors de la réorganisation | ✅ SAFE |
@@ -181,7 +181,7 @@ PUT /pins/order  X-User-Id: 1  {}     → 422
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|

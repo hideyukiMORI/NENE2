@@ -6,7 +6,7 @@ Selbstreferenzierende Kommentar-Threads mit Tiefenlimits und Soft Delete impleme
 
 Ein Threaded-Comment-System hat eine Tabelle, die auf sich selbst verweist. Jeder Kommentar kennt seine `parent_id` (null für Top-Level), seine `depth` (0-basiert) und seinen `status`. Antworten werden im Response-Baum innerhalb ihres Elternkommentars verschachtelt.
 
-## Datenbankschema
+## Schema
 
 ```sql
 CREATE TABLE comments (
@@ -109,7 +109,7 @@ Wenn man einen Baum von readonly Value-Objekten rekursiv zusammenbaut, braucht P
 
 Dies vermeidet das Mischen von `Comment`-Objekten und `int`-IDs im selben Array, was einen Union-Typ erzeugen würde, den PHPStan nicht einengen kann.
 
-## Routen-Zusammenfassung
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |---------|------|--------------|
@@ -120,7 +120,7 @@ Dies vermeidet das Mischen von `Comment`-Objekten und `int`-IDs im selben Array,
 | `POST` | `/comments/{id}/replies` | Auf Kommentar antworten |
 | `DELETE` | `/comments/{id}` | Kommentar per Soft Delete löschen |
 
-## Design-Hinweise
+## Designhinweise
 
 - `depth` ist in der Zeile gespeichert (denormalisiert), um rekursive Vorfahren-Abfragen bei jedem Insert zu vermeiden.
 - `ORDER BY id ASC` garantiert, dass beim Laden der flachen Liste Eltern vor ihren Kindern erscheinen.

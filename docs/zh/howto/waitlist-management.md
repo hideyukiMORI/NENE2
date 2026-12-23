@@ -9,12 +9,12 @@
 - **动态位置计算**：不在 DB 中存储位置，每次通过 `COUNT(*)` 动态计算
 - 状态机：`waiting` → `approved` / `declined`（单向，不可撤销）
 - 只有等待中的用户才能离开（`approved`/`declined` 后不可）
-- 管理员可以列出全部条目、批准、拒绝（使用 `X-Admin-Key` 头部）
+- 管理员可以列出全部条目、批准、拒绝（使用 `X-Admin-Key` 请求头）
 - 用户端响应不包含 `user_id`（防止 IDOR）
 
 ## 端点
 
-| 方法 | 路径 | 认证 | 说明 |
+| 方法 | 路径 | 认证 | 描述 |
 |---|---|---|---|
 | `POST` | `/waitlist` | `X-User-Id` | 加入等待列表 |
 | `GET` | `/waitlist/me` | `X-User-Id` | 获取自己的条目和位置 |
@@ -23,7 +23,7 @@
 | `POST` | `/waitlist/{id}/approve` | `X-Admin-Key` | 批准条目 |
 | `POST` | `/waitlist/{id}/decline` | `X-Admin-Key` | 拒绝条目 |
 
-## 数据库设计
+## 数据库结构
 
 ```sql
 CREATE TABLE IF NOT EXISTS waitlist_entries (
@@ -95,9 +95,9 @@ enum WaitlistStatus: string
 }
 ```
 
-## 防止 IDOR
+## IDOR 防护
 
-用户端端点（`/waitlist/me`）通过 `X-User-Id` 头部只能获取**自己的条目**。
+用户端端点（`/waitlist/me`）通过 `X-User-Id` 请求头只能获取**自己的条目**。
 路径中无法传入其他用户的 `user_id`，响应中也不包含 `user_id`。
 
 ```php
@@ -128,7 +128,7 @@ public function toAdminArray(): array
 
 ## 管理员认证
 
-使用 `hash_equals()` 对 `X-Admin-Key` 头部进行恒定时间比较。
+使用 `hash_equals()` 对 `X-Admin-Key` 请求头进行恒定时间比较。
 空的 adminKey 始终返回 `false`（fail-closed）：
 
 ```php
@@ -144,7 +144,7 @@ private function isAdmin(ServerRequestInterface $request): bool
 }
 ```
 
-## 路由顺序
+## 路由注册顺序
 
 `GET /waitlist/me` 必须在 `GET /waitlist` 之前注册。
 否则 `me` 可能被 `{id}` 捕获：
@@ -158,7 +158,7 @@ $this->router->post('/waitlist/{id}/approve', $this->handleApprove(...));
 $this->router->post('/waitlist/{id}/decline', $this->handleDecline(...));
 ```
 
-## X-User-Id 验证
+## X-User-Id 校验
 
 防止整数溢出、零、负数、非数字：
 
@@ -177,7 +177,7 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 }
 ```
 
-## 安全要点
+## 安全说明
 
 | 威胁 | 对策 |
 |---|---|
@@ -213,9 +213,9 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 }
 ```
 
-## 相关指南
+## 相关操作指南
 
-- [系统公告管理](system-announcement-management.md) — 管理员密钥认证模式（同样使用 `hash_equals()`）
-- [隐私同意管理](privacy-consent-management.md) — UPSERT 与幂等操作
-- [软删除](soft-delete.md) — 删除标志模式（离开是物理删除）
-- [防止重复预订](prevent-double-booking.md) — 通过 UNIQUE 约束防止竞争
+- [系统公告管理](system-announcement-management.md)——管理员密钥认证模式（同样使用 `hash_equals()`）
+- [隐私同意管理](privacy-consent-management.md)——UPSERT 与幂等操作
+- [软删除](soft-delete.md)——删除标志模式（离开是物理删除）
+- [防止重复预订](prevent-double-booking.md)——通过 UNIQUE 约束防止竞态

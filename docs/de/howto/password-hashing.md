@@ -85,12 +85,12 @@ final class UserRepository
 
 ---
 
-## Benutzer-Enumerationsprävention (Timing-Angriff)
+## Benutzer-Enumerations-Prävention (Timing-Angriff)
 
-Wird bei einer nicht gefundenen E-Mail-Adresse sofort 401 zurückgegeben, verrät ein Timing-Unterschied, ob die E-Mail existiert — "Nicht-gefunden"-Antworten kommen sofort zurück, während "Falsches-Passwort"-Antworten die volle Argon2id-Rechenzeit benötigen.
+Wird bei einer nicht gefundenen E-Mail-Adresse sofort 401 zurückgegeben, verrät ein Timing-Unterschied, ob die E-Mail existiert — "Nicht gefunden"-Antworten kommen sofort zurück, während "Falsches-Passwort"-Antworten die volle Argon2id-Rechenzeit benötigen.
 
 ```php
-// ❌ Timing-Leck — nicht-gefunden ist messbar schneller
+// ❌ Timing-Leck — nicht gefunden ist messbar schneller
 if ($user === null) {
     return $this->problems->create($request, 'invalid-credentials', ...);
 }

@@ -15,7 +15,7 @@ CREATE TABLE orders (
 );
 ```
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |--------|------|-------------|
@@ -66,7 +66,7 @@ if ($from !== null && $to !== null && $from > $to) {
 }
 ```
 
-## Limit-Clamping
+## Begrenzung des Limits
 
 ```php
 private const int MAX_LIMIT = 100;
@@ -102,7 +102,7 @@ GROUP BY item_name ORDER BY revenue DESC LIMIT ?
 
 ## Sicherheitshinweise
 
-- `from` und `to` werden vor der Verwendung validiert (422 bei Fehlern), und `limit` wird in eine Ganzzahl umgewandelt — SQL-Injection-Versuche über diese Parameter erreichen die Abfrage daher nie.
-- Artikelnamen und Kunden-IDs werden über parametrisierte Abfragen gespeichert — Sonderzeichen und Injection-Versuche bleiben reine Zeichenketten.
+- `from` und `to` werden vor der Verwendung validiert (422 bei Fehlern), und `limit` wird in einen Integer umgewandelt — SQL-Injection-Versuche über diese Parameter erreichen die Abfrage daher nie.
+- Artikelnamen und Kunden-IDs werden über parametrisierte Abfragen gespeichert — Sonderzeichen und Injection-Versuche bleiben reine Strings.
 - `COALESCE(SUM(...), 0)` verhindert NULL in Zusammenfassungen, wenn es keine passenden Zeilen gibt.
 - Das Limit wird auf `MAX_LIMIT` begrenzt — das verhindert Ressourcenerschöpfung durch große `LIMIT`-Werte.

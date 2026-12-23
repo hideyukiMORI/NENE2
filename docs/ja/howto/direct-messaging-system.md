@@ -22,7 +22,7 @@
 
 ---
 
-## データベーススキーマ
+## スキーマ
 
 ```sql
 CREATE TABLE users (
@@ -57,7 +57,7 @@ CREATE TABLE messages (
 
 ---
 
-## API エンドポイント
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |--------|----------------------------------------|----------------------------------------------|
@@ -225,7 +225,7 @@ private function listMessages(ServerRequestInterface $request): ResponseInterfac
 
 ---
 
-## 脆弱性評価（FT135）
+## 脆弱性アセスメント（FT135）
 
 次の攻撃を 12 件の脆弱性テストで検証しています:
 

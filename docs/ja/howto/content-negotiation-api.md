@@ -1,6 +1,6 @@
-# How-to: コンテンツネゴシエーション — JSON API
+# ハウツー: コンテンツネゴシエーション — JSON API
 
-> **FT リファレンス**: FT301 (`NENE2-FT/contentlog`) — JSON API のコンテンツネゴシエーション: `Accept` ヘッダーにかかわらず常に `application/json` を返し、エラー (404/422/405) では `application/problem+json` を返し、POST で JSON 以外の `Content-Type` には 415 を返す。16 テスト / 28 アサーション PASS。
+> **FT リファレンス**: FT301 (`NENE2-FT/contentlog`) — JSON API のコンテンツネゴシエーション: `Accept` ヘッダーにかかわらず常に `application/json` を返し、エラー（404/422/405）では `application/problem+json` を返し、POST で JSON 以外の `Content-Type` には 415 を返します。16 テスト / 28 アサーション PASS。
 
 このガイドでは、NENE2 のランタイムが JSON API の HTTP コンテンツネゴシエーションをどう扱うかを説明します。受け入れる `Accept` ヘッダーの値、`Content-Type` がどのような場合に意味を持つか、エラーレスポンスが `application/problem+json` をどう使うかをカバーします。
 
@@ -10,7 +10,7 @@ NENE2 の JSON API は、クライアントが送る `Accept` ヘッダーにか
 
 | 送信された Accept ヘッダー | レスポンスの Content-Type |
 |---|---|
-| _(なし)_ | `application/json` |
+| _（なし）_ | `application/json` |
 | `application/json` | `application/json` |
 | `*/*` | `application/json` |
 | `application/*` | `application/json` |
@@ -67,7 +67,7 @@ if ($title === '') {
 
 `trim()` 後、空文字列はフィールド未指定と同じ扱いになります。バリデーションエラーは `field` / `code` / `message` キーを持つ構造化された `errors` 配列を返します — RFC 9457 が認めている拡張メンバーです。
 
-## レスポンス形状
+## レスポンス形式
 
 ```json
 // GET /articles

@@ -1,10 +1,10 @@
 # 数値確認コードの構築方法
 
-> **FT188 verifylog で実証済みのパターン** — ブルートフォース保護、定数時間比較、リプレイ防止付き 6 桁 SMS/メール確認コード。ATK-01〜12 全 Pass。
+> **FT188 verifylog で実証済みのパターン** — ブルートフォース保護、定数時間比較、リプレイ防止付き 6 桁 SMS/メール確認コード。ATK-01〜ATK-12 全 Pass。
 
 ---
 
-## 対象範囲
+## 概要
 
 連絡先確認フロー（メールまたは電話）:
 
@@ -20,7 +20,7 @@
 | タイミング攻撃 | `hash_equals()` 定数時間比較 |
 | コードリプレイ | 確認済みコードは 410 Gone を返す |
 | ユーザー列挙 | `POST /verifications` は常に 202 を返す |
-| マス代入 | `code_hash/verified_at` はサーバー側でのみ設定 |
+| マスアサインメント | `code_hash/verified_at` はサーバー側でのみ設定 |
 | SQL インジェクション | 整数のみのパスパラメーター（ctype_digit + strlen > 18 ガード） |
 | 型の混乱 | `ctype_digit()` の前に `is_string()` チェック |
 | ReDoS | `ctype_digit()` O(n) — 正規表現なし |
@@ -46,7 +46,7 @@ CREATE TABLE verifications (
 
 ---
 
-## API
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |---|---|---|
@@ -84,7 +84,7 @@ return ['verification' => $v, 'plainCode' => $plainCode];
 $valid = hash_equals($v->codeHash, hash('sha256', $submittedCode));
 ```
 
-**`===` ではない理由**: `===` は最初の不一致でショートサーキットします — 攻撃者は「1 バイト目が間違い」と「すべてのバイトが間違い」のタイミング差を測定して、正しいコードを 1 文字ずつ絞り込めます。`hash_equals()` は不一致が発生した箇所に関係なく定数時間です。
+**`===` ではない理由**: `===` は最初の不一致で短絡します — 攻撃者は「1 バイト目が間違い」と「すべてのバイトが間違い」のタイミング差を測定して、正しいコードを 1 文字ずつ絞り込めます。`hash_equals()` は不一致が発生した箇所に関係なく定数時間です。
 
 ---
 
@@ -171,19 +171,19 @@ if (!ctype_digit($raw) || strlen($raw) !== 6) {
 | コード正解 | 200 | `{verified: true}` |
 | コード不正解、残り試行回数あり | 422 | `{error: "Incorrect code.", attempts_left: N}` |
 | 最大試行回数到達 | 429 | `{error: "Too many failed attempts. Request a new code."}` |
-| 既に確認済み（リプレイ） | 410 | `{error: "This verification has already been completed."}` |
+| すでに確認済み（リプレイ） | 410 | `{error: "This verification has already been completed."}` |
 | 期限切れ | 410 | `{error: "Verification has expired. Request a new code."}` |
 | 見つからない | 404 | `{error: "Verification not found."}` |
 
 ---
 
-## ATK-01〜12 全 Pass
+## ATK-01〜ATK-12 全 Pass
 
 | ATK | 攻撃 | 防御 |
 |---|---|---|
 | 01 | `{id}` への SQL インジェクション | `ctype_digit()` + strlen > 18 ガード |
 | 02 | IDOR — 他者の verification ID で check | 同一 404 — ownership oracle なし |
-| 03 | マス代入（body から code_hash/verified_at） | サーバー側でのみ設定 |
+| 03 | マスアサインメント（body から code_hash/verified_at） | サーバー側でのみ設定 |
 | 04 | contact への XSS | JSON 出力のみ — HTML 非レンダリング。contact をレスポンスに返さない |
 | 05 | 6 桁コードのブルートフォース | 3 回失敗で 429 Locked |
 | 06 | 認証バイパス | verified_at はサーバー側でのみ設定 |
@@ -202,7 +202,7 @@ if (!ctype_digit($raw) || strlen($raw) !== 6) {
 48 tests / 103 assertions — all PASS
 PHPStan level 8 — no errors
 PHP CS Fixer — clean
-ATK-01〜12 全 Pass
+ATK-01〜ATK-12 全 Pass
 ```
 
 ソース: [`../NENE2-FT/verifylog/`](https://github.com/hideyukiMORI/NENE2-examples/tree/main/verifylog)

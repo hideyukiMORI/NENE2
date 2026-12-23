@@ -1,6 +1,6 @@
-# Comment construire un leaderboard (système de classement) avec NENE2
+# Comment construire un système de classement avec NENE2
 
-Ce guide explique comment construire un leaderboard où les utilisateurs soumettent des scores, voient les classements et vérifient leur propre rang. Seul le meilleur score par utilisateur et par leaderboard est conservé.
+Ce guide explique comment construire un système de classement où les utilisateurs soumettent des scores, voient les classements et vérifient leur propre rang. Seul le meilleur score par utilisateur et par classement est conservé.
 
 **Field Trial** : FT141  
 **Version NENE2** : ^1.5  
@@ -10,7 +10,7 @@ Ce guide explique comment construire un leaderboard où les utilisateurs soumett
 
 ## Ce que nous construisons
 
-- `POST /leaderboards` — créer un leaderboard
+- `POST /leaderboards` — créer un classement
 - `POST /leaderboards/{id}/scores` — soumettre un score (conservé seulement si c'est un nouveau meilleur score personnel)
 - `GET /leaderboards/{id}/rankings` — les N premiers du classement (score décroissant, `?limit=N`)
 - `GET /leaderboards/{id}/rankings/me` — rang et score de l'appelant
@@ -18,7 +18,7 @@ Ce guide explique comment construire un leaderboard où les utilisateurs soumett
 
 ---
 
-## Schéma de base de données
+## Schéma
 
 ```sql
 CREATE TABLE leaderboards (
@@ -39,7 +39,7 @@ CREATE TABLE scores (
 );
 ```
 
-`UNIQUE (leaderboard_id, user_id)` — une ligne de score par utilisateur et par leaderboard ; un nouveau meilleur score personnel la remplace.
+`UNIQUE (leaderboard_id, user_id)` — une ligne de score par utilisateur et par classement ; un nouveau meilleur score personnel la remplace.
 
 ---
 
@@ -133,10 +133,10 @@ Revenir à la valeur par défaut pour les valeurs hors plage empêche `?limit=99
 |----|---------|---------|----------|
 | VULN-A | IDOR : supprimer le score d'un autre utilisateur | 403 | Pass |
 | VULN-B | Soumettre un score pour un autre utilisateur | 200 (autorisé) | Pass |
-| VULN-C | Injection SQL dans le nom de leaderboard | 201 (stocké tel quel) | Pass |
+| VULN-C | Injection SQL dans le nom de classement | 201 (stocké tel quel) | Pass |
 | VULN-D | X-User-Id manquant sur /rankings/me | 400 | Pass |
 | VULN-E | X-User-Id non numérique | pas 200 | Pass |
-| VULN-F | ID de leaderboard négatif | pas 200 | Pass |
+| VULN-F | ID de classement négatif | pas 200 | Pass |
 | VULN-G | PHP_INT_MAX comme score | 200 (entier valide) | Pass |
 | VULN-H | Score float (confusion de type) | 422 | Pass |
 | VULN-I | Score chaîne (confusion de type) | 422 | Pass |

@@ -203,7 +203,7 @@ GET /v3/notes
 → 404
 ```
 
-Il n'y a pas de route V3 ; le routeur retourne 404. Aucun type d'erreur "version non supportée" n'est nécessaire — 404 est suffisant.
+Il n'y a pas de route V3 ; le routeur retourne 404. Aucun type d'erreur « version non supportée » n'est nécessaire — 404 est suffisant.
 
 ## Validation
 

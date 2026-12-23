@@ -2,7 +2,7 @@
 
 Diese Anleitung demonstriert ressourcenbezogene Kommentar-Threads mit Paginierung, Löschen nur durch den Autor und Admin-Override.
 
-## Musterübersicht
+## Übersicht
 
 - Kommentare gehören zu einer Ressource (identifiziert durch eine ganzzahlige ID).
 - Jeder authentifizierte Benutzer kann einen Kommentar zu einer beliebigen Ressource posten.
@@ -45,7 +45,7 @@ Die Antwort enthält `total` (Anzahl aller Kommentare für die Ressource), `limi
 }
 ```
 
-## Begrenzung von limit und offset
+## Begrenzung des Limits
 
 Ungültige limit/offset-Werte fallen stillschweigend auf die Standardwerte zurück, und Werte außerhalb des zulässigen Bereichs werden auf den jeweiligen Grenzwert gesetzt:
 
@@ -83,10 +83,10 @@ Alle Listenabfragen enthalten `WHERE resource_id = :rid`, damit Kommentare zu Re
 | `X-User-Id` | Erforderlich für POST/DELETE; `ctype_digit`, >0 |
 | `body` | Nicht leer, max. 2000 Zeichen |
 | `{resourceId}`-Pfad | `ctype_digit`, max. 18 Zeichen, >0; sonst 404 |
-| `limit`-Query | Ganzzahl 1–100; Standard 20 |
-| `offset`-Query | Nicht negative Ganzzahl; Standard 0 |
+| `limit`-Query | Integer 1–100; Standard 20 |
+| `offset`-Query | Nicht negativer Integer; Standard 0 |
 
-## Routen
+## Endpunkte
 
 ```
 POST   /resources/{resourceId}/comments  Kommentar posten (X-User-Id erforderlich)
@@ -94,7 +94,7 @@ GET    /resources/{resourceId}/comments  Kommentare auflisten (paginiert, öffen
 DELETE /comments/{id}                   Kommentar löschen (Autor oder Admin)
 ```
 
-## Siehe auch
+## Verwandte Themen
 
 - FT211-Quelle: `../NENE2-FT/commentlog/`
 - Verwandt: `docs/howto/note-taking.md` (FT202, Notiz-CRUD)

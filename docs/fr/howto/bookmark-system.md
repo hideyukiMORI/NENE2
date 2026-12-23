@@ -7,11 +7,11 @@ Permettre aux utilisateurs de sauvegarder des éléments dans des collections no
 Un système de marque-pages comprend :
 - **Ajouter un marque-page** — sauvegarder un élément dans la collection d'un utilisateur (idempotent)
 - **Supprimer un marque-page** — supprimer un marque-page sauvegardé (404 si introuvable)
-- **Lister les marque-pages** — tous les marque-pages d'un utilisateur, optionnellement filtrés par collection
+- **Lister les marque-pages** — tous les marque-pages d'un utilisateur, éventuellement filtrés par collection
 - **Compter les marque-pages** — compteur léger (par ex. pour un badge d'interface)
 - **Obtenir un marque-page** — vérifier si un élément spécifique est en marque-page
 
-## Schéma de la base de données
+## Schéma
 
 ```sql
 CREATE TABLE bookmarks (
@@ -63,7 +63,7 @@ Le pattern vérification-puis-insertion gère le cas courant efficacement. La ca
 
 ## Filtrage par collection
 
-Utiliser un paramètre de requête `collection` optionnel pour filtrer les marque-pages :
+Utiliser un paramètre de requête `collection` facultatif pour filtrer les marque-pages :
 
 ```php
 // GET /users/{userId}/bookmarks?collection=reading
@@ -153,7 +153,7 @@ protected function tearDown(): void
 | Isolation des utilisateurs | Toutes les requêtes filtrent par `user_id` |
 | Suppression d'un marque-page inexistant | Retourne 404 (l'échec n'est pas silencieux) |
 
-## Résumé des routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|

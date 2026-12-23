@@ -30,7 +30,7 @@ Mais empêche :
 
 | Méthode | Chemin | Auth | Description |
 |---------|--------|------|-------------|
-| `GET` | `/posts/{id}/reactions` | `X-User-Id` (optionnel) | Obtenir compteurs + réactions de l'acteur |
+| `GET` | `/posts/{id}/reactions` | `X-User-Id` (facultatif) | Obtenir compteurs + réactions de l'acteur |
 | `POST` | `/posts/{id}/reactions` | `X-User-Id` | Ajouter une réaction |
 | `DELETE` | `/posts/{id}/reactions/{emoji}` | `X-User-Id` | Supprimer une réaction |
 

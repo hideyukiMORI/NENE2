@@ -8,7 +8,7 @@ Ce guide couvre la construction d'une API de gestion d'inventaire avec NENE2. Le
 
 ---
 
-## Conception du schéma
+## Schéma
 
 ```sql
 CREATE TABLE IF NOT EXISTS items (
@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS stock_history (
 
 ---
 
-## Table des routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|

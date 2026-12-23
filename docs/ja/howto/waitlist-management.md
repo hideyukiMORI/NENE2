@@ -1,13 +1,13 @@
-# ウェイティングリスト管理
+# ウェイトリスト管理
 
-位置ベースのウェイティングリスト（順番待ち）の実装ガイド。
-動的ポジション計算・状態機械・IDOR 防止・管理者専用エンドポイントを解説する。
+位置ベースのウェイトリスト（順番待ち）の実装ガイド。
+動的ポジション計算・ステートマシン・IDOR 防止・管理者専用エンドポイントを解説します。
 
 ## 概要
 
-- ユーザーがウェイティングリストに参加（任意メモ付き）
+- ユーザーがウェイトリストに参加（任意メモ付き）
 - **動的ポジション計算**: ポジションを DB に保存せず、`COUNT(*)` で都度算出
-- 状態機械: `waiting` → `approved` / `declined`（一方向、取消不可）
+- ステートマシン: `waiting` → `approved` / `declined`（一方向、取消不可）
 - 待機中のユーザーのみ離脱可能（`approved`/`declined` 後は不可）
 - 管理者は全エントリを一覧・承認・拒否（`X-Admin-Key` ヘッダー）
 - ユーザー向けレスポンスに `user_id` を含めない（IDOR 防止）
@@ -16,14 +16,14 @@
 
 | メソッド | パス | 認証 | 説明 |
 |---|---|---|---|
-| `POST` | `/waitlist` | `X-User-Id` | ウェイティングリストに参加 |
+| `POST` | `/waitlist` | `X-User-Id` | ウェイトリストに参加 |
 | `GET` | `/waitlist/me` | `X-User-Id` | 自分のエントリとポジションを取得 |
-| `DELETE` | `/waitlist/me` | `X-User-Id` | ウェイティングリストから離脱 |
+| `DELETE` | `/waitlist/me` | `X-User-Id` | ウェイトリストから離脱 |
 | `GET` | `/waitlist` | `X-Admin-Key` | 全エントリ一覧（管理者用） |
 | `POST` | `/waitlist/{id}/approve` | `X-Admin-Key` | エントリを承認 |
 | `POST` | `/waitlist/{id}/decline` | `X-Admin-Key` | エントリを拒否 |
 
-## データベース設計
+## スキーマ
 
 ```sql
 CREATE TABLE IF NOT EXISTS waitlist_entries (
@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS waitlist_entries (
 );
 ```
 
-`user_id` に `UNIQUE` 制約を置くことで、1ユーザー1エントリを保証する。
+`user_id` に `UNIQUE` 制約を置くことで、1 ユーザー 1 エントリを保証します。
 ポジション用のカラムは持たない（動的計算）。
 
 ## 動的ポジション計算
@@ -70,7 +70,7 @@ public function positionOf(WaitlistEntry $entry): ?int
 }
 ```
 
-## 状態機械
+## ステートマシン
 
 ```
 waiting ──→ approved
@@ -97,8 +97,8 @@ enum WaitlistStatus: string
 
 ## IDOR 防止
 
-ユーザー向けエンドポイント（`/waitlist/me`）は `X-User-Id` ヘッダーで**自分のエントリのみ**取得できる。
-他のユーザーの `user_id` をパスに渡す余地がなく、レスポンスにも `user_id` を含めない。
+ユーザー向けエンドポイント（`/waitlist/me`）は `X-User-Id` ヘッダーで**自分のエントリのみ**取得できます。
+他のユーザーの `user_id` をパスに渡す余地がなく、レスポンスにも `user_id` を含めません。
 
 ```php
 /** ユーザー向けレスポンス（user_id なし） */
@@ -128,8 +128,8 @@ public function toAdminArray(): array
 
 ## 管理者認証
 
-`X-Admin-Key` ヘッダーを `hash_equals()` で定数時間比較する。
-空の adminKey は常に `false`（fail-closed）:
+`X-Admin-Key` ヘッダーを `hash_equals()` で定数時間比較します。
+空の adminKey は常に `false`（フェイルクローズ）:
 
 ```php
 private function isAdmin(ServerRequestInterface $request): bool
@@ -144,9 +144,9 @@ private function isAdmin(ServerRequestInterface $request): bool
 }
 ```
 
-## ルート順序
+## ルート登録順序
 
-`GET /waitlist/me` は `GET /waitlist` よりも先に登録する。
+`GET /waitlist/me` は `GET /waitlist` よりも先に登録します。
 後から登録すると `me` が `{id}` として捕捉される可能性があるため:
 
 ```php
@@ -177,7 +177,7 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 }
 ```
 
-## セキュリティポイント
+## セキュリティ上の注意
 
 | 脅威 | 対策 |
 |---|---|
@@ -213,9 +213,9 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 }
 ```
 
-## 関連ガイド
+## 関連ハウツー
 
 - [システムアナウンス管理](system-announcement-management.md) — 管理者キー認証パターン（同様の `hash_equals()` 使用）
 - [プライバシー同意管理](privacy-consent-management.md) — UPSERT と冪等操作
-- [ソフトデリート](soft-delete.md) — 削除フラグパターン（離脱は物理削除）
+- [ソフトデリート](soft-delete.md) — 削除フラグパターン（離脱はハードデリート）
 - [二重予約の防止](prevent-double-booking.md) — UNIQUE 制約による競合防止

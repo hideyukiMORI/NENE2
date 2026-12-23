@@ -10,7 +10,7 @@ Utiliser le format compatible Stripe :
 X-Webhook-Signature: t=<unix-timestamp>,v1=<hmac-sha256-hex>
 ```
 
-Le payload signé est `"<timestamp>.<rawBody>"` — le timestamp est inclus dans le contenu signé, pas seulement dans l'en-tête. Cela lie le timestamp au corps : si un attaquant modifie le timestamp pour contourner le contrôle d'expiration, la signature devient invalide.
+Le payload signé est `"<timestamp>.<rawBody>"` — l'horodatage est inclus dans le contenu signé, pas seulement dans l'en-tête. Cela lie l'horodatage au corps : si un attaquant modifie l'horodatage pour contourner le contrôle d'expiration, la signature devient invalide.
 
 ## La règle critique : utiliser `hash_equals()`, jamais `===`
 
@@ -98,7 +98,7 @@ final class WebhookVerifier
 
 ## Intégration dans le contrôleur
 
-Lire le corps brut avant tout parsing JSON — la signature est calculée sur les octets bruts :
+Lire le corps brut avant toute analyse JSON — la signature est calculée sur les octets bruts :
 
 ```php
 private function receive(ServerRequestInterface $request): ResponseInterface
@@ -117,7 +117,7 @@ private function receive(ServerRequestInterface $request): ResponseInterface
         );
     }
 
-    // Sûr de parser après la vérification
+    // Sûr d'analyser après la vérification
     $body = json_decode($rawBody, true);
     // ...
 }
@@ -139,13 +139,13 @@ if ($secret === '') {
 $verifier = new WebhookVerifier($secret);
 ```
 
-## Prévention des attaques de rejeu
+## Prévention des attaques par rejeu
 
-La fenêtre de timestamp de 5 minutes (`TOLERANCE_SECONDS = 300`) signifie :
+La fenêtre d'horodatage de 5 minutes (`TOLERANCE_SECONDS = 300`) signifie :
 
 - Un attaquant qui intercepte un webhook valide ne peut pas le rejouer plus de 5 minutes plus tard.
 - Le décalage d'horloge constaté en pratique entre émetteur et destinataire (généralement < 30 secondes) est toléré.
-- `abs(time() - $timestamp)` gère les timestamps passés et futurs, donc une légère dérive d'horloge dans l'une ou l'autre direction est acceptée.
+- `abs(time() - $timestamp)` gère les horodatages passés et futurs, donc une légère dérive d'horloge dans l'une ou l'autre direction est acceptée.
 
 ## Rotation du secret
 
@@ -192,7 +192,7 @@ private function signedPost(array $payload, int $timestamp): ResponseInterface
     return $this->app->handle($request);
 }
 
-// Tester la prévention de rejeu
+// Tester la prévention du rejeu
 public function testExpiredTimestampReturns401(): void
 {
     $res = $this->signedPost(['event_type' => 'order.created'], time() - 301);
@@ -214,10 +214,10 @@ public function testTamperedPayloadReturns401(): void
 ## Liste de contrôle de revue de code
 
 - [ ] `hash_equals()` est utilisé pour la comparaison de signature, pas `===` ni `==`
-- [ ] Le timestamp est inclus dans le payload signé (`"<t>.<body>"`), pas seulement dans l'en-tête
-- [ ] La fenêtre de timestamp est appliquée (`abs(time() - $timestamp) > TOLERANCE`)
-- [ ] Le corps brut est lu avant le parsing ; la signature est vérifiée par rapport aux octets bruts
+- [ ] L'horodatage est inclus dans le payload signé (`"<t>.<body>"`), pas seulement dans l'en-tête
+- [ ] La fenêtre d'horodatage est appliquée (`abs(time() - $timestamp) > TOLERANCE`)
+- [ ] Le corps brut est lu avant l'analyse ; la signature est vérifiée par rapport aux octets bruts
 - [ ] Le secret de webhook provient d'une variable d'environnement et n'est pas codé en dur
 - [ ] 401 est retourné pour les échecs de signature (pas 403 ni 400)
 - [ ] Les messages d'erreur n'exposent pas le secret ni la valeur de signature attendue
-- [ ] Les tests couvrent : signature valide, mauvais secret, corps altéré, timestamp expiré, en-tête manquant
+- [ ] Les tests couvrent : signature valide, mauvais secret, corps altéré, horodatage expiré, en-tête manquant

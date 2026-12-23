@@ -8,7 +8,7 @@ related: [file-metadata-sharing, enforce-resource-ownership, signed-url-download
 
 # How-to: File Sharing API
 
-> **FT reference**: FT303 (`NENE2-FT/filelog`) — File sharing API: private files return 404 (not 403) to non-owners, owner-only delete/visibility-change, view-share vs edit-share permission tiers, body `user_id` ignored (ownership from header), name length limit 255, size `is_int()` strict, V-01 to V-12 all SAFE, 59 tests / 82 assertions PASS.
+> **FT reference**: FT303 (`NENE2-FT/filelog`) — File sharing API: private files return 404 (not 403) to non-owners, owner-only delete/visibility-change, view-share vs edit-share permission tiers, body `user_id` ignored (ownership from header), name length limit 255, size `is_int()` strict, V-01 through V-12 all SAFE, 59 tests / 82 assertions PASS.
 
 This guide shows how to build a file metadata API where users own files, control visibility, and share access with other users at view or edit level.
 

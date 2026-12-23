@@ -6,7 +6,7 @@
 
 ---
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 描述 |
 |--------|---------------|---------------------------------------------------|
@@ -241,7 +241,7 @@ ORDER BY p.created_at DESC
 
 ## 相关操作指南
 
-- [`tagging-system.md`](tagging-system.md) — 使用按实体限定的 M:N 关系进行标签管理
-- [`tag-label-api.md`](tag-label-api.md) — 带标签实体 CRUD 和列表过滤的标签分类
-- [`note-management-with-tags.md`](note-management-with-tags.md) — 按所有者限定范围的笔记标签
-- [`cursor-pagination.md`](cursor-pagination.md) — 将游标分页与标签过滤结合
+- [`tagging-system.md`](tagging-system.md)——使用按实体限定的 M:N 关系进行标签管理
+- [`tag-label-api.md`](tag-label-api.md)——带标签实体 CRUD 和列表过滤的标签分类
+- [`note-management-with-tags.md`](note-management-with-tags.md)——按所有者限定范围的笔记标签
+- [`cursor-pagination.md`](cursor-pagination.md)——将游标分页与标签过滤结合

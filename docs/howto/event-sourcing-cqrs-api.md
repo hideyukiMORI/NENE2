@@ -79,7 +79,7 @@ POST /accounts
 }
 ```
 
-Opening an account creates an `AccountOpened` event (sequence=1) and initialises the projection.
+Opening an account creates an `AccountOpened` event (sequence=1) and initializes the projection.
 
 ## Append Events
 

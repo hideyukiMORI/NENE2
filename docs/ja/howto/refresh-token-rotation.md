@@ -21,7 +21,7 @@
 CREATE TABLE refresh_tokens (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id    INTEGER NOT NULL REFERENCES users(id),
-    token_hash TEXT    NOT NULL UNIQUE,  -- SHA-256 ハッシュ; 生の値は保存しない
+    token_hash TEXT    NOT NULL UNIQUE,  -- SHA-256 ハッシュ。生の値は保存しない
     expires_at TEXT    NOT NULL,
     revoked    INTEGER NOT NULL DEFAULT 0,
     created_at TEXT    NOT NULL
@@ -64,7 +64,7 @@ public function issue(int $userId): string
         [$userId, $hash, $expiresAt, $createdAt],
     );
 
-    return $raw;  // クライアントはこれを受け取る; DB にはこれを保存しない
+    return $raw;  // クライアントはこれを受け取る。DB にはこれを保存しない
 }
 ```
 
@@ -92,7 +92,7 @@ public function findByRaw(string $raw): ?RefreshToken
 ```php
 private function refresh(ServerRequestInterface $request): ResponseInterface
 {
-    // ... ボディを解析し、保存されたトークンを見つける ...
+    // ... ボディをパースし、保存されたトークンを見つける ...
 
     if ($stored === null || !$stored->isValid()) {
         // 失効したトークンの再使用は潜在的なリプレイ攻撃 —
@@ -130,7 +130,7 @@ private function refresh(ServerRequestInterface $request): ResponseInterface
 ```php
 private function logout(ServerRequestInterface $request): ResponseInterface
 {
-    // ... ボディを解析する ...
+    // ... ボディをパースする ...
 
     $stored = $this->refreshTokens->findByRaw($body['refresh_token']);
 
@@ -239,8 +239,8 @@ public function testRefreshTokenReuseRevokesAllUserTokens(): void
 
 ---
 
-## 関連情報
+## 関連
 
 - `docs/howto/jwt-authentication.md` — JWT 発行、BearerTokenMiddleware、`nene2.auth.claims`
 - `docs/howto/password-hashing.md` — Argon2id、ユーザー列挙防止のためのダミーハッシュパターン
-- `docs/field-trials/2026-05-field-trial-113.md` — リフレッシュトークンローテーションフィールドトライアル
+- `docs/field-trials/2026-05-field-trial-113.md` — リフレッシュトークンローテーション Field Trial

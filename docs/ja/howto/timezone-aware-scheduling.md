@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS events (
 
 ## IANA タイムゾーンバリデーション
 
-PHP の `DateTimeZone` コンストラクターは一部の無効な識別子をサイレントに受け入れます。明示的に検証してください:
+PHP の `DateTimeZone` コンストラクターは一部の無効な識別子を黙って受け入れます。明示的に検証してください:
 
 ```php
 final class TimezoneConverter
@@ -103,7 +103,7 @@ $items = array_map(static function (Event $e) use ($viewTz): array {
             $data['start_local'] = TimezoneConverter::formatLocal($local);
             $data['view_timezone'] = $viewTz;
         } catch (InvalidTimezoneException) {
-            // 無効なビュータイムゾーン: サイレントに UTC を返す
+            // 無効なビュータイムゾーン: 黙って UTC を返す
             $data['view_timezone'] = 'UTC';
         }
     }
@@ -111,7 +111,7 @@ $items = array_map(static function (Event $e) use ($viewTz): array {
 }, $events);
 ```
 
-無効な `?timezone=` 値はエラーを返すのではなく、保存された `start_local` にサイレントにフォールバックします — 読み取り専用ビューに適した設計上の選択です。
+無効な `?timezone=` 値はエラーを返すのではなく、保存された `start_local` に黙ってフォールバックします — 読み取り専用ビューに適した設計上の選択です。
 
 ## UTC フォーマット: Z サフィックス付き ISO 8601
 
@@ -148,11 +148,11 @@ UTC:   2026-01-20T15:00:00Z
 
 | アンチパターン | リスク |
 |---|---|
-| タイムゾーンカラムなしでローカル時間を保存する | 後で UTC に変換できない; DST の変更後に過去のデータが曖昧になる |
-| `EST`、`PST`、`GMT+5` をタイムゾーンとして受け入れる | 曖昧な省略形; 一部は複数の IANA ゾーンにマップされる; `DateTimeZone::listIdentifiers()` はこれらを拒否する |
-| `listIdentifiers()` を確認せずに `new DateTimeZone($tz)` を使用する | PHP は一部の無効または廃止された識別子をサイレントに受け入れる; 正規の IANA リストとの照合で検出できる |
-| IANA 名の代わりに UTC オフセット（`+09:00`）を保存する | オフセットだけでは DST を処理できない; `Asia/Tokyo` は常に +9 だが `America/New_York` は変化する |
-| `start_local` でイベントをソートする | ローカル時間の辞書的ソートはタイムゾーンの差を無視する; 常に `start_utc` でソートすること |
-| すべてのクエリでタイムゾーン変換を行う | 大規模なデータセットでは高コスト; 一般的なビュータイムゾーンのキャッシュや事前計算を検討する |
-| GET で無効な `?timezone=` に 422 を返す | 読み取り専用クエリでは縮退動作にすべき; エラーではなく UTC にフォールバックする |
-| `DateTimeImmutable` の代わりに `date()` を使用する | `date()` はサーバーのデフォルトタイムゾーンを使用する; 明示的なゾーンを持つ `DateTimeImmutable` は予測可能 |
+| タイムゾーンカラムなしでローカル時間を保存する | 後で UTC に変換できない。DST の変更後に過去のデータが曖昧になる |
+| `EST`、`PST`、`GMT+5` をタイムゾーンとして受け入れる | 曖昧な省略形。一部は複数の IANA ゾーンにマップされる。`DateTimeZone::listIdentifiers()` はこれらを拒否する |
+| `listIdentifiers()` を確認せずに `new DateTimeZone($tz)` を使用する | PHP は一部の無効または廃止された識別子を黙って受け入れる。正規の IANA リストとの照合で検出できる |
+| IANA 名の代わりに UTC オフセット（`+09:00`）を保存する | オフセットだけでは DST を処理できない。`Asia/Tokyo` は常に +9 だが `America/New_York` は変化する |
+| `start_local` でイベントをソートする | ローカル時間の辞書的ソートはタイムゾーンの差を無視する。常に `start_utc` でソートすること |
+| すべてのクエリでタイムゾーン変換を行う | 大規模なデータセットでは高コスト。一般的なビュータイムゾーンのキャッシュや事前計算を検討する |
+| GET で無効な `?timezone=` に 422 を返す | 読み取り専用クエリでは縮退動作にすべき。エラーではなく UTC にフォールバックする |
+| `DateTimeImmutable` の代わりに `date()` を使用する | `date()` はサーバーのデフォルトタイムゾーンを使用する。明示的なゾーンを持つ `DateTimeImmutable` は予測可能 |

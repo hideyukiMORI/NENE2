@@ -14,7 +14,7 @@ related: [numeric-verification-code, otp-authentication, account-lockout]
 An implementation guide to brute-force prevention, timing attack countermeasures, and admin unlock for 6-digit PINs.
 It covers HMAC-SHA256 hash storage, constant-time comparison, and attempt-count lockout.
 
-**Security proven in FT192**: VULN-A to L all Pass / ATK-01 to 12 all Pass.
+**Security proven in FT192**: VULN-A through VULN-L all Pass / ATK-01 through ATK-12 all Pass.
 
 ## Overview
 
@@ -33,7 +33,7 @@ It covers HMAC-SHA256 hash storage, constant-time comparison, and attempt-count 
 | `POST` | `/pins/{id}/unlock` | `X-Admin-Key` | Release the lock |
 | `DELETE` | `/pins/{id}` | `X-Admin-Key` | Delete a PIN |
 
-## Database Design
+## Schema
 
 ```sql
 CREATE TABLE IF NOT EXISTS pins (
@@ -232,7 +232,7 @@ public function toAdminArray(): array
 { "unlocked": true }
 ```
 
-## Security Points (VULN-A to L / ATK-01 to 12 all Pass)
+## Security Notes (VULN-A through VULN-L / ATK-01 through ATK-12 all Pass)
 
 | Threat | Category | Countermeasure |
 |---|---|---|
@@ -254,7 +254,7 @@ public function toAdminArray(): array
 | SSRF | VULN-K | No outbound HTTP communication (N/A) |
 | Path traversal | VULN-C | No file operations (N/A) |
 
-## Related Guides
+## Related howtos
 
 - [Account Lockout](account-lockout.md) — per-account failure counting and 423 design
 - [OTP Authentication System](otp-authentication.md) — a similar lockout pattern (only the latest OTP is valid)

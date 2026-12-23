@@ -59,7 +59,7 @@ API 密钥和令牌边界在 `docs/development/authentication-boundary.md` 中�
 
 ## 本地开发工具
 
-仅限本地的 MCP 工具可以帮助 AI 代理检查开发中的应用，但必须明确限定其范围。本地 MCP 服务器集成指南见 `docs/integrations/local-mcp-server.md`，安全的本地命令见 `docs/integrations/local-ai-commands.md`。
+仅限本地的 MCP 工具可以帮助 AI 智能体检查开发中的应用，但必须明确限定其范围。本地 MCP 服务器集成指南见 `docs/integrations/local-mcp-server.md`，安全的本地命令见 `docs/integrations/local-ai-commands.md`。
 
 本地工具允许的操作：
 
@@ -81,9 +81,9 @@ API 密钥和令牌边界在 `docs/development/authentication-boundary.md` 中�
 启用生产工具之前，请在文档中写明：
 
 - 所有者和目的
-- 所需的凭证或权限范围（scope）
+- 所需的凭据或权限范围（scope）
 - 允许的环境
-- 速率限制或防滥用措施
+- 限流或防滥用措施
 - 审计字段
 - 失败变更的回滚或修复路径
 
@@ -124,5 +124,5 @@ LLM 客户端必须将整数路径参数作为 JSON 数字发送，而非字符�
 
 - 将直接访问生产数据库的工具作为首个 MCP 里程碑。
 - 绕过 HTTP/API 测试的 MCP 专用业务行为。
-- 在仓库中存储 MCP 凭证。
+- 在仓库中存储 MCP 凭据。
 - 在认证、授权和审计策略存在之前暴露破坏性工具。

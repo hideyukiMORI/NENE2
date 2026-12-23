@@ -157,11 +157,11 @@ GET /resources/1/availability
 ### ATK-01 — Reservierung eines anderen Buchenden stornieren ⚠️ EXPOSED
 
 **Angriff**: Angreifer errät oder entdeckt eine Reservierungs-ID und sendet `DELETE /reservations/{id}`, um die Buchung eines anderen zu stornieren.
-**Ergebnis**: EXPOSED — Keine Authentifizierungsprüfung bei DELETE. Jeder Client, der eine Reservierungs-ID kennt, kann sie stornieren. Abhilfe: ein Authentifizierungstoken oder ein bei der Buchung ausgestelltes geheimes Stornierungstoken verlangen (ähnlich einem Terminbestätigungscode).
+**Ergebnis**: EXPOSED — Keine Authentifizierungsprüfung bei DELETE. Jeder Client, der eine Reservierungs-ID kennt, kann sie stornieren. Abhilfe: ein Authentifizierungs-Token oder ein bei der Buchung ausgestelltes geheimes Stornierungs-Token verlangen (ähnlich einem Terminbestätigungscode).
 
 ---
 
-### ATK-02 — Doppelbuchung durch eine Race Condition bei schnellem Stornieren und Wiederbuchen 🚫 BLOCKED
+### ATK-02 — Doppelbuchung durch eine Race-Condition bei schnellem Stornieren und Wiederbuchen 🚫 BLOCKED
 
 **Angriff**: Angreifer storniert eine Reservierung und reicht sie gleichzeitig erneut ein, um den Slot exklusiv zu halten, während andere blockiert sind.
 **Ergebnis**: BLOCKED — Stornierung setzt `status = 'cancelled'` und die Überlappungsabfrage filtert nach `status = 'active'`. Zeilensperren in der DB verhindern, dass beim gleichzeitigen Stornieren und Buchen ein inkonsistenter Zustand gelesen wird. Der Slot wird sauber freigegeben, bevor die nächste Buchung erfolgreich sein kann.
@@ -185,7 +185,7 @@ GET /resources/1/availability
 ### ATK-05 — `resource_id`-Überlauf, um auf nicht erreichbare Ressourcen zuzugreifen 🚫 BLOCKED
 
 **Angriff**: Angreifer sendet `resource_id: 9999999999999999999`, um die Validierung zu umgehen.
-**Ergebnis**: BLOCKED — `resource_id` wird als positive Ganzzahl validiert. Überlaufwerte → 422. Die Ressourcenexistenzprüfung gibt 404 für unbekannte IDs zurück, bevor die Buchungslogik ausgeführt wird.
+**Ergebnis**: BLOCKED — `resource_id` wird als positiver Integer validiert. Überlauf-Werte → 422. Die Ressourcenexistenzprüfung gibt 404 für unbekannte IDs zurück, bevor die Buchungslogik ausgeführt wird.
 
 ---
 
@@ -243,14 +243,14 @@ GET /resources/1/availability
 | ID | Angriff | Ergebnis |
 |----|---------|---------|
 | ATK-01 | Reservierung eines anderen stornieren | ⚠️ EXPOSED |
-| ATK-02 | Doppelbuchung durch Race Condition beim Stornieren und Wiederbuchen | 🚫 BLOCKED |
+| ATK-02 | Doppelbuchung durch Race-Condition beim Stornieren und Wiederbuchen | 🚫 BLOCKED |
 | ATK-03 | Überlappungsinjektion, um angrenzende Slots zu absorbieren | 🚫 BLOCKED |
 | ATK-04 | SQL-Injection via booker-Feld | 🚫 BLOCKED |
 | ATK-05 | Überlauf von resource_id | 🚫 BLOCKED |
 | ATK-06 | Bereits stornierte Reservierung stornieren (Zustandsverwirrung) | 🚫 BLOCKED |
 | ATK-07 | Verfügbarkeitsabfrage mit riesigem Datumsbereich | ⚠️ EXPOSED |
 | ATK-08 | Slot in der Vergangenheit buchen | 🚫 BLOCKED |
-| ATK-09 | Injektion eines ungültigen Datumsformats | 🚫 BLOCKED |
+| ATK-09 | Injection eines ungültigen Datumsformats | 🚫 BLOCKED |
 | ATK-10 | Verfügbarkeit für nicht existierende Ressource | 🚫 BLOCKED |
 | ATK-11 | booker-Feld zu lang | ⚠️ EXPOSED |
 | ATK-12 | Flash-Buchungs-Monopolisierung | 🚫 BLOCKED |
@@ -261,10 +261,10 @@ GET /resources/1/availability
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | Keine Auth bei DELETE /reservations/{id} | Jeder Client kann jede Buchung stornieren |
-| Stornierte Reservierungen physisch löschen (Hard Delete) | Slot-Historie geht verloren; Verfügbarkeitslücken erscheinen im Audit-Log |
+| Stornierte Reservierungen physisch löschen (Hard Delete) | Slot-Verlauf geht verloren; Verfügbarkeitslücken erscheinen im Audit-Log |
 | Kein Statusfilter in Überlappungsabfrage | Stornierte Slots blockieren neue Buchungen |
 | Geschlossene Intervalle bei Überlappungsprüfung | Angrenzende Slots (Ende = Start) werden fälschlicherweise als Konflikte abgelehnt |
 | Kein maximaler Datumsbereich bei Verfügbarkeit | Großer Bereich verursacht Full-Table-Scan |

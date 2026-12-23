@@ -2,7 +2,7 @@
 
 > **FT リファレンス**: `NENE2-FT/eventstore` — 集約ごとのシーケンス番号を持つ追記専用イベントログ、許可リストで制限したイベントタイプ、イベントから再構築された読み取りモデルプロジェクション、残高追跡、17 テスト PASS。
 
-このガイドでは、イベントソーシングの実装方法を示します: すべての状態変更をイミュータブルなイベントとして保存し、イベントログから現在の状態を計算し、読み取りモデルプロジェクションを公開します。
+このガイドでは、イベントソーシングの実装方法を示します: すべての状態変更を不変のイベントとして保存し、イベントログから現在の状態を計算し、読み取りモデルプロジェクションを公開します。
 
 ## スキーマ
 
@@ -174,7 +174,7 @@ public function appendEvent(string $aggregateId, string $eventType, array $paylo
 
     $this->tx->begin();
     try {
-        // イミュータブルログに追記
+        // 不変ログに追記
         $id = $this->db->insert(
             'INSERT INTO domain_events (aggregate_id, aggregate_type, event_type, payload, sequence, occurred_at)
              VALUES (?, ?, ?, ?, ?, ?)',

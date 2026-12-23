@@ -94,7 +94,7 @@ return $this->responseFactory->create($this->formatReport(...), 201);
 
 `UNIQUE(reporter_id, article_id)` backs this up at the DB level. The application checks first to return a friendly response, but the UNIQUE constraint is the safety net.
 
-## Status Lifecycle
+## State Machine
 
 ```
 pending ──→ resolved (moderator action)

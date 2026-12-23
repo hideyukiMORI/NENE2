@@ -3,7 +3,7 @@
 Implementierungsleitfaden für ein System kuratierter Artikel-Collections (öffentlich/privat).
 Erläutert Sichtbarkeitseinstellungen, IDOR-Prävention (Verbergen der Existenz), idempotentes Hinzufügen und Positions-Reindexierung nach dem Löschen.
 
-## Überblick
+## Übersicht
 
 - Benutzer erstellen benannte Collections (Listen)
 - Jeder Collection werden Artikel hinzugefügt (max. 50)
@@ -23,7 +23,7 @@ Erläutert Sichtbarkeitseinstellungen, IDOR-Prävention (Verbergen der Existenz)
 | `POST` | `/collections/{id}/items` | Artikel hinzufügen (idempotent) |
 | `DELETE` | `/collections/{id}/items/{articleId}` | Artikel entfernen |
 
-## Datenbankdesign
+## Schema
 
 ```sql
 CREATE TABLE collections (

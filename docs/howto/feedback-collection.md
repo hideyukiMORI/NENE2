@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS feedback (
 );
 ```
 
-## Routes
+## Endpoints
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|

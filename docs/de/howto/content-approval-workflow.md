@@ -7,7 +7,7 @@ Diese Anleitung demonstriert einen Veröffentlichungslebenszyklus für Posts, be
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad                       | Beschreibung                                                |
 |---------|----------------------------|-------------------------------------------------------------|
@@ -139,11 +139,11 @@ Ein leerer Body und ein JSON-Body ohne `reason`-Feld (etwa `{}`) führen beide z
 
 ---
 
-## ATK — Cracker-Mindset-Angriffstest (FT248)
+## ATK-Bewertung — Cracker-Mindset-Angriffstest (FT248)
 
 ### ATK-01 — Keine Authentifizierung: Jeder kann beliebige Posts genehmigen oder ablehnen
 
-**Angriff**: Einen Post ohne Anmeldedaten genehmigen oder ablehnen.
+**Angriff**: Einen Post ohne Zugangsdaten genehmigen oder ablehnen.
 
 ```bash
 curl -X POST http://localhost:8200/posts/1/approve
@@ -226,11 +226,11 @@ GET /posts?status=published
 
 **Beobachtet**: `201 Created` — das `author`-Feld wird ohne Verifizierung wörtlich aus dem Request-Body übernommen. Jeder String wird akzeptiert.
 
-**Urteil**: **EXPOSED** — `author` wird vom Benutzer angegeben und ist nicht kryptografisch gebunden. In der Produktion `author` aus der authentifizierten Sitzung/dem Token ableiten, niemals aus dem Request-Body.
+**Urteil**: **EXPOSED** — `author` wird vom Benutzer angegeben und ist nicht kryptografisch gebunden. In der Produktion `author` aus der authentifizierten Session/dem Token ableiten, niemals aus dem Request-Body.
 
 ---
 
-### ATK-07 — Mass Assignment: `status` beim Erstellen injizieren
+### ATK-07 — Mass-Assignment: `status` beim Erstellen injizieren
 
 **Angriff**: `status` direkt bei der Erstellung auf `approved` setzen.
 
@@ -333,7 +333,7 @@ curl -X POST http://localhost:8200/posts/1/reject  # zweite Ablehnung
 | ATK-04 | SQL-Injection über Titel/Body | BLOCKED |
 | ATK-05 | Ungültiger Status-Filterwert | BLOCKED |
 | ATK-06 | Vortäuschen einer fremden Autorenidentität | EXPOSED |
-| ATK-07 | Mass Assignment von Status bei Erstellung | BLOCKED |
+| ATK-07 | Mass-Assignment von Status bei Erstellung | BLOCKED |
 | ATK-08 | XSS-Payload in Inhalt | ACCEPTED BY DESIGN |
 | ATK-09 | Nicht numerische Post-ID | PARTIALLY BLOCKED |
 | ATK-10 | Leerer Titel oder leerer Autor | BLOCKED |
@@ -349,7 +349,7 @@ curl -X POST http://localhost:8200/posts/1/reject  # zweite Ablehnung
 
 ## Verwandte Anleitungen
 
-- [`state-machine-audit-log.md`](state-machine-audit-log.md) — Zustandsübergänge mit Audit-Historie und InvalidTransitionException
+- [`state-machine-audit-log.md`](state-machine-audit-log.md) — Zustandsübergänge mit Audit-Verlauf und InvalidTransitionException
 - [`approval-workflow.md`](approval-workflow.md) — Genehmigungsanfrage mit mehreren Genehmigern
 - [`step-workflow-approval.md`](step-workflow-approval.md) — Mehrstufiger Workflow mit geordneten Schritten
 - [`content-draft-lifecycle.md`](content-draft-lifecycle.md) — Muster für den Lebenszyklus von Entwurf und Veröffentlichung

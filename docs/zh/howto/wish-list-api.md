@@ -1,13 +1,13 @@
-# 操作指南：愿望清单 API（VULN-A~L 安全评估）
+# 操作指南：愿望清单 API（VULN-A 至 VULN-L 安全评估）
 
 本指南演示一个个人愿望清单 API，它支持完整的 CRUD 和管理员特权访问，并进行了涵盖 VULN-A 至 VULN-L 中部分检查项的安全加固。
 
-## 模式概述
+## 概述
 
 - 用户通过 `POST /wishes`、`GET /wishes/{id}`、`PATCH /wishes/{id}`、`DELETE /wishes/{id}` 管理私人愿望清单。
 - `GET /users/{userId}/wishes` 列出用户的愿望（仅所有者或管理员）。
 - IDOR：非所有者始终得到 404（而非 403）以避免泄露资源是否存在。
-- 管理员通过 `X-Admin-Key` 头部识别；密钥为空时 fail-closed。
+- 管理员通过 `X-Admin-Key` 请求头识别；密钥为空时 fail-closed。
 
 ## 数据库结构
 
@@ -37,7 +37,7 @@ $this->pdo->prepare(
 
 ## VULN-B：批量赋值
 
-`update()` 处理器维护显式的字段允许列表。客户端发送的 `user_id`、`created_at` 或 `id` 等字段会被静默忽略：
+`update()` 处理器维护显式的字段白名单。客户端发送的 `user_id`、`created_at` 或 `id` 等字段会被静默忽略：
 
 ```php
 $allowed = ['title', 'url', 'priority', 'fulfilled'];
@@ -64,9 +64,9 @@ if (!$isAdmin && $callerUid !== $targetUid) {
 }
 ```
 
-## VULN-D：管理员 Fail-Closed
+## VULN-D：管理员校验 fail-closed（失败即拒绝）
 
-空 `adminKey` 永远不授予管理员权限。没有此守卫，未配置的部署会将缺失或为空的 `X-Admin-Key: ` 头部视为有效：
+空 `adminKey` 永远不授予管理员权限。没有此守卫，未配置的部署会将缺失或为空的 `X-Admin-Key: ` 请求头视为有效：
 
 ```php
 private function isAdmin(ServerRequestInterface $req): bool
@@ -80,7 +80,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 
 ## VULN-G：ReDoS
 
-路径参数 ID 使用 `ctype_digit()` 而非可能受到 ReDoS 攻击的正则模式进行验证：
+路径参数 ID 使用 `ctype_digit()` 而非可能受到 ReDoS 攻击的正则模式进行校验：
 
 ```php
 if (!ctype_digit($raw) || strlen($raw) > 18) {
@@ -110,7 +110,7 @@ $f = $body['fulfilled'];
 if (!is_bool($f)) { return 422; }
 ```
 
-## 路由
+## 端点
 
 ```
 POST   /wishes                 创建愿望（需要 X-User-Id）
@@ -120,7 +120,7 @@ DELETE /wishes/{id}            删除愿望（所有者或管理员）
 GET    /users/{userId}/wishes  列出用户的愿望（所有者或管理员）
 ```
 
-## 验证摘要
+## 校验规则
 
 | 字段 | 规则 |
 |---|---|
@@ -131,7 +131,7 @@ GET    /users/{userId}/wishes  列出用户的愿望（所有者或管理员）
 | `fulfilled` | PATCH 时仅接受布尔值（非 1/0） |
 | `{id}` 路径参数 | `ctype_digit`，最多 18 字符，>0；否则 404 |
 
-## 另请参阅
+## 相关内容
 
 - FT207 源码：`../NENE2-FT/wishlistlog/`
 - 相关：`docs/howto/booking-resource.md`（FT201，也有 VULN）

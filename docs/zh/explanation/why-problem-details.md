@@ -38,7 +38,7 @@ Content-Type: application/problem+json
 
 ### 4. 这是已发布的标准
 
-RFC 9457（取代了 RFC 7807）是已发布的 IETF 标准，无需为每个 API 消费者单独说明错误格式。
+RFC 9457（取代了 RFC 7807）是已发布的 IETF 标准，无需为每个 API 使用方单独说明错误格式。
 
 ## 权衡
 

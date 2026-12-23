@@ -2,11 +2,11 @@
 
 ## Vue d'ensemble
 
-Ce guide explique comment implémenter une connexion sociale via le flux Authorization Code OAuth2 avec NENE2. Il couvre la prévention CSRF (paramètre state), la prévention du replay de code, la révocation de session et un test d'attaque cracker (ATK-01 à ATK-12).
+Ce guide explique comment implémenter une connexion sociale via le flux Authorization Code OAuth2 avec NENE2. Il couvre la prévention CSRF (paramètre state), la prévention du rejeu de code, la révocation de session et un test d'attaque cracker (ATK-01 à ATK-12).
 
 ---
 
-## Schéma DB
+## Schéma
 
 ```sql
 CREATE TABLE users (
@@ -44,11 +44,11 @@ CREATE TABLE used_oauth_codes (
 );
 ```
 
-`oauth_states.used_at` et `used_oauth_codes` sont le cœur de la **prévention des attaques CSRF et du replay de code**.
+`oauth_states.used_at` et `used_oauth_codes` sont le cœur de la **prévention des attaques CSRF et du rejeu de code**.
 
 ---
 
-## Conception des endpoints
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
@@ -82,7 +82,7 @@ Client                 Serveur                  Fournisseur OAuth
 
 ---
 
-## Points clés de conception
+## Notes de conception
 
 ### Prévention CSRF (paramètre state)
 
@@ -98,7 +98,7 @@ if (!$this->repo->isStateValid($state, $now)) {
 }
 ```
 
-### Prévention du replay de code
+### Prévention du rejeu de code
 
 L'Authorization Code n'est utilisable qu'une seule fois (RFC 6749 §4.1.2). Enregistrer les codes utilisés dans `used_oauth_codes` et refuser la réutilisation :
 
@@ -170,13 +170,13 @@ public function isStateValid(string $state, string $now): bool
 | ATK-02 | CSRF : valeur state falsifiée | Vérification DB → state inconnu rejeté | 400 |
 | ATK-03 | Réutilisation d'un state utilisé | Après enregistrement `used_at`, non réutilisable | 400 |
 | ATK-04 | Réutilisation d'un state légitime intercepté | Expiration immédiate après 1 utilisation | 400 |
-| ATK-05 | Replay du code d'autorisation | Enregistrement dans `used_oauth_codes` | 400 |
+| ATK-05 | Rejeu du code d'autorisation | Enregistrement dans `used_oauth_codes` | 400 |
 | ATK-06 | Code d'autorisation invalide | Le mock du fournisseur retourne null | 401 |
 | ATK-07 | Injection de redirection ouverte | start n'accepte pas redirect_uri | auth_url sans domaine malveillant |
 | ATK-08 | Réutilisation de session après déconnexion | `revoked_at` défini → findSession échoue | 401 |
 | ATK-09 | Token de session invalide | Vérification DB → token non enregistré rejeté | 401 |
 | ATK-10 | Accès à /me sans authentification | Bearer absent → 401 | 401 |
-| ATK-11 | Injection SQL dans le paramètre state | Neutralisé par prepared statement | 400/422 |
+| ATK-11 | Injection SQL dans le paramètre state | Neutralisé par requête préparée | 400/422 |
 | ATK-12 | /me avec session d'un autre utilisateur | Le token est lié à user_id | user.id différent |
 
 ---

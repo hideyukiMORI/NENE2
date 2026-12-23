@@ -109,7 +109,7 @@ $router->post('/items', static function (ServerRequestInterface $req) use ($json
 ```
 
 > 本番エンドポイントでは、インラインバリデーションの代わりに
-> `ValidationException` とドメインレイヤーパターンを使ってください。
+> `ValidationException` とドメイン層パターンを使ってください。
 > [DB 付きエンドポイントを追加する](./add-database-endpoint.md) を参照してください。
 
 ---
@@ -240,7 +240,7 @@ private function delete(ServerRequestInterface $request): ResponseInterface
 {
     $params = (array) $request->getAttribute(Router::PARAMETERS_ATTRIBUTE);
     $id     = (int) ($params['id'] ?? 0);
-    $this->repository->delete($id); // 見つからなければ NotFoundException を投げる
+    $this->repository->delete($id); // 見つからなければ NotFoundException をスローする
     return $this->json->createEmpty(204);
 }
 ```

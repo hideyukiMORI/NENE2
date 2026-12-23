@@ -7,7 +7,7 @@
 
 ---
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |--------|-----------------------------------|------------------------------------------------------|
@@ -87,7 +87,7 @@ public function execute(int $fromId, int $toId, int $amount, string $description
     }
 
     $this->txManager->transactional(function (DatabaseQueryExecutorInterface $tx) use ($fromId, $toId, $amount, $description): void {
-        // トランザクションエグゼキュータでコールバック内にリポジトリをインスタンス化する
+        // トランザクションエグゼキューターでコールバック内にリポジトリをインスタンス化する
         $accounts     = new SqliteAccountRepository($tx);
         $transactions = new SqliteTransactionRepository($tx);
 
@@ -113,7 +113,7 @@ public function execute(int $fromId, int $toId, int $amount, string $description
 }
 ```
 
-リポジトリはトランザクションクロージャの**内側**で `$tx` エグゼキュータを使ってインスタンス化されます — これによりすべての読み取りと書き込みが同じ接続とトランザクション境界を共有することが保証されます。いずれかのステップが例外をスローすると、トランザクション全体がロールバックされます。
+リポジトリはトランザクションクロージャの**内側**で `$tx` エグゼキューターを使ってインスタンス化されます — これによりすべての読み取りと書き込みが同じ接続とトランザクション境界を共有することが保証されます。いずれかのステップが例外をスローすると、トランザクション全体がロールバックされます。
 
 同一アカウントガードはコントローラーにあります:
 ```php
@@ -172,18 +172,18 @@ ORDER BY total DESC
 
 ---
 
-## ATK — クラッカー視点の攻撃テスト（FT244）
+## ATK アセスメント — クラッカー視点の攻撃テスト（FT244）
 
 ### ATK-01 — 認証なし: アカウントとトランザクションが公開
 
-**攻撃**: 資格情報なしですべてのアカウントを一覧表示する。
+**攻撃**: 認証情報なしですべてのアカウントを一覧表示する。
 
 ```bash
 curl -s http://localhost:8200/accounts
 curl -s http://localhost:8200/accounts/1/transactions
 ```
 
-**観測結果**: 両エンドポイントとも認証なしでデータを返します。任意の呼び出し元がすべてのアカウントとその残高を列挙できます。
+**観察結果**: 両エンドポイントとも認証なしでデータを返します。任意の呼び出し元がすべてのアカウントとその残高を列挙できます。
 
 **判定**: **EXPOSED** — すべてのエンドポイントに認証（API キー、JWT、またはセッション）を追加してください。アカウントはユーザースコープにする必要があります。
 
@@ -197,7 +197,7 @@ curl -s http://localhost:8200/accounts/1/transactions
 {"name": "Attack", "initial_balance": -99999}
 ```
 
-**観測結果**: `$initialBalance < 0` チェックが発動 → `out_of_range` エラー付きの `422 Unprocessable Entity`。
+**観察結果**: `$initialBalance < 0` チェックが発動 → `out_of_range` エラー付きの `422 Unprocessable Entity`。
 
 **判定**: **BLOCKED** — 明示的なガードが負の初期残高を拒否します。
 
@@ -213,7 +213,7 @@ curl -X POST /accounts/1/transactions \
   -d '{"amount": 99999, "type": "expense", "category": "food"}'
 ```
 
-**観測結果**: `createTransaction` ハンドラーは残高を読み取った後、残高が足りるかどうかを確認せずに金額を減算します。`100 - 99999 = -99899` — 残高は負の整数として書き込まれます。
+**観察結果**: `createTransaction` ハンドラーは残高を読み取った後、残高が足りるかどうかを確認せずに金額を減算します。`100 - 99999 = -99899` — 残高は負の整数として書き込まれます。
 
 **判定**: **EXPOSED** — `POST /accounts/{id}/transactions` は非負の残高制約を強制しません。`POST /transfers`（`TransferFundsUseCase` 経由）のみが `if ($from->balance < $amount)` をチェックします。支出トランザクションの `createTransaction` に残高不足のチェックを追加してください。
 
@@ -227,7 +227,7 @@ curl -X POST /accounts/1/transactions \
 {"amount": 1, "type": "income", "category": "'; DROP TABLE transactions; --"}
 ```
 
-**観測結果**: すべての値は `?` プレースホルダーにバインドされます。SQL との文字列連結は発生しません。インジェクションペイロードはリテラルテキストとして保存されます。
+**観察結果**: すべての値は `?` プレースホルダーにバインドされます。SQL との文字列連結は発生しません。インジェクションペイロードはリテラルテキストとして保存されます。
 
 **判定**: **BLOCKED** — パラメーター化クエリが SQL インジェクションを防止します。
 
@@ -241,9 +241,9 @@ curl -X POST /accounts/1/transactions \
 {"amount": 1.9, "type": "income", "category": "x"}
 ```
 
-**観測結果**: `(int) $body['amount']` が `1.9` を `1` に切り捨てます。金額 `1.9` はサイレントに受け入れられ `1` として保存されます。`1.9` が拒否（または `2` に丸め）されることを期待している呼び出し元にとっては、想定外の動作になります。
+**観察結果**: `(int) $body['amount']` が `1.9` を `1` に切り捨てます。金額 `1.9` は黙って受け入れられ `1` として保存されます。`1.9` が拒否（または `2` に丸め）されることを期待している呼び出し元にとっては、想定外の動作になります。
 
-**判定**: **PARTIALLY BLOCKED** — 非整数の float が受け入れられてサイレントに切り捨てられます。非整数型を明示的に拒否するには `is_int($body['amount'])` を使用し、`1.9` に対して `422` を返してください。
+**判定**: **PARTIALLY BLOCKED** — 非整数の float が受け入れられて黙って切り捨てられます。非整数型を明示的に拒否するには `is_int($body['amount'])` を使用し、`1.9` に対して `422` を返してください。
 
 ---
 
@@ -256,7 +256,7 @@ curl -X POST /accounts/1/transactions \
 {"amount": -100, "type": "income", "category": "x"}
 ```
 
-**観測結果**: 両方で `$amount <= 0` チェックが発動 → `422 Unprocessable Entity`。
+**観察結果**: 両方で `$amount <= 0` チェックが発動 → `422 Unprocessable Entity`。
 
 **判定**: **BLOCKED** — 明示的なガードがゼロと負の金額を拒否します。
 
@@ -270,7 +270,7 @@ curl -X POST /accounts/1/transactions \
 {"from_account_id": 1, "to_account_id": 1, "amount": 100}
 ```
 
-**観測結果**: `$fromId === $toId && $fromId > 0` が発動 → `to_account_id` の `invalid_value` エラー付きの `422 Unprocessable Entity`。
+**観察結果**: `$fromId === $toId && $fromId > 0` が発動 → `to_account_id` の `invalid_value` エラー付きの `422 Unprocessable Entity`。
 
 **判定**: **BLOCKED** — 同一アカウント送金は明示的に拒否されます。
 
@@ -284,7 +284,7 @@ curl -X POST /accounts/1/transactions \
 {"from_account_id": 1, "to_account_id": 2, "amount": 99999}
 ```
 
-**観測結果**: トランザクション内で `$from->balance < $amount` が発動 → `insufficient_balance` を持つ `ValidationException` → トランザクションロールバック → `422`。どちらの残高も変わりません。
+**観察結果**: トランザクション内で `$from->balance < $amount` が発動 → `insufficient_balance` を持つ `ValidationException` → トランザクションロールバック → `422`。どちらの残高も変わりません。
 
 **判定**: **BLOCKED** — `TransferFundsUseCase` は DB トランザクション内で残高をチェックします。ロールバックがアトミック性を保証します。
 
@@ -294,13 +294,13 @@ curl -X POST /accounts/1/transactions \
 
 **攻撃**: 単独なら残高チェックを通過するが（現状はチェック自体がない）、合計では残高を超える 2 つの支出リクエストを同時に送信する。
 
-**観測結果**: `createTransaction` はトランザクションなしに読み取り後更新パターンを使用します:
+**観察結果**: `createTransaction` はトランザクションなしに読み取り後更新パターンを使用します:
 1. スレッド A が `balance = 100` を読み取る
 2. スレッド B が `balance = 100` を読み取る
 3. スレッド A が 80 の支出を記録 → `balance = 20` を書き込む
 4. スレッド B が 80 の支出を記録 → `balance = 20` を書き込む（本来は -60 であるべき）
 
-`balance` カラムは正しい `-60` ではなく `20` になります。しかし、より重要なのは、ビジネス制約（非負の残高）が直接トランザクションに対して全く強制されず、このパスではレースがなくても残高を超える引き出しができる点です。
+`balance` カラムは正しい `-60` ではなく `20` になります。しかし、より重要なのは、ビジネス制約（非負の残高）が直接トランザクションに対してまったく強制されず、このパスではレースがなくても残高を超える引き出しができる点です。
 
 **判定**: **EXPOSED** — `createTransaction` パスには残高ガードも DB トランザクションによる保護もありません。修正方法: (1) `if ($type === 'expense' && $account->balance < $amount) → 422` を追加、(2) 読み取り後更新を DB トランザクションでラップする。
 
@@ -314,7 +314,7 @@ curl -X POST /accounts/1/transactions \
 curl -s http://localhost:8200/accounts/2/transactions
 ```
 
-**観測結果**: エンドポイントは所有権チェックなしにアカウント 2 のすべてのトランザクションを返します。認証がないため、任意の呼び出し元が任意のアカウントを読み取れます。
+**観察結果**: エンドポイントは所有権チェックなしにアカウント 2 のすべてのトランザクションを返します。認証がないため、任意の呼び出し元が任意のアカウントを読み取れます。
 
 **判定**: **EXPOSED**（ATK-01 と同じ根本原因）。アカウントは認証済みユーザーにスコープする必要があります — `WHERE account_id = ? AND owner_id = ?`。
 
@@ -330,7 +330,7 @@ curl -s http://localhost:8200/accounts/2/transactions
 {"amount": 1, "type": "income", "category": "x", "recurring": 0}
 ```
 
-**観測結果**: `(bool) $body['recurring']` が `"yes"` → `true`、`1` → `true`、`0` → `false` に変換します。真値と評価される文字列はどれも `recurring = true` になります。厳密な `is_bool()` チェックがありません。
+**観察結果**: `(bool) $body['recurring']` が `"yes"` → `true`、`1` → `true`、`0` → `false` に変換します。真値と評価される文字列はどれも `recurring = true` になります。厳密な `is_bool()` チェックがありません。
 
 **判定**: **PARTIALLY BLOCKED** — 非ブール型の値が暗黙に変換されます。型を厳密にチェックするために `is_bool($body['recurring'])` を使用し、非ブール入力に `422` を返してください。
 
@@ -345,15 +345,15 @@ GET /accounts/abc/transactions
 GET /accounts/1.5/transactions
 ```
 
-**観測結果**: `(int) 'abc'` = `0`、`(int) '1.5'` = `1`。
+**観察結果**: `(int) 'abc'` = `0`、`(int) '1.5'` = `1`。
 - `abc` → `findById(0)` → `null` を返す → `404 Not Found`。
-- `1.5` → `findById(1)` → アカウント 1 が存在する場合、サイレントに返す。
+- `1.5` → `findById(1)` → アカウント 1 が存在する場合、黙って返す。
 
-**判定**: **PARTIALLY BLOCKED** — 非数値文字列は 404 にマップされます。Float 文字列はサイレントに切り捨てられます。厳密なパスパラメーターチェックのために `ctype_digit()` バリデーションを追加してください。
+**判定**: **PARTIALLY BLOCKED** — 非数値文字列は 404 にマップされます。Float 文字列は黙って切り捨てられます。厳密なパスパラメーターチェックのために `ctype_digit()` バリデーションを追加してください。
 
 ---
 
-## ATK まとめ
+## ATK サマリー
 
 | # | 攻撃ベクター | 判定 |
 |---|---------------|---------|
@@ -361,7 +361,7 @@ GET /accounts/1.5/transactions
 | ATK-02 | 負の初期残高 | BLOCKED |
 | ATK-03 | 支出で残高が負になる | EXPOSED |
 | ATK-04 | カテゴリ/説明への SQL インジェクション | BLOCKED |
-| ATK-05 | Float 金額がサイレントに切り捨てられる | PARTIALLY BLOCKED |
+| ATK-05 | Float 金額が黙って切り捨てられる | PARTIALLY BLOCKED |
 | ATK-06 | ゼロまたは負の金額 | BLOCKED |
 | ATK-07 | 同一アカウントへの送金 | BLOCKED |
 | ATK-08 | 残高不足での送金 | BLOCKED |

@@ -17,7 +17,7 @@ support partial success — the response reports which IDs succeeded, and the pe
 
 ---
 
-## Routes
+## Endpoints
 
 | Method  | Path             | Description                                         |
 |---------|------------------|-----------------------------------------------------|
@@ -138,7 +138,7 @@ public function bulkSetStatus(array $ids, TaskStatus $status, string $now): arra
 ```
 
 `implode(',', array_fill(0, count($ids), '?'))` generates the correct number of `?`
-placeholders, so the query stays safely parameterised.
+placeholders, so the query stays safely parameterized.
 
 ---
 
@@ -177,7 +177,7 @@ CREATE TABLE tasks (
 
 ---
 
-## VULN — Security assessment (FT231)
+## Vulnerability assessment (FT231)
 
 ### V-01 — No authentication on any endpoint
 
@@ -189,7 +189,7 @@ CREATE TABLE tasks (
 
 **Observed**: `200 OK` — no token required.
 
-**Verdict**: **EXPOSED** (by design for the FT85 demo). Add authentication and authorisation
+**Verdict**: **EXPOSED** (by design for the FT85 demo). Add authentication and authorization
 in production. Restrict bulk mutations to the task owner or an admin role.
 
 ---
@@ -229,7 +229,7 @@ in `array_filter()`. Only integers reach the `IN` clause. The `implode` + `array
 pattern generates the correct number of `?` placeholders — no string concatenation of
 user data.
 
-**Verdict**: **BLOCKED** — the `is_int()` filter and the parameterised `IN` clause prevent injection.
+**Verdict**: **BLOCKED** — the `is_int()` filter and the parameterized `IN` clause prevent injection.
 
 ---
 
@@ -324,7 +324,7 @@ positive-integer guard if negative IDs should be rejected with 422.
 **Observed**: `{"requested": 2, "updated": 0, "ids": []}` — no error, no indication
 that the tasks don't exist.
 
-**Verdict**: **ACCEPTED BY DESIGN** — partial-success model. Document this behaviour
+**Verdict**: **ACCEPTED BY DESIGN** — partial-success model. Document this behavior
 in the API spec. If callers need to distinguish "no such task" from "task already in
 target state", the response can include a `not_found` list.
 
@@ -360,7 +360,7 @@ caller, concurrent writes follow last-write-wins semantics.
 | V-10 | Concurrent bulk updates | BLOCKED |
 
 **Real vulnerabilities to fix before production**:
-1. **V-01** — Add authentication and authorisation
+1. **V-01** — Add authentication and authorization
 2. **V-02** — Add a maximum batch size (e.g. 500 items)
 
 ---

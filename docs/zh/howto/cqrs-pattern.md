@@ -19,7 +19,7 @@
 
 ---
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 侧 | 描述 |
 |------|------|-----|------|
@@ -244,7 +244,7 @@ private function placeOrder(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-这种"先写后查"的模式使写入侧无需了解响应结构，并确保响应始终反映视图的投影（包括 `total_cents` 等计算字段）。
+这种“先写后查”的模式使写入侧无需了解响应结构，并确保响应始终反映视图的投影（包括 `total_cents` 等计算字段）。
 
 在创建 Command 之前先校验条目：
 
@@ -285,7 +285,7 @@ CQRS 增加了结构性开销。在以下情况下使用它：
 
 ## 相关操作指南
 
-- [`event-sourcing.md`](event-sourcing.md) ——由事件存储支持的 CQRS 写入侧
-- [`approval-workflow.md`](approval-workflow.md) ——订单状态转换的状态机
-- [`transactions.md`](transactions.md) ——将 Command 写入包裹在事务中
-- [`batch-api-partial-success.md`](batch-api-partial-success.md) ——带逐项结果的批量 Command
+- [`event-sourcing.md`](event-sourcing.md)——由事件存储支持的 CQRS 写入侧
+- [`approval-workflow.md`](approval-workflow.md)——订单状态转换的状态机
+- [`transactions.md`](transactions.md)——将 Command 写入包裹在事务中
+- [`batch-api-partial-success.md`](batch-api-partial-success.md)——带逐项结果的批量 Command

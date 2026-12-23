@@ -42,7 +42,7 @@ public function handle(ServerRequestInterface $request): ResponseInterface
 
 `PaginationQuery` is a readonly DTO with two properties: `limit: int` and `offset: int`.
 
-## Step 2 — Customise limits (optional)
+## Step 2 — Customize limits (optional)
 
 Pass `$defaultLimit` and `$maxLimit` to override the defaults (20 and 100):
 
@@ -83,9 +83,9 @@ No additional error handling is needed in the handler.
 
 `PaginationQueryParser::parse()` reads `getQueryParams()` from the PSR-7 request, casts values to
 `int`, validates them, and returns a `PaginationQuery` DTO. Non-numeric values are coerced to `0`
-(PHP's `(int)` casting behaviour); a non-numeric `limit` is then caught by the `limit < 1` check.
+(PHP's `(int)` casting behavior); a non-numeric `limit` is then caught by the `limit < 1` check.
 
-## Step 4 — Use `PaginationResponse` to standardise the envelope
+## Step 4 — Use `PaginationResponse` to standardize the envelope
 
 `PaginationResponse` is a readonly DTO that builds the standard list envelope. Use it instead of
 constructing the array manually:
@@ -172,7 +172,7 @@ when the parameter is absent or produces an empty list after filtering.
 these into `['key' => ['v1', 'v2']]` in `getQueryParams()`. The method returns `null` when the key is absent
 or the value is not an array.
 
-## See also
+## Related
 
 - `src/Example/Note/ListNotesHandler.php` — reference implementation using `PaginationResponse`
 - `src/Example/Tag/ListTagsHandler.php` — second example

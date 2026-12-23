@@ -2,11 +2,11 @@
 
 Implementierungsleitfaden für ein Gutscheinsystem mit Admin-RBAC, benutzerspezifischer Nutzungsverfolgung, Ablaufdatum und Obergrenzenkontrolle.
 
-## Überblick
+## Übersicht
 
 - Nur die Admin-Rolle kann Gutscheine erstellen und deaktivieren sowie Nutzungsverläufe einsehen
 - Normale Benutzer können jeden Gutschein nur einmal verwenden (`UNIQUE (coupon_id, user_id)`)
-- `discount_pct`: Ganzzahl von 1 bis 100 (Validierung erforderlich)
+- `discount_pct`: Integer von 1 bis 100 (Validierung erforderlich)
 - `max_uses = 0` bedeutet unbegrenzte Nutzung
 - `expires_at` ist ein ISO-8601-String (NULL = unbefristet)
 - user_id wird **ausschließlich aus dem X-User-Id-Header** entnommen (keine Body-Injection)
@@ -21,7 +21,7 @@ Implementierungsleitfaden für ein Gutscheinsystem mit Admin-RBAC, benutzerspezi
 | `GET` | `/coupons/{code}/uses` | Nutzungsverlauf auflisten | Admin |
 | `DELETE` | `/coupons/{code}` | Gutschein deaktivieren | Admin |
 
-## Datenbankdesign
+## Schema
 
 ```sql
 CREATE TABLE users (
@@ -172,7 +172,7 @@ aber die App-Schicht lehnt ungültige Werte schon vorher ab und gibt ein passend
 }
 ```
 
-## user_id-Injektions-Prävention
+## Injection von user_id verhindern
 
 user_id muss immer aus dem `X-User-Id`-Header entnommen werden.
 Das `user_id`-Feld im Request-Body wird ignoriert.

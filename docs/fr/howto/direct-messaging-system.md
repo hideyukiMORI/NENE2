@@ -22,7 +22,7 @@ Une API REST où :
 
 ---
 
-## Schéma de la base de données
+## Schéma
 
 ```sql
 CREATE TABLE users (
@@ -57,7 +57,7 @@ La contrainte `UNIQUE (initiator_id, recipient_id)` impose une conversation par 
 
 ---
 
-## Endpoints API
+## Endpoints
 
 | Méthode | Chemin                                   | Description                                       |
 |---------|------------------------------------------|---------------------------------------------------|
@@ -145,7 +145,7 @@ private function resolveActorId(ServerRequestInterface $request): int
 
 ---
 
-## Gestionnaire d'envoi de message
+## Handler d'envoi de message
 
 ```php
 private function sendMessage(ServerRequestInterface $request): ResponseInterface
@@ -185,7 +185,7 @@ private function sendMessage(ServerRequestInterface $request): ResponseInterface
 
 ---
 
-## Gestionnaire de lecture de messages — GET sans corps
+## Handler de lecture de messages — GET sans corps
 
 Pour les endpoints GET qui nécessitent une identité (`listMessages`, `listUserConversations`), l'acteur vient de l'en-tête `X-User-Id`. **Ne pas appeler `JsonRequestBodyParser::parse()` sur les requêtes GET** — il retourne 400 car les requêtes GET n'ont pas de corps JSON.
 
@@ -252,7 +252,7 @@ Les 12 tests de vulnérabilité passent. Aucune vulnérabilité trouvée.
 
 | Piège | Correction |
 |-------|-----------|
-| Appeler `JsonRequestBodyParser::parse()` sur les requêtes GET | L'appeler uniquement pour les gestionnaires POST/PUT/PATCH qui attendent un corps |
+| Appeler `JsonRequestBodyParser::parse()` sur les requêtes GET | L'appeler uniquement pour les handlers POST/PUT/PATCH qui attendent un corps |
 | `UNIQUE (initiator_id, recipient_id)` n'empêche pas que A→B et B→A soient stockées comme deux conversations | Chercher dans les deux sens avec une requête OR avant l'INSERT |
 | Vérifier le participant après la validité du contenu | Vérifier le participant *avant* le contenu pour éviter de divulguer des informations |
 | Accepter tout entier non nul comme ID d'acteur sans vérifier l'existence de l'utilisateur | Toujours vérifier `findUserById(actorId)` avant de vérifier la participation |
@@ -268,7 +268,7 @@ Les 12 tests de vulnérabilité passent. Aucune vulnérabilité trouvée.
 | Pas de contrainte `UNIQUE (initiator_id, recipient_id)` | Des requêtes concurrentes de démarrage de conversation créent des lignes en double pour la même paire |
 | Retourner 404 au lieu de 403 en cas d'accès par un non-participant | Révèle l'existence de l'ID de conversation aux non-participants |
 | Appeler `JsonRequestBodyParser::parse()` sur GET `/conversations/{id}/messages` | Les requêtes GET n'ont pas de corps ; le parseur retourne 400 |
-| Vérifier la validité du contenu avant la vérification du participant | Fuite d'informations — l'attaquant peut sonder les IDs de conversation valides en envoyant du contenu vide et en observant si la réponse est 403 ou 422 |
+| Vérifier la validité du contenu avant la vérification du participant | Fuite d'informations — l'attaquant peut sonder les ID de conversation valides en envoyant du contenu vide et en observant si la réponse est 403 ou 422 |
 | Utiliser `is_numeric()` sans cast vers `int` ni vérification `> 0` | `is_numeric("0")` est true ; l'ID utilisateur 0 serait traité comme valide |
 | Omettre la vérification d'existence de l'utilisateur avant la vérification de participant | `isParticipant()` vérifie uniquement les FK — les utilisateurs supprimés ou inexistants peuvent toujours apparaître si la DB n'a pas de cascade |
 | Autoriser n'importe quel utilisateur à lister les conversations d'un autre | IDOR — toujours vérifier `actorId === targetUserId` avant de retourner la liste de conversations |

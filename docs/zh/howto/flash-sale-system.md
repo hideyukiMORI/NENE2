@@ -2,19 +2,19 @@
 
 本指南介绍如何构建限时限量的特卖系统，用户可以在特卖窗口内以折扣价购买商品。
 
-**实地试验**：FT140
+**Field Trial**：FT140
 **NENE2 版本**：^1.5
-**涵盖主题**：时间窗口校验，使用 COUNT(*) 进行库存计数，UNIQUE 约束实现每用户一次购买，`match` 表达式处理状态，破解者思维攻击测试
+**涵盖主题**：时间窗口校验，使用 COUNT(*) 进行库存计数，UNIQUE 约束实现每用户一次购买，`match` 表达式处理状态，攻击者思维攻击测试
 
 ---
 
 ## 我们要构建的内容
 
-- `POST /products` — 创建商品
-- `POST /sales` — 创建限时特卖（product_id、price、quantity、starts_at、ends_at）
-- `GET /sales/{saleId}` — 查看特卖详情（含剩余数量和状态）
-- `POST /sales/{saleId}/purchase` — 在特卖进行期间购买（每个用户限一次）
-- `GET /sales/{saleId}/purchases` — 列出所有购买者
+- `POST /products`——创建商品
+- `POST /sales`——创建限时特卖（product_id、price、quantity、starts_at、ends_at）
+- `GET /sales/{saleId}`——查看特卖详情（含剩余数量和状态）
+- `POST /sales/{saleId}/purchase`——在特卖进行期间购买（每个用户限一次）
+- `GET /sales/{saleId}/purchases`——列出所有购买者
 
 ---
 
@@ -135,9 +135,9 @@ $status = match (true) {
 
 ---
 
-## 破解者攻击测试结果（FT140）
+## 攻击测试结果（FT140）
 
-| ID | 攻击 | 期望 | 结果 |
+| ID | 攻击 | 预期 | 结果 |
 |----|------|------|------|
 | ATK-01 | 商品名称 SQL 注入 | 201（原样存储） | 通过 |
 | ATK-02 | 无 X-User-Id 购买 | 400 | 通过 |
@@ -158,7 +158,7 @@ $status = match (true) {
 
 ## 常见陷阱
 
-| 陷阱 | 解决方案 |
+| 陷阱 | 修复方法 |
 |------|----------|
 | 可变 `remaining` 列在并发下失准 | 从 `purchases` 表计数，读取时计算 `remaining` |
 | API 允许 quantity=0 | 在处理器中校验 `$quantity > 0`；schema 中也添加 `CHECK (quantity > 0)` |

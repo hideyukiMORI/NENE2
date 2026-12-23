@@ -20,7 +20,7 @@ Magic Link 认证的工作流程如下：
 | `POST` | `/auth/logout` | 使会话失效（始终返回 204） |
 | `GET` | `/me` | 获取已认证用户信息 |
 
-## 数据库设计
+## 数据库结构
 
 ```sql
 CREATE TABLE users (
@@ -44,7 +44,7 @@ CREATE TABLE auth_sessions (
     user_id INTEGER NOT NULL,
     session_token_hash TEXT NOT NULL UNIQUE,  -- 存储 SHA-256 哈希
     expires_at TEXT NOT NULL,                  -- 24 小时有效期
-    revoked_at TEXT,                           -- 注销时设置
+    revoked_at TEXT,                           -- 登出时设置
     created_at TEXT NOT NULL,
     FOREIGN KEY (user_id) REFERENCES users(id)
 );
@@ -102,10 +102,10 @@ $this->repository->markMagicLinkUsed($linkId, $now);
 
 同一个 Magic Link 不能被使用两次。这样可防止被截获的链接遭到重用。
 
-### 使会话失效（注销）
+### 使会话失效（登出）
 
 ```php
-// 注销始终返回 204 — 不泄露会话是否存在
+// 登出始终返回 204 — 不泄露会话是否存在
 if ($session !== null && $session['revoked_at'] === null) {
     $this->repository->revokeSession((int) $session['id'], date('c'));
 }
@@ -179,6 +179,6 @@ $sessionExpiresAt = date('c', time() + 86400);  // 会话：24 小时
 ## 生产环境注意事项
 
 - **邮件发送**：本 FT 中将 `token` 包含在响应中（用于测试）。生产环境中应通过 SMTP 发送到用户的邮箱，并从响应中删除令牌。
-- **速率限制**：对 `/auth/request` 的请求按 IP / 邮箱进行速率限制。
+- **限流**：对 `/auth/request` 的请求按 IP / 邮箱进行限流。
 - **使旧的未使用链接失效**：当同一邮箱多次调用 `/auth/request` 时，考虑显式使旧的未使用链接失效。
 - **必须使用 HTTPS**：Magic Link 令牌包含在 URL 参数中，因此必须使用 HTTPS（防止中间人攻击）。

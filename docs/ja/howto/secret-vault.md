@@ -1,11 +1,11 @@
 # ハウツー: パーソナルシークレットボールト API
 
 HMAC による整合性検証、IDOR 防止、管理者専用のメタデータアクセスを備えた、ユーザーごとのキーバリューストレージを実演します。
-フィールドトライアル: FT195 (`../NENE2-FT/vaultlog/`)。VULN-A〜L セキュリティ監査を含みます。
+Field Trial: FT195 (`../NENE2-FT/vaultlog/`)。VULN-A〜VULN-L セキュリティ監査を含みます。
 
 ---
 
-## パターンサマリー
+## パターンまとめ
 
 | 懸念事項 | アプローチ |
 |---|---|
@@ -15,11 +15,11 @@ HMAC による整合性検証、IDOR 防止、管理者専用のメタデータ�
 | キーバリデーション | `preg_match('/\A[a-z0-9_-]{1,64}\z/', $key)` — 安全で ReDoS リスクなし |
 | ユーザー ID バリデーション | `ctype_digit()` + 長さガード + `> 0` チェック |
 | 管理者キー | `hash_equals()` による定数時間比較、空キーではフェイルクローズ |
-| アップサート | `UNIQUE(user_id, key_name)` → 初回の書き込みは保存（201）、2 回目以降は更新（200） |
+| upsert | `UNIQUE(user_id, key_name)` → 初回の書き込みは保存（201）、2 回目以降は更新（200） |
 
 ---
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 認証 | 説明 |
 |---|---|---|---|
@@ -32,7 +32,7 @@ HMAC による整合性検証、IDOR 防止、管理者専用のメタデータ�
 
 ---
 
-## データベーススキーマ
+## スキーマ
 
 ```sql
 CREATE TABLE vault_entries (
@@ -135,7 +135,7 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 
 ---
 
-## アップサートパターン
+## upsert パターン
 
 ```php
 public function store(int $userId, string $key, string $value): string
@@ -155,7 +155,7 @@ public function store(int $userId, string $key, string $value): string
 
 ---
 
-## VULN-A〜L 結果
+## VULN-A〜VULN-L 結果
 
 | チェック | テスト | 結果 |
 |---|---|---|
@@ -164,7 +164,7 @@ public function store(int $userId, string $key, string $value): string
 | VULN-C | 一覧が自分のエントリのみ返す | PASS — WHERE user_id スコープ |
 | VULN-D | 管理者キーのブルートフォース/バイパス | PASS — hash_equals + フェイルクローズ |
 | VULN-E | 値への XSS | PASS — そのまま保存されるが、レスポンスは HTML ではなく JSON |
-| VULN-F | キーアップサートのべき等性 | PASS — 最後の書き込みが優先され、重複なし |
+| VULN-F | キー upsert の冪等性 | PASS — 最後の書き込みが優先され、重複なし |
 | VULN-G | キーのパストラバーサル | PASS — パターンが `..` とスラッシュを拒否 |
 | VULN-H | 負またはゼロのユーザー ID | PASS — ctype_digit + > 0 ガード |
 | VULN-I | 非常に大きなユーザー ID（オーバーフロー） | PASS — strlen > 18 ガード |
@@ -174,7 +174,7 @@ public function store(int $userId, string $key, string $value): string
 
 ---
 
-## テストノート
+## テスト上の注意
 
 - `AppFactory::create(?PDO, ?string adminKey, ?string hmacSecret)` — すべてユニットテスト用に注入可能。
 - `withParsedBody($body)` はテストヘルパーで必須（Nyholm PSR-7 は JSON を自動パースしない）。

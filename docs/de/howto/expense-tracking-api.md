@@ -57,7 +57,7 @@ if ($category === null) {
 }
 ```
 
-Kategorien sind Freitext-Strings (kein geschlossenes Enum). Jeder nicht-leere String ist gültig, sodass Kategorien wie `"food"`, `"transport"`, `"entertainment"` ohne Schemaänderungen möglich sind.
+Kategorien sind Freitext-Strings (kein geschlossenes Enum). Jeder nicht leere String ist gültig, sodass Kategorien wie `"food"`, `"transport"`, `"entertainment"` ohne Schemaänderungen möglich sind.
 
 ## Monatliche Zusammenfassung — YYYY-MM-Format
 
@@ -75,7 +75,7 @@ return $this->json->create([
 
 Monatsparameter-Format: `YYYY-MM`. Die Abfrage aggregiert alle Ausgaben in diesem Monat, gruppiert nach Kategorie.
 
-## Paginierung — Offset-basiert
+## Paginierung — Offsetbasiert
 
 ```php
 $pagination = PaginationQueryParser::parse($request);
@@ -123,11 +123,11 @@ Alle Filterparameter sind optional. Der Wert null bedeutet "kein Filter für die
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | `/expenses/{id}` vor `/expenses/summary` registrieren | `"summary"` wird als `id` interpretiert; Summary-Endpunkt nicht erreichbar |
 | `amount` als FLOAT speichern | Gleitkommagenauigkeit: `0.1 + 0.2 ≠ 0.3`; Integer-Cent verwenden |
-| Beliebigen Datumsstring akzeptieren (ISO 8601 mit Zeit) | Inkonsistente Datumsvergleiche in WHERE-Klauseln |
+| Beliebigen Datums-String akzeptieren (ISO 8601 mit Zeit) | Inkonsistente Datumsvergleiche in WHERE-Klauseln |
 | Geschlossenes Kategorie-Enum | Neue Kategorien erfordern Schemamigration |
 | `isset($body['field'])` für PATCH | `isset()` gibt bei `null` false zurück; `array_key_exists()` verwenden |
 | Zählabfrage ohne dieselben Filter wie die Listenabfrage | Die Gesamtzahl der Paginierung stimmt nicht mit der tatsächlichen gefilterten Anzahl überein |

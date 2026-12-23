@@ -7,7 +7,7 @@ SQLite の組み込み FTS5 拡張を使った全文検索（FTS）を実演し�
 
 ---
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |--------|------|------|
@@ -221,7 +221,7 @@ FTS5 は検索が主要機能である大規模なデータセットに適して
 
 ---
 
-## 関連 howto
+## 関連ハウツー
 
 - [`use-fts5-search.md`](use-fts5-search.md) — 既存のテーブルへの FTS5 の追加
 - [`search-autocomplete.md`](search-autocomplete.md) — LIKE ベースのプレフィックスオートコンプリート（searchlog FT157）

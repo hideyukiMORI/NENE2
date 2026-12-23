@@ -125,7 +125,7 @@ Then `available = capacity - reserved`. Never fetch all reservations to count th
 The explicit check-then-insert pattern has a **TOCTOU (Time-of-Check / Time-of-Use) window**:
 two concurrent requests can both pass the capacity check and then both try to insert.
 
-| Database | Behaviour |
+| Database | Behavior |
 |---|---|
 | **SQLite** | Per-database write serialization: only one write runs at a time. For the same user, the second INSERT hits the UNIQUE constraint and throws `DatabaseConstraintException`. For different users the constraint does not fire, so capacity still needs the transaction below. |
 | **PostgreSQL** under high concurrency | Two requests with different `user_id` values can both pass the `available > 0` check and both INSERT, exceeding capacity by 1. The UNIQUE constraint does not fire (different users). |

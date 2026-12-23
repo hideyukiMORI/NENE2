@@ -1,8 +1,8 @@
 # ハウツー: ステートマシンワークフロー API
 
-> **FT リファレンス**: FT349 (`NENE2-FT/workflowlog`) — ハードコードされたトランジションマップ、レスポンス内の `allowed_next`、トランジション履歴ログ、終端状態強制、一覧のステートフィルターを持つステートマシンワークフローインスタンス、13 テスト PASS。
+> **FT リファレンス**: FT349 (`NENE2-FT/workflowlog`) — ハードコードされた遷移マップ、レスポンス内の `allowed_next`、遷移履歴ログ、終端状態強制、一覧の状態フィルターを持つステートマシンワークフローインスタンス、13 テスト PASS。
 
-このガイドでは、ステートマシンを使ったワークフローエンジンの構築方法を説明します: 許可されたステートトランジションを定義し、ワークフローインスタンスを作成し、実行者（アクター）を記録しながら状態を遷移させ、完全なトランジション履歴をログに記録します。
+このガイドでは、ステートマシンを使ったワークフローエンジンの構築方法を説明します: 許可された状態遷移を定義し、ワークフローインスタンスを作成し、実行者（アクター）を記録しながら状態を遷移させ、完全な遷移履歴をログに記録します。
 
 ## スキーマ
 
@@ -52,7 +52,7 @@ draft ──┬──► submitted ──┬──► approved ──► fulfill
 | `POST` | `/workflows/{workflow}/instances`                 | ワークフローインスタンスを作成する |
 | `GET`  | `/workflows/{workflow}/instances`                 | インスタンスを一覧表示する        |
 | `GET`  | `/workflows/{workflow}/instances/{id}`            | インスタンスを履歴付きで取得する  |
-| `POST` | `/workflows/{workflow}/instances/{id}/transition` | ステートトランジションを実行する  |
+| `POST` | `/workflows/{workflow}/instances/{id}/transition` | 状態遷移を実行する  |
 
 ## インスタンスの作成
 
@@ -72,7 +72,7 @@ POST /workflows/order/instances
 }
 ```
 
-`allowed_next` はトランジションマップから計算されます — 常に現在の状態を反映します。
+`allowed_next` は遷移マップから計算されます — 常に現在の状態を反映します。
 
 ### 不明なワークフロー → 404
 
@@ -125,10 +125,10 @@ GET /workflows/order/instances/1
 
 `history` は常に時系列順（`occurred_at` の昇順）で返されます。一覧エンドポイントはパフォーマンスのために `history` を省略します。
 
-## トランジションの実行
+## 遷移の実行
 
 ```php
-// 有効なトランジション
+// 有効な遷移
 POST /workflows/order/instances/1/transition
 {"to_state": "submitted", "actor": "alice"}
 
@@ -153,7 +153,7 @@ POST .../transition  {"to_state": "fulfilled", "actor": "warehouse"} → fulfill
 → {"current_state": "fulfilled", "allowed_next": [], ...}
 ```
 
-### 無効なトランジション → 409
+### 無効な遷移 → 409
 
 ```php
 // draft → approved（先に submitted を経由する必要がある）
@@ -168,14 +168,14 @@ POST .../transition  {"to_state": "approved", "actor": "alice"}
 ### 終端状態 → 409
 
 ```php
-// cancelled は終端 — トランジション不可
+// cancelled は終端 — 遷移不可
 POST .../transition  {"to_state": "draft", "actor": "alice"}
-→ 409  // "cancelled" には許可されたトランジションがない
+→ 409  // "cancelled" には許可された遷移がない
 ```
 
 ## 実装
 
-### WorkflowDefinition — トランジションマップ
+### WorkflowDefinition — 遷移マップ
 
 ```php
 final class WorkflowDefinition
@@ -213,7 +213,7 @@ final class WorkflowDefinition
 }
 ```
 
-### トランジションハンドラー
+### 遷移ハンドラー
 
 ```php
 public function transition(int $id, string $toState, string $actor): ?WorkflowInstance
@@ -232,7 +232,7 @@ public function transition(int $id, string $toState, string $actor): ?WorkflowIn
         return false;  // → 409 無効または終端
     }
 
-    // インスタンスを更新 + トランジションログを挿入（アトミックにするには両方をトランザクションで囲む）
+    // インスタンスを更新 + 遷移ログを挿入（アトミックにするには両方をトランザクションで囲む）
     $this->db->execute(
         'UPDATE instances SET current_state = ?, updated_at = ? WHERE id = ?',
         [$toState, $now, $id],
@@ -246,7 +246,7 @@ public function transition(int $id, string $toState, string $actor): ?WorkflowIn
 }
 ```
 
-`allowed_next` は常にトランジションマップから計算され、保存されません — `current_state` と一貫性が保たれます。
+`allowed_next` は常に遷移マップから計算され、保存されません — `current_state` と一貫性が保たれます。
 
 ---
 
@@ -254,9 +254,9 @@ public function transition(int $id, string $toState, string $actor): ?WorkflowIn
 
 | アンチパターン | リスク |
 |---|---|
-| `allowed_next` を DB に保存する | トランジションマップが変わると古くなる; 常に現在の状態から計算すること |
-| allowlist チェックなしで自由形式の `to_state` を許可する | 攻撃者がワークフローロジックをバイパスして状態を任意の値に設定できる |
-| トランジションログをスキップする | 監査証跡がない; ワークフロー履歴を再構築できず、スタックしたインスタンスをデバッグできない |
-| 終端状態で空でない `allowed_next` を返す                 | 呼び出し元を誤解させる; 終端状態は常に空の `allowed_next` を持つ                                                |
-| 無効なトランジションに 404 を返す | 404 では「インスタンスが見つからない」のか「トランジションが許可されていない」のかを区別できない; 後者には 409 を使うこと |
-| インスタンステーブルに `workflow` フィールドがない | 異なるワークフロータイプのインスタンスを区別できない; ワークフローをまたぐクエリもできない |
+| `allowed_next` を DB に保存する | 遷移マップが変わると古くなる。常に現在の状態から計算すること |
+| 許可リストチェックなしで自由形式の `to_state` を許可する | 攻撃者がワークフローロジックをバイパスして状態を任意の値に設定できる |
+| 遷移ログをスキップする | 監査証跡がない。ワークフロー履歴を再構築できず、スタックしたインスタンスをデバッグできない |
+| 終端状態で空でない `allowed_next` を返す                 | 呼び出し元を誤解させる。終端状態は常に空の `allowed_next` を持つ                                                |
+| 無効な遷移に 404 を返す | 404 では「インスタンスが見つからない」のか「遷移が許可されていない」のかを区別できない。後者には 409 を使うこと |
+| インスタンステーブルに `workflow` フィールドがない | 異なるワークフロータイプのインスタンスを区別できない。ワークフローをまたぐクエリもできない |

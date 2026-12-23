@@ -27,7 +27,7 @@ CREATE TABLE inbound_events (
 );
 ```
 
-## Routes
+## Endpoints
 
 | Method | Path | Description |
 |--------|------|-------------|

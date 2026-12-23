@@ -1,6 +1,6 @@
 # DB 付きエンドポイントを追加する
 
-このガイドでは、NENE2 のドメインレイヤーパターンに従って、データベースを読み書きするエンドポイントを追加する方法を説明します。
+このガイドでは、NENE2 のドメイン層パターンに従って、データベースを読み書きするエンドポイントを追加する方法を説明します。
 
 **前提条件**: ルートが登録された動作する NENE2 アプリケーションがあること。まだの場合は [カスタムルートを追加する](./add-custom-route.md) から始めてください。
 
@@ -223,7 +223,7 @@ $app = (new RuntimeApplicationFactory(
 // ... リクエスト処理（チュートリアルと同じ）
 ```
 
-> **本番向け注記**: 大きなアプリケーションでは、ワイヤリングをサービスプロバイダーに移し、
+> **本番向け注記**: 大きなアプリケーションでは、配線をサービスプロバイダーに移し、
 > 生の PDO 接続文字列の代わりに型付き設定オブジェクトを注入してください。
 > 完全なパターンについては `src/DependencyInjection/` と `docs/development/domain-layer.md` を参照してください。
 
@@ -338,7 +338,7 @@ preg_match('#^[a-z]+/[a-z]+\z#', $contentType);
 [$type, $subtype] = explode('/', $contentType, 2) + [null, null];
 ```
 
-`\z` アンカーは対象文字列の最後の位置にのみ一致します（末尾の改行は許容しません）。Content-Type / MIME / スラグのバリデーションでは、通常これが望ましい動作です。
+`\z` アンカーは対象文字列の最後の位置にのみ一致します（末尾の改行は許容しません）。Content-Type / MIME / スラッグのバリデーションでは、通常これが望ましい動作です。
 
 ---
 
@@ -355,7 +355,7 @@ src/
       GetProductByIdUseCase.php      ← ビジネスロジック
       PdoProductRepository.php       ← SQL 実装
 public/
-  index.php                        ← ワイヤリング + ルート
+  index.php                        ← 配線 + ルート
 ```
 
 各リソースには専用のディレクトリを作ります。ハンドラーは薄く、ユースケースは 1 つの操作に集中させます。
@@ -625,7 +625,7 @@ MySQL は `INSERT OR IGNORE` をサポートしません。代わりに `INSERT 
 
 ## UNIQUE 制約違反の処理
 
-**v1.5.23** 以降、`PdoDatabaseQueryExecutor` は制約違反（UNIQUE、FK、NOT NULL、CHECK）を自動的に検出し、汎用の `DatabaseConnectionException` の代わりに `DatabaseConstraintException` をスローします。型で捕捉してください。メッセージ文字列を調べる必要はありません:
+**v1.5.23** 以降、`PdoDatabaseQueryExecutor` は制約違反（UNIQUE、FK、NOT NULL、CHECK）を自動的に検出し、汎用の `DatabaseConnectionException` の代わりに `DatabaseConstraintException` をスローします。型でキャッチしてください。メッセージ文字列を調べる必要はありません:
 
 ```php
 use Nene2\Database\DatabaseConstraintException;
@@ -648,9 +648,9 @@ public function vote(int $pollId, string $voterKey): void
 
 `DatabaseConstraintException extends DatabaseConnectionException` であるため、既存の `catch (DatabaseConnectionException)` ブロックには影響しません。
 
-### アップサートパターン
+### upsert パターン
 
-挿入または更新（アップサート）を行うには、`DatabaseConstraintException` を捕捉して、代わりに更新します:
+挿入または更新（upsert）を行うには、`DatabaseConstraintException` をキャッチして、代わりに更新します:
 
 ```php
 try {
@@ -803,7 +803,7 @@ $rows = $this->executor->fetchAll($sql, [$query . '*', $limit, $offset]);
 SQLite で、`HAVING` とバインドした `?` パラメーターを使って集計結果をフィルターすると、PDO は値を**文字列**としてバインドします。すると SQLite は整数とテキスト値を比較することになり、整数は常にどのテキストよりも前に並ぶため、誤った結果になります:
 
 ```php
-// 誤り — PDO は閾値を文字列 "5" としてバインドする
+// 誤り — PDO はしきい値を文字列 "5" としてバインドする
 // SQLite はすべての整数をどのテキストよりも前に並べるため、10 <= "5" が TRUE になる
 $rows = $executor->fetchAll(
     "SELECT ..., SUM(qty) AS total

@@ -1,6 +1,6 @@
 # How-to : Système de liste d'attente
 
-> **Référence FT** : FT287 (`NENE2-FT/waitlistlog`) — Système de liste d'attente : contrainte UNIQUE(user_id) pour une entrée par utilisateur, machine d'états waiting→approved/declined, garde `isTerminal()`, `/waitlist/me` enregistré avant `/{id}` pour éviter la capture de route, authentification `X-Admin-Key`, suivi de position dans la file, 39 tests / 98 assertions PASS.
+> **Référence FT** : FT287 (`NENE2-FT/waitlistlog`) — Système de liste d'attente : contrainte UNIQUE(user_id) pour une entrée par utilisateur, machine à états waiting→approved/declined, garde `isTerminal()`, `/waitlist/me` enregistré avant `/{id}` pour éviter la capture de route, authentification `X-Admin-Key`, suivi de position dans la file, 39 tests / 98 assertions PASS.
 
 Ce guide montre comment construire un système de liste d'attente où les utilisateurs rejoignent une file et les administrateurs approuvent ou refusent les entrées.
 
@@ -11,13 +11,13 @@ CREATE TABLE IF NOT EXISTS waitlist_entries (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id    INTEGER NOT NULL UNIQUE,   -- une entrée par utilisateur
     status     TEXT    NOT NULL DEFAULT 'waiting',  -- waiting | approved | declined
-    note       TEXT,                               -- note optionnelle fournie par l'utilisateur (max 500 chars)
+    note       TEXT,                               -- note facultative fournie par l'utilisateur (max 500 chars)
     created_at TEXT    NOT NULL,
     updated_at TEXT    NOT NULL
 );
 ```
 
-`user_id UNIQUE` garantit une seule entrée par utilisateur au niveau DB — aucune vérification applicative n'est nécessaire pour se prémunir contre les conditions de concurrence.
+`user_id UNIQUE` garantit une seule entrée par utilisateur au niveau DB — aucune vérification applicative n'est nécessaire pour se prémunir contre les conditions de course.
 
 ## Endpoints
 
@@ -44,7 +44,7 @@ $this->router->post('/waitlist/{id}/approve', $this->handleApprove(...));
 $this->router->get('/waitlist/me', $this->handleMe(...));  // jamais atteint
 ```
 
-## Cycle de vie du statut
+## Machine à états
 
 ```
 waiting ──────→ approved (terminal)
@@ -149,7 +149,7 @@ private function resolveNote(mixed $raw): ?string
 }
 ```
 
-Les notes sont optionnelles (null si absentes/vides), max 500 caractères, tronquées (non rejetées) si trop longues.
+Les notes sont facultatives (null si absentes/vides), max 500 caractères, tronquées (non rejetées) si trop longues.
 
 ---
 
@@ -159,7 +159,7 @@ Les notes sont optionnelles (null si absentes/vides), max 500 caractères, tronq
 |---|---|
 | Pas de contrainte `UNIQUE(user_id)` | Des inscriptions concurrentes créent des entrées dupliquées ; condition de course |
 | Enregistrer `/{id}` avant `/me` | `/waitlist/me` devient inaccessible — capturé par `{id}` qui correspond à `"me"` |
-| Autoriser la transition depuis l'état terminal | Une entrée approuvée peut être refusée après l'octroi de l'accès ; machine d'états incohérente |
+| Autoriser la transition depuis l'état terminal | Une entrée approuvée peut être refusée après l'octroi de l'accès ; machine à états incohérente |
 | Autoriser le départ depuis l'état terminal | L'utilisateur approuvé part ; l'octroi d'accès devient orphelin |
 | Retourner la position en comptant toutes les entrées par `id ASC` | Compte les utilisateurs approuvés/refusés ; le numéro de position est trompeur |
 | Stocker la clé admin en DB | La rotation de clé nécessite une mise à jour DB ; utiliser une variable d'environnement |

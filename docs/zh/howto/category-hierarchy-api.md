@@ -247,7 +247,7 @@ DELETE FROM categories WHERE id = ?
 
 ---
 
-## ATK 评估——破解者思维攻击测试
+## ATK 评估——攻击者思维攻击测试
 
 ### ATK-01 — 通过父 ID 操作创建循环引用 🚫 BLOCKED
 
@@ -294,7 +294,7 @@ DELETE FROM categories WHERE id = ?
 ### ATK-07 — 深层链 CTE 深度炸弹 ✅ SAFE
 
 **攻击**：攻击者创建 1000+ 层深的链，使递归 CTE 查询的开销变大。
-**结果**：SAFE——SQLite 没有为 CTE 设置默认递归限制，因此非常长的链只会使每次遍历变慢。实际上，速率限制和每个请求只能创建一个节点的成本使此操作不切实际。在生产部署中，应在插入时添加 `MAX_DEPTH` 保护（例如，拒绝 `depth > 20`）。
+**结果**：SAFE——SQLite 没有为 CTE 设置默认递归限制，因此非常长的链只会使每次遍历变慢。实际上，限流和每个请求只能创建一个节点的成本使此操作不切实际。在生产部署中，应在插入时添加 `MAX_DEPTH` 保护（例如，拒绝 `depth > 20`）。
 
 ---
 
@@ -326,14 +326,14 @@ DELETE FROM categories WHERE id = ?
 
 ---
 
-### ATK-12 — hasChildren 检查和子节点插入之间的竞争条件 🚫 BLOCKED
+### ATK-12 — hasChildren 检查和子节点插入之间的竞态条件 🚫 BLOCKED
 
 **攻击**：两个并发请求：一个检查 `hasChildren()`（返回 false）并继续删除；另一个在删除执行前创建新子节点。
 **结果**：BLOCKED——数据库层面的 `ON DELETE RESTRICT` 外键约束在 `DELETE` 执行时如果存在子行则阻止删除。即使应用层的 `hasChildren()` 检查发生竞争，数据库约束仍是最后的防线。
 
 ---
 
-### ATK 总结
+### ATK 汇总
 
 | ID | 攻击 | 结果 |
 |----|------|------|
@@ -348,9 +348,9 @@ DELETE FROM categories WHERE id = ?
 | ATK-09 | 子节点端点意外暴露子树 | ✅ SAFE |
 | ATK-10 | 超大 name 字段导致内存耗尽 | ✅ SAFE（大小限制中间件） |
 | ATK-11 | 顺序子树修剪 | ✅ SAFE（有效操作） |
-| ATK-12 | hasChildren + 子节点插入竞争条件 | 🚫 BLOCKED |
+| ATK-12 | hasChildren + 子节点插入竞态条件 | 🚫 BLOCKED |
 
-**8 BLOCKED，4 SAFE，0 EXPOSED** — 无严重发现。在生产部署中，应在插入时添加 `MAX_DEPTH` 保护。
+**8 BLOCKED，4 SAFE，0 EXPOSED**——无严重发现。在生产部署中，应在插入时添加 `MAX_DEPTH` 保护。
 
 ---
 
@@ -361,6 +361,6 @@ DELETE FROM categories WHERE id = ?
 | 每次请求都通过统计祖先数量来计算 depth | 每个分类会产生 O(depth) 次额外查询；应使用已存储的 `depth` 列 |
 | 允许更新 parent_id（重新关联父节点）而不重新计算子树深度 | 整个子树的存储 `depth` 值变得过时/错误 |
 | 父外键无 `ON DELETE RESTRICT` | 应用程序的 bug 会在没有任何提示的情况下使子行变成孤儿记录 |
-| 查询不存在的分类的祖先/后代时返回 200 和空列表 | 调用者无法区分"无祖先"和"分类不存在" |
+| 查询不存在的分类的祖先/后代时返回 200 和空列表 | 调用者无法区分“无祖先”和“分类不存在” |
 | 接受客户端输入的 `depth` | 攻击者将深子节点的 `depth` 设为 0，破坏树的不变量 |
 | 无 CTE 递归限制或插入时的 MAX_DEPTH 上限 | 深层链使每次递归 CTE 查询变慢 |

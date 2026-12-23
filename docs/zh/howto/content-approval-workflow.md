@@ -1,13 +1,13 @@
 # 操作指南：内容审批工作流
 
 > **FT 参考**：FT248（`NENE2-FT/flowlog`）——内容审批工作流 API
-> **ATK**：FT248——破解者思维攻击测试（ATK-01 至 ATK-12）
+> **ATK**：FT248——攻击者思维攻击测试（ATK-01 至 ATK-12）
 
-本指南演示帖子的发布生命周期，其中 `PostStatus` `BackedEnum` 通过 `canTransitionTo()` 管理状态转换图，无效转换抛出 `InvalidTransitionException → 409`，拒绝时携带可选原因。包含完整的破解者思维攻击评估。
+本指南演示帖子的发布生命周期，其中 `PostStatus` `BackedEnum` 通过 `canTransitionTo()` 管理状态转换图，无效转换抛出 `InvalidTransitionException → 409`，拒绝时携带可选原因。包含完整的攻击者思维攻击评估。
 
 ---
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 描述 |
 |------|------|------|
@@ -139,7 +139,7 @@ if ($raw !== '') {
 
 ---
 
-## ATK——破解者思维攻击测试（FT248）
+## ATK 评估——攻击者思维攻击测试（FT248）
 
 ### ATK-01 — 无认证：任何人都可以批准或拒绝任何帖子
 
@@ -323,7 +323,7 @@ curl -X POST http://localhost:8200/posts/1/reject  # 第二次拒绝
 
 ---
 
-## ATK 总结
+## ATK 汇总
 
 | # | 攻击向量 | 结论 |
 |---|---------|------|
@@ -341,15 +341,15 @@ curl -X POST http://localhost:8200/posts/1/reject  # 第二次拒绝
 | ATK-12 | 双重拒绝 | BLOCKED |
 
 **投入生产前需要修复的真实漏洞**：
-1. **ATK-01** ——添加认证和基于角色的授权（审核人员角色用于批准/拒绝）
-2. **ATK-06** ——从已验证的身份中获取 `author`，绝不从请求体中获取
-3. **ATK-09** ——为 ID 路径参数添加 `ctype_digit()` 保护
+1. **ATK-01**——添加认证和基于角色的授权（审核人员角色用于批准/拒绝）
+2. **ATK-06**——从已验证的身份中获取 `author`，绝不从请求体中获取
+3. **ATK-09**——为 ID 路径参数添加 `ctype_digit()` 保护
 
 ---
 
 ## 相关操作指南
 
-- [`state-machine-audit-log.md`](state-machine-audit-log.md) ——带审计历史和 InvalidTransitionException 的状态转换
-- [`approval-workflow.md`](approval-workflow.md) ——多个审批人的审批请求
-- [`step-workflow-approval.md`](step-workflow-approval.md) ——带有序步骤的多步骤工作流
-- [`content-draft-lifecycle.md`](content-draft-lifecycle.md) ——草稿/发布生命周期模式
+- [`state-machine-audit-log.md`](state-machine-audit-log.md)——带审计历史和 InvalidTransitionException 的状态转换
+- [`approval-workflow.md`](approval-workflow.md)——多个审批人的审批请求
+- [`step-workflow-approval.md`](step-workflow-approval.md)——带有序步骤的多步骤工作流
+- [`content-draft-lifecycle.md`](content-draft-lifecycle.md)——草稿/发布生命周期模式

@@ -19,7 +19,7 @@ Ce guide explique comment construire un système de gestion d'articles avec une 
 
 ---
 
-## Schéma de la base de données
+## Schéma
 
 ```sql
 CREATE TABLE articles (
@@ -67,7 +67,7 @@ enum ArticleStatus: string
 }
 ```
 
-Le gestionnaire lit le statut actuel, appelle la méthode de garde et retourne 422 si la transition est invalide :
+Le handler lit le statut actuel, appelle la méthode de garde et retourne 422 si la transition est invalide :
 
 ```php
 $status = ArticleStatus::tryFrom($article['status']) ?? ArticleStatus::Draft;
@@ -115,7 +115,7 @@ Un `id` plus élevé signifie que l'article a été créé plus tard ; cela revi
 | Piège | Correction |
 |-------|-----------|
 | Retourner 403 pour les lectures de brouillon par des non-auteurs | Retourner 404 — évite de révéler que l'article existe |
-| Autoriser la réouverture `published → draft` | `canEdit()` retourne false sauf pour `Draft` ; pas d'endpoint "dépublication" |
+| Autoriser la réouverture `published → draft` | `canEdit()` retourne false sauf pour `Draft` ; pas d'endpoint « dépublication » |
 | Publier un article déjà publié | `canPublish()` retourne false pour `Published` → 422 |
 | Archiver un brouillon | `canArchive()` retourne false sauf pour `Published` → 422 |
-| Ordre de liste non déterministe au même timestamp | Ajouter `id DESC` comme tri secondaire |
+| Ordre de liste non déterministe au même horodatage | Ajouter `id DESC` comme tri secondaire |

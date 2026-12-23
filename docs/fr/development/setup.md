@@ -21,9 +21,9 @@ Ouvrez `.env` et ajustez les valeurs si nécessaire. Les valeurs par défaut fon
 
 Variables d'environnement principales :
 
-| Variable | Défaut | Utilité |
+| Variable | Valeur par défaut | Rôle    |
 |---|---|---|
-| `APP_ENV` | `local` | Environnement d'exécution |
+| `APP_ENV` | `local` | Runtime |
 | `NENE2_MACHINE_API_KEY` | *(vide)* | Laisser vide pour désactiver l'authentification des clients machine en développement local |
 | `DB_ADAPTER` | `mysql` | `sqlite` ou `mysql` |
 | `DB_HOST` | `127.0.0.1` | Valeur par défaut côté hôte ; définissez-la à `mysql` (le nom du service Docker Compose) pour atteindre MySQL depuis le conteneur `app` |
@@ -66,7 +66,7 @@ Autres endpoints locaux utiles :
 | URL | Description |
 |---|---|
 | `http://localhost:8200/` | Informations sur le framework |
-| `http://localhost:8200/health` | Contrôle d'état (health check) |
+| `http://localhost:8200/health` | health check |
 | `http://localhost:8200/examples/ping` | Exemple ping |
 | `http://localhost:8200/examples/notes/{id}` | Note par ID (nécessite une base de données) |
 | `http://localhost:8200/openapi.php` | YAML OpenAPI brut |
@@ -78,7 +78,7 @@ Autres endpoints locaux utiles :
 docker compose down
 ```
 
-## Optionnel : Configuration de la base de données MySQL
+## Facultatif : Configuration de la base de données MySQL
 
 La suite de tests par défaut utilise SQLite en mémoire (voir `docs/development/docker.md` pour la comparaison entre SQLite et MySQL). Pour vérifier l'adaptateur MySQL ou exécuter des smoke tests sur les opérations d'écriture avec un vrai service de base de données, lancez :
 
@@ -88,9 +88,9 @@ docker compose run --rm app composer migrations:migrate
 docker compose run --rm app composer test:database:mysql
 ```
 
-## Optionnel : Authentification des clients machine
+## Facultatif : Authentification des clients machine
 
-L'endpoint `/machine/health` nécessite une clé API. Pour le tester localement :
+L'endpoint `/machine/health` nécessite une clé d'API. Pour le tester localement :
 
 1. Définir `NENE2_MACHINE_API_KEY=local-dev-key` dans `.env`.
 2. Redémarrer le service app : `docker compose up -d app`
@@ -102,7 +102,7 @@ curl -i -H 'X-NENE2-API-Key: local-dev-key' http://localhost:8200/machine/health
 
 Voir `docs/development/machine-client-smoke.md` pour le workflow complet de smoke test des clients machine.
 
-## Optionnel : Configuration du frontend
+## Facultatif : Configuration du frontend
 
 ```bash
 npm install --prefix frontend
@@ -111,7 +111,7 @@ npm run dev --prefix frontend
 
 Le serveur de développement frontend relaie les appels d'API vers le conteneur `app`. Voir `docs/development/frontend-integration.md`.
 
-## Optionnel : Serveur MCP local
+## Facultatif : Serveur MCP local
 
 ```bash
 docker compose run --rm -e NENE2_LOCAL_API_BASE_URL=http://app app php tools/local-mcp-server.php
@@ -119,9 +119,9 @@ docker compose run --rm -e NENE2_LOCAL_API_BASE_URL=http://app app php tools/loc
 
 Voir `docs/integrations/local-mcp-server.md` pour la configuration du client MCP.
 
-## Optionnel : Vérifier le Request ID dans les logs
+## Facultatif : Vérifier le Request ID dans les journaux
 
-Chaque requête reçoit un `X-Request-Id`, renvoyé dans l'en-tête de réponse et ajouté à chaque enregistrement Monolog sous `extra.request_id`. Pour vérifier que cela fonctionne :
+Chaque requête reçoit un `X-Request-Id`, retourné dans l'en-tête de réponse et ajouté à chaque enregistrement Monolog sous `extra.request_id`. Pour vérifier que cela fonctionne :
 
 1. Démarrer l'app : `docker compose up -d app`
 2. Envoyer une requête :
@@ -129,7 +129,7 @@ Chaque requête reçoit un `X-Request-Id`, renvoyé dans l'en-tête de réponse 
    curl -i http://localhost:8200/health
    # Chercher X-Request-Id dans les en-têtes de réponse
    ```
-3. Observer la sortie de log structurée :
+3. Observer la sortie de journalisation structurée :
    ```bash
    docker compose logs app
    # Chaque ligne JSON inclut "extra":{"request_id":"<id>"}

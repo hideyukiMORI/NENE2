@@ -29,7 +29,7 @@ CREATE TABLE comments (
 | `GET` | `/posts/{postId}/comments` | Lister les commentaires avec les réponses |
 | `GET` | `/posts/{postId}/comments/{id}` | Obtenir un commentaire unique |
 | `POST` | `/posts/{postId}/comments/{id}/replies` | Ajouter une réponse |
-| `DELETE` | `/posts/{postId}/comments/{id}` | Suppression douce (tombstone) |
+| `DELETE` | `/posts/{postId}/comments/{id}` | Suppression logique (tombstone) |
 
 ## Créer un commentaire racine
 

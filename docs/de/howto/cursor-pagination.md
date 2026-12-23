@@ -1,13 +1,13 @@
-# How-to: Cursor-basierte Paginierung
+# How-to: Cursorbasierte Paginierung
 
-> **FT-Referenz**: FT242 (`NENE2-FT/cursorlog`) — Cursor-basierte Paginierungs-API
+> **FT-Referenz**: FT242 (`NENE2-FT/cursorlog`) — Cursorbasierte Paginierungs-API
 
-Diese Anleitung demonstriert cursor-basierte (Keyset-)Paginierung als Alternative zur Offset-Paginierung.
+Diese Anleitung demonstriert cursorbasierte (Keyset-)Paginierung als Alternative zur Offset-Paginierung.
 Elemente werden über einen ID-basierten Cursor (`WHERE id < ?`) abgerufen, ein `limit+1`-Trick erkennt `has_more` ohne COUNT-Abfrage, und die Antwort enthält einen `next_cursor`-Wert, den der Aufrufer in der nächsten Anfrage übergibt.
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |---------|------|--------------|
@@ -156,14 +156,14 @@ private function list(ServerRequestInterface $request): ResponseInterface
 ```
 
 `ctype_digit($cursorRaw)` validiert den Cursor-String vor dem Casten zu `int`:
-- `ctype_digit()` gibt `false` für leere Strings, negative Zahlen, Dezimalzahlen und nicht-numerische Strings zurück — alle werden als "kein Cursor" (erste Seite) behandelt.
+- `ctype_digit()` gibt `false` für leere Strings, negative Zahlen, Dezimalzahlen und nicht numerische Strings zurück — alle werden als "kein Cursor" (erste Seite) behandelt.
 - Ein ungültiger Cursor fällt auf die erste Seite zurück, anstatt einen Fehler zurückzugeben — Aufrufer, die einen veralteten oder unsinnigen Cursor übergeben, sehen die erste Seite, kein `400`.
 
 Dies ist eine pragmatische Entscheidung: Ungültige Cursor werden stillschweigend als abwesend behandelt. Für strengere APIs `422 Unprocessable Entity` zurückgeben, wenn `$cursorRaw` nicht null ist, aber `ctype_digit()` fehlschlägt.
 
 ---
 
-## Limit-Begrenzung
+## Begrenzung des Limits
 
 ```php
 $limit = max(1, min(100, $limit));
@@ -208,6 +208,6 @@ Cursor-Paginierung verwenden, wenn:
 
 ## Verwandte Anleitungen
 
-- [`pagination.md`](pagination.md) — Offset-basierte Paginierung mit `PaginationQueryParser` und `PaginationResponse`
+- [`pagination.md`](pagination.md) — Offsetbasierte Paginierung mit `PaginationQueryParser` und `PaginationResponse`
 - [`activity-feed.md`](activity-feed.md) — Echtzeit-Feed-Muster
 - [`add-pagination.md`](add-pagination.md) — Paginierung zu einem bestehenden Endpunkt hinzufügen

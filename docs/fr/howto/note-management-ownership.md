@@ -3,11 +3,11 @@
 > **Référence FT** : FT240 (`NENE2-FT/noteslog`) — API de gestion de notes
 > **ATK** : FT240 — test d'attaque dans l'esprit d'un cracker (ATK-01 à ATK-12)
 
-Ce guide présente une API de gestion de notes avec opérations scopées par propriétaire, identification par en-tête `X-Auth-User`, prévention IDOR via `WHERE id = ? AND owner_id = ?`, et mises à jour par fusion de champs qui préservent les champs non spécifiés.
+Ce guide présente une API de gestion de notes avec opérations limitées au propriétaire, identification par en-tête `X-Auth-User`, prévention IDOR via `WHERE id = ? AND owner_id = ?`, et mises à jour par fusion de champs qui préservent les champs non spécifiés.
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
@@ -59,7 +59,7 @@ public function findByIdAndOwner(int $id, string $ownerId): ?Note
 }
 ```
 
-La méthode retourne `null` pour "non trouvée" et "mauvais propriétaire". Le contrôleur utilise la même réponse `404 Not Found` dans les deux cas :
+La méthode retourne `null` pour « non trouvée » et « mauvais propriétaire ». Le contrôleur utilise la même réponse `404 Not Found` dans les deux cas :
 
 ```php
 $note = $this->repo->findByIdAndOwner($id, $authUser);
@@ -107,7 +107,7 @@ CREATE INDEX IF NOT EXISTS idx_notes_owner ON notes (owner_id);
 
 ---
 
-## ATK — Test d'attaque dans l'esprit d'un cracker (FT240)
+## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker (FT240)
 
 ### ATK-01 — `X-Auth-User` est trivialement falsifiable
 
@@ -143,7 +143,7 @@ X-Auth-User: alice\r\nX-Injected: evil
 
 ### ATK-03 — IDOR : lire la note d'un autre utilisateur
 
-**Attaque** : Deviner ou énumérer les IDs de notes appartenant à un autre utilisateur.
+**Attaque** : Deviner ou énumérer les ID de notes appartenant à un autre utilisateur.
 
 ```bash
 curl -s http://localhost:8200/notes/1 -H 'X-Auth-User: bob'
@@ -152,11 +152,11 @@ curl -s http://localhost:8200/notes/1 -H 'X-Auth-User: bob'
 
 **Observé** : `findByIdAndOwner(1, 'bob')` ne trouve aucune ligne correspondant à `id = 1 AND owner_id = 'bob'` → retourne `null` → `404 Not Found`. Bob ne peut pas déterminer que la note 1 existe.
 
-**Verdict** : **BLOCKED** — la requête scopée par propriétaire et la réponse 404 empêchent l'IDOR.
+**Verdict** : **BLOCKED** — la requête limitée au propriétaire et la réponse 404 empêchent l'IDOR.
 
 ---
 
-### ATK-04 — Injection SQL via titre ou corps
+### ATK-04 — Injection SQL via le titre ou le corps
 
 **Attaque** : Incorporer des métacaractères SQL dans le corps de requête.
 
@@ -227,7 +227,7 @@ curl -s -X POST http://localhost:8200/notes \
 
 **Observé** : Le contenu est stocké tel quel et retourné verbatim en JSON. L'API JSON n'encode pas la sortie en HTML.
 
-**Verdict** : **ACCEPTED BY DESIGN** — les APIs JSON retournent du contenu brut. La couche de rendu doit assainir le contenu avant de l'insérer dans le HTML. Documenter cette attente pour les consommateurs de l'API.
+**Verdict** : **ACCEPTED BY DESIGN** — les API JSON retournent du contenu brut. La couche de rendu doit assainir le contenu avant de l'insérer dans le HTML. Documenter cette attente pour les consommateurs de l'API.
 
 ---
 
@@ -275,7 +275,7 @@ curl -s -X DELETE http://localhost:8200/notes/1    -H 'X-Auth-User: eve'
 
 **Observé** : Le repository exécute `DELETE FROM notes WHERE id = ? AND owner_id = ?`. Si aucune ligne ne correspond (inexistante ou mauvais propriétaire), `$deleted = false` → `404 Not Found`. La tentative d'Eve retourne le même 404 qu'une note inexistante.
 
-**Verdict** : **BLOCKED** — le DELETE scopé par propriétaire et la réponse 404 empêchent la suppression entre utilisateurs.
+**Verdict** : **BLOCKED** — le DELETE limité au propriétaire et la réponse 404 empêchent la suppression entre utilisateurs.
 
 ---
 
@@ -311,7 +311,7 @@ X-Auth-User: \t
 | ATK-11 | Suppression de note non possédée/inexistante | BLOCKED |
 | ATK-12 | X-Auth-User contenant uniquement des espaces | BLOCKED |
 
-**Vraies vulnérabilités à corriger avant la production** :
+**Vulnérabilités réelles à corriger avant la production** :
 1. **ATK-01 / ATK-07** — Remplacer `X-Auth-User` par un JWT signé ou une vérification de session
 2. **ATK-10** — Ajouter une vérification `ctype_digit()` pour les paramètres d'ID dans le chemin
 

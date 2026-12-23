@@ -4,7 +4,7 @@
 
 ---
 
-## Ce que ce guide couvre
+## Vue d'ensemble
 
 Une API d'annonces système pour diffuser des avis de maintenance, des mises à jour de fonctionnalités et des alertes :
 
@@ -41,14 +41,14 @@ CREATE TABLE announcement_dismissals (
 
 ---
 
-## API
+## Endpoints
 
 | Méthode | Chemin | Auth | Description |
 |---|---|---|---|
 | `POST` | `/announcements` | `X-Admin-Key` | Créer une annonce (201) |
 | `PUT` | `/announcements/{id}` | `X-Admin-Key` | Mettre à jour une annonce (200) |
 | `DELETE` | `/announcements/{id}` | `X-Admin-Key` | Supprimer une annonce (200) |
-| `GET` | `/announcements` | `X-User-Id` optionnel | Lister les annonces actuellement actives |
+| `GET` | `/announcements` | `X-User-Id` facultatif | Lister les annonces actuellement actives |
 | `POST` | `/announcements/{id}/dismiss` | `X-User-Id` | Masquer pour cet utilisateur (200) |
 
 ---
@@ -65,14 +65,14 @@ private function isAdmin(ServerRequestInterface $request): bool
 
     $provided = $request->getHeaderLine('X-Admin-Key');
 
-    // hash_equals : temps constant — prévient les attaques par timing sur la comparaison de clé
+    // hash_equals : temps constant — prévient les attaques temporelles sur la comparaison de clé
     return $provided !== '' && hash_equals($this->adminKey, $provided);
 }
 ```
 
-**Pourquoi pas `===` :** La comparaison de chaînes s'arrête à la première différence. Un attaquant peut mesurer les différences de timing pour découvrir des préfixes corrects, puis deviner la clé par force brute, caractère par caractère. `hash_equals()` prend un temps constant quelle que soit la position de la non-concordance.
+**Pourquoi pas `===` :** La comparaison de chaînes s'arrête à la première différence. Un attaquant peut mesurer les différences temporelles pour découvrir des préfixes corrects, puis deviner la clé par force brute, caractère par caractère. `hash_equals()` prend un temps constant quelle que soit la position de la non-concordance.
 
-**Fail-closed :** Une configuration `adminKey` vide retourne toujours `false` — il n'y a pas de mode "admin ouvert" accidentel.
+**Fail-closed :** Une configuration `adminKey` vide retourne toujours `false` — il n'y a pas de mode « admin ouvert » accidentel.
 
 ---
 
@@ -106,7 +106,7 @@ Appeler `POST /announcements/5/dismiss` deux fois est sans risque — le second 
 
 ---
 
-## Pattern principal : Contexte utilisateur optionnel sur la liste
+## Pattern principal : Contexte utilisateur facultatif sur la liste
 
 ```php
 // Sans X-User-Id : afficher toutes les annonces actives
@@ -122,7 +122,7 @@ WHERE a.starts_at <= :now AND a.ends_at > :now
   AND d.id IS NULL
 ```
 
-Ce seul endpoint `GET /announcements` gère à la fois les cas d'utilisation non authentifiés (surveillance, vue admin) et authentifiés (UI affichant les bannières pertinentes).
+Ce seul endpoint `GET /announcements` gère à la fois les cas d'usage non authentifiés (surveillance, vue admin) et authentifiés (UI affichant les bannières pertinentes).
 
 ---
 

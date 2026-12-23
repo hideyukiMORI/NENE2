@@ -9,7 +9,7 @@ related: [encrypted-field-storage, one-time-secrets, data-masking]
 # How-To: Personal Secret Vault API
 
 Demonstrates per-user key-value storage with HMAC integrity, IDOR prevention, and admin-only metadata access.
-Field trial: FT195 (`../NENE2-FT/vaultlog/`). Includes a VULN-A through VULN-L security audit.
+Field Trial: FT195 (`../NENE2-FT/vaultlog/`). Includes a VULN-A through VULN-L security audit.
 
 ---
 
@@ -27,7 +27,7 @@ Field trial: FT195 (`../NENE2-FT/vaultlog/`). Includes a VULN-A through VULN-L s
 
 ---
 
-## Routes
+## Endpoints
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
@@ -40,7 +40,7 @@ Field trial: FT195 (`../NENE2-FT/vaultlog/`). Includes a VULN-A through VULN-L s
 
 ---
 
-## Database schema
+## Schema
 
 ```sql
 CREATE TABLE vault_entries (
@@ -165,7 +165,7 @@ The handler maps these to HTTP status codes.
 
 ---
 
-## VULN-A~L results
+## VULN-A through VULN-L results
 
 | Check | Test | Result |
 |---|---|---|

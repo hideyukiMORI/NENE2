@@ -21,7 +21,7 @@ CREATE TABLE mask_audit_log (
 );
 ```
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |--------|------|------|
@@ -97,7 +97,7 @@ return $this->json->create($this->masker->applyMask($customer));  // マスク�
 
 ## 監査ログ
 
-管理者がマスクを解除するたびに、`mask_audit_log` にエントリが書き込まれます。監査ログには DELETE や UPDATE のルートがありません — 設計上 append-only です。
+管理者がマスクを解除するたびに、`mask_audit_log` にエントリが書き込まれます。監査ログには DELETE や UPDATE のルートがありません — 設計上、追記専用です。
 
 ```php
 public function logAccess(int $customerId, string $accessor, string $now): void

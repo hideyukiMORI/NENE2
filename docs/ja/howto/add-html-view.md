@@ -74,7 +74,7 @@ my-app/
 
 ---
 
-## 2. ServiceProvider でレンダラーをワイヤリングする
+## 2. ServiceProvider でレンダラーを配線する
 
 アプリケーションの `ServiceProviderInterface` 実装に `NativePhpViewRenderer` と `HtmlResponseFactory` を登録します:
 

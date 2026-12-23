@@ -1,6 +1,6 @@
 # How-to : Disjoncteur (Circuit Breaker)
 
-> **Référence FT** : FT298 (`NENE2-FT/circuitlog`) — Pattern disjoncteur : machine à trois états closed/open/half_open, seuil d'échec configurable, transition automatique vers half_open basée sur le timeout, 503 Service Unavailable quand le circuit est ouvert, vérification en lecture seule `isCallAllowed()`, 15 tests / 28 assertions PASS.
+> **Référence FT** : FT298 (`NENE2-FT/circuitlog`) — Pattern disjoncteur : machine à trois états closed/open/half_open, seuil d'échec configurable, transition automatique vers half_open basée sur le délai d'expiration, 503 Service Unavailable quand le circuit est ouvert, vérification en lecture seule `isCallAllowed()`, 15 tests / 28 assertions PASS.
 
 Le pattern disjoncteur empêche les défaillances en cascade lors des appels à des services externes. Au lieu de laisser s'accumuler les appels lents ou en échec, le disjoncteur s'ouvre et rejette immédiatement les appels jusqu'au rétablissement de la dépendance.
 
@@ -78,19 +78,19 @@ public function isCallAllowed(string $now): bool
 }
 ```
 
-## Timing Half-Open
+## Durée avant half-open
 
 La transition `Open → Half-Open` est paresseuse : elle se produit au premier appel de `maybeTransitionToHalfOpen()` qui suit l'expiration de `open_until`. C'est intentionnel — cela évite les minuteries en arrière-plan et maintient les changements d'état liés aux requêtes entrantes.
 
-## Réglage du seuil d'échec et du timeout
+## Réglage du seuil d'échec et du délai d'expiration
 
-| Type de dépendance | Seuil recommandé | Timeout recommandé |
+| Type de dépendance | Seuil recommandé | Délai d'expiration recommandé |
 |---|---|---|
 | Base de données (critique) | 3–5 | 10–30s |
 | API externe | 5–10 | 30–60s |
 | Service non critique | 10–20 | 60–120s |
 
-Des seuils plus élevés réduisent les faux positifs dus à des perturbations temporaires. Des timeouts plus longs laissent aux dépendances plus de temps pour se rétablir mais prolongent la dégradation visible par les clients.
+Des seuils plus élevés réduisent les faux positifs dus à des perturbations temporaires. Des délais d'expiration plus longs laissent aux dépendances plus de temps pour se rétablir mais prolongent la dégradation visible par les clients.
 
 ## Plusieurs circuits par service
 
@@ -123,7 +123,7 @@ Les clients et équilibreurs de charge qui tiennent compte du statut `503` peuve
 
 **Pourquoi une transition Half-Open paresseuse ?** Les transitions en arrière-plan proactives nécessitent un planificateur ou un daemon. Les transitions paresseuses sont plus simples, ne nécessitent aucun planificateur et sont suffisantes pour la plupart des API web où le volume de requêtes garantit que la vérification s'exécute sans tarder.
 
-**Pourquoi `failure_count` se réinitialise-t-il à chaque succès ?** C'est la sémantique des "échecs consécutifs". Une alternative est le "taux d'échec sur une fenêtre glissante" (ex. >50% d'échecs dans les 60 dernières secondes). La fenêtre glissante est plus précise pour les services avec un trafic faible mais régulier ; les échecs consécutifs sont plus simples et suffisants pour les services qui sont soit opérationnels soit hors service.
+**Pourquoi `failure_count` se réinitialise-t-il à chaque succès ?** C'est la sémantique des « échecs consécutifs ». Une alternative est le « taux d'échec sur une fenêtre glissante » (ex. >50% d'échecs dans les 60 dernières secondes). La fenêtre glissante est plus précise pour les services avec un trafic faible mais régulier ; les échecs consécutifs sont plus simples et suffisants pour les services qui sont soit opérationnels soit hors service.
 
 ---
 
@@ -132,7 +132,7 @@ Les clients et équilibreurs de charge qui tiennent compte du statut `503` peuve
 | Anti-pattern | Risque |
 |---|---|
 | Pas de contrainte `UNIQUE(name)` | Des créations concurrentes produisent plusieurs lignes pour le même circuit |
-| Pas de timeout sur le circuit ouvert | Le circuit reste ouvert pour toujours après le dépassement du seuil |
+| Pas de délai d'expiration sur le circuit ouvert | Le circuit reste ouvert pour toujours après le dépassement du seuil |
 | Pas d'état half_open | Le circuit passe directement d'ouvert à fermé ; aucun appel sonde pour vérifier le rétablissement |
 | Retourner 200 quand le circuit est ouvert | Les appelants pensent que l'appel a réussi ; les erreurs en aval sont masquées |
 | Pas de `open_until` dans la réponse 503 | Les appelants réessaient immédiatement (effet « thundering herd ») ; indiquer quand réessayer |

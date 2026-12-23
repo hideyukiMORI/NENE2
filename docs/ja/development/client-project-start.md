@@ -18,12 +18,12 @@
 
 NENE2 は `v1.x` の基盤です。コアとなる HTTP ランタイム・ミドルウェア・設定境界は安定しています（[ADR 0009](../../adr/0009-v1.0-public-api-scope.md) 参照）。`src/Example/` の Note/Tag サンプルコードは参照用にすぎません。
 
-## 公開フィールドトライアル参照サンドボックス（オプション）
+## 公開 Field Trial 参照サンドボックス（オプション）
 
 最初のローカルマイルストーン後、文書化されたスキャフォールド手順に沿って作られた**完成済みの公開デモ**を見てみると参考になります:
 
 - リポジトリ: [`hideyukiMORI/sakura-exhibition-nene2-field-trial`](https://github.com/hideyukiMORI/sakura-exhibition-nene2-field-trial)（NENE2 **`v0.1.1`** ベース）。
-- 内容: 展覧会を題材にした読み取り専用の JSON API・OpenAPI・PHPUnit・ローカル MCP ツール・Markdown フィールドトライアルノート。
+- 内容: 展覧会を題材にした読み取り専用の JSON API・OpenAPI・PHPUnit・ローカル MCP ツール・Markdown Field Trial ノート。
 
 これは**公式プロダクトリポジトリではなく**、実在の展覧会を**推奨するものでもありません**。データはすべて**架空のサンドボックスデータ**です。名前や年を事実として扱う前に、そのプロジェクトの `README.md` と `SECURITY.md` を読んでください。
 
@@ -67,7 +67,7 @@ $response  = $container->get(RequestHandlerInterface::class)->handle($request);
 $container->get(ResponseEmitter::class)->emit($response);
 ```
 
-> **注意:** `RuntimeContainerFactory` は Note CRUD サンプルルート（`/examples/notes/*`）を含む完全な NENE2 ランタイムをワイヤリングします。これらは無害ですが、外部からアクセスできる状態になります。独自のルートのみを使用するには、スタックを手動でワイヤリングしてください（以下を参照）。
+> **注意:** `RuntimeContainerFactory` は Note CRUD サンプルルート（`/examples/notes/*`）を含む完全な NENE2 ランタイムを配線します。これらは無害ですが、外部からアクセスできる状態になります。独自のルートのみを使用するには、スタックを手動で配線してください（以下を参照）。
 
 PHP の組み込みサーバーを使ってローカルで配信します:
 ```bash
@@ -160,7 +160,7 @@ curl -i http://localhost:8200/examples/ping
 5. `tests/OpenApi/RuntimeContractTest.php` で文書化された成功例を検証させる。
 6. Docker を通じてローカル HTTP スモークチェックを実行する。
 
-初期のエンドポイントは薄く保ちます。ルートが単純なランタイムのデモの域を超えたら、処理をユースケースや小さなサービスに移します。UseCase → RepositoryInterface → PDO アダプターの規約とコンテナのワイヤリングパターンについては `docs/development/domain-layer.md` を参照してください。
+初期のエンドポイントは薄く保ちます。ルートが単純なランタイムのデモの域を超えたら、処理をユースケースや小さなサービスに移します。UseCase → RepositoryInterface → PDO アダプターの規約とコンテナの配線パターンについては `docs/development/domain-layer.md` を参照してください。
 
 ## 引き継ぎ契約として OpenAPI を保つ
 
@@ -290,7 +290,7 @@ docker compose run --rm app composer test:database:mysql
 
 ## 次に読むとよいドキュメント
 
-- ドメインレイヤーポリシー: `docs/development/domain-layer.md`
+- ドメイン層の方針: `docs/development/domain-layer.md`
 - エンドポイントスキャフォールドワークフロー: `docs/development/endpoint-scaffold.md`
 - ローカル MCP サーバーガイダンス: `docs/integrations/local-mcp-server.md`
 - ローカル MCP クライアント設定: `docs/integrations/local-mcp-client-configuration.md`

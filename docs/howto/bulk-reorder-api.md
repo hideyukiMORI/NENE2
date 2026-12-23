@@ -143,7 +143,7 @@ Target: `PUT /boards/{boardId}/order` with body `{ "ids": [...] }`, authenticate
 
 ### ATK-04 — Inject explicit position numbers 🚫 BLOCKED
 
-**Attack**: Send `{ "ids": [...], "positions": [99, -1, ...] }` hoping the server honours them.
+**Attack**: Send `{ "ids": [...], "positions": [99, -1, ...] }` hoping the server honors them.
 **Result**: BLOCKED — the server ignores any client-supplied position; `position` is the array index. Extra body fields are dropped by the readonly DTO.
 
 ---
@@ -225,7 +225,7 @@ Target: `PUT /boards/{boardId}/order` with body `{ "ids": [...] }`, authenticate
 
 ---
 
-## Related
+## Related howtos
 
 - [Content pinning](content-pinning.md) — single-item position management
 - [Pin / bookmark ordering](pin-bookmark-ordering.md) — per-user ordering

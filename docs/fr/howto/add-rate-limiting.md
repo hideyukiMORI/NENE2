@@ -92,7 +92,7 @@ Chaque réponse (y compris 429) contient ces en-têtes :
 ## Extracteur de clé personnalisé
 
 Par défaut, la clé est l'adresse IP du client (`REMOTE_ADDR`). Passez une `Closure` pour limiter
-par utilisateur authentifié, clé API ou toute autre dimension.
+par utilisateur authentifié, clé d'API ou toute autre dimension.
 
 ```php
 $throttle = new ThrottleMiddleware(

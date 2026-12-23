@@ -2,7 +2,7 @@
 
 Ce guide présente une API générique de tagging d'entités où des tags arbitraires peuvent être attachés à n'importe quel ID d'entité, avec recherche inverse basée sur les tags.
 
-## Vue d'ensemble du pattern
+## Vue d'ensemble
 
 - Les tags sont stockés globalement et identifiés par un slug (`a-z0-9-`, 1–50 caractères).
 - Toute entité (identifiée par un ID entier) peut avoir plusieurs tags.
@@ -97,7 +97,7 @@ Détacher un tag qui n'est pas attaché retourne 404.
 
 ## Validation de l'ID d'entité
 
-Les IDs d'entité sont validés avec `ctype_digit()` pour éviter les ReDoS, et seuls les entiers strictement positifs sont acceptés :
+Les ID d'entité sont validés avec `ctype_digit()` pour éviter les ReDoS, et seuls les entiers strictement positifs sont acceptés :
 
 ```php
 if (!ctype_digit($raw) || strlen($raw) > 18) {
@@ -107,7 +107,7 @@ $id = (int) $raw;
 return $id > 0 ? $id : null;
 ```
 
-## Routes
+## Endpoints
 
 ```
 POST   /tags                           Créer ou récupérer un tag

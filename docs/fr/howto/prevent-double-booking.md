@@ -71,7 +71,7 @@ Utiliser une **exception de domaine** (`AlreadyReservedException`) pour la règl
 
 ---
 
-## 3. Gestionnaire : mapper vers des réponses 409 distinctes
+## 3. Handler : mapper vers des réponses 409 distinctes
 
 ```php
 try {
@@ -124,7 +124,7 @@ deux requêtes concurrentes peuvent toutes deux passer la vérification de capac
 ```php
 $this->txManager->transactional(function (DatabaseQueryExecutorInterface $tx) use ($slotId, $userId): ?Reservation {
     $db = new SqliteBookingRepository($tx);
-    // Toutes les requêtes dans cette closure partagent le même snapshot sérialisable
+    // Toutes les requêtes dans cette closure partagent le même instantané sérialisable
     return $db->reserveWithinTransaction($slotId, $userId);
 });
 ```
@@ -170,5 +170,5 @@ public function testCancelFreesCapacity(): void
 
 - La contrainte UNIQUE est une **garde de dernier recours** — elle intercepte les bugs de la logique applicative.
   Ne jamais s'appuyer dessus comme mécanisme principal de contrôle de la capacité, car elle ne peut pas distinguer une réservation en double d'un dépassement de capacité.
-- **Annuler et re-réserver** : quand un utilisateur annule, supprimer la ligne de `reservations`. Le nombre de places réservées diminue automatiquement via la requête `COUNT(r.id)`. Pas besoin d'une mise à jour explicite "libérer le créneau".
-- **Annulation idempotente** : `DELETE WHERE slot_id = ? AND user_id = ?` n'affecte aucune ligne si la réservation n'existe pas — renvoyer alors 404, pas 500.
+- **Annuler et re-réserver** : quand un utilisateur annule, supprimer la ligne de `reservations`. Le nombre de places réservées diminue automatiquement via la requête `COUNT(r.id)`. Pas besoin d'une mise à jour explicite « libérer le créneau ».
+- **Annulation idempotente** : `DELETE WHERE slot_id = ? AND user_id = ?` n'affecte aucune ligne si la réservation n'existe pas — retourner alors 404, pas 500.

@@ -1,10 +1,10 @@
 # How-to: Content-Entwurfs-Lebenszyklus (Entwurf → Veröffentlicht → Archiviert) mit NENE2
 
-Diese Anleitung führt durch den Aufbau eines Artikelverwaltungssystems mit einer Zustandsmaschine für Entwurf, Veröffentlichung und Archivierung, bei der nur der Autor Zustandsübergänge auslösen kann und nur veröffentlichte Artikel für Leser sichtbar sind.
+Diese Anleitung führt durch den Aufbau eines Artikelverwaltungssystems mit einem Zustandsautomaten für Entwurf, Veröffentlichung und Archivierung, bei der nur der Autor Zustandsübergänge auslösen kann und nur veröffentlichte Artikel für Leser sichtbar sind.
 
 **Field Trial**: FT142  
 **NENE2-Version**: ^1.5  
-**Behandelte Themen**: Zustandsmaschine mit Enum, Übergangswächter, Prüfung der Autorschaft, nach Status gefilterte öffentliche Liste, Sortierstabilität bei gleicher Sekunde
+**Behandelte Themen**: Zustandsautomat mit Enum, Übergangswächter, Prüfung der Autorschaft, nach Status gefilterte öffentliche Liste, Sortierstabilität bei gleicher Sekunde
 
 ---
 
@@ -19,7 +19,7 @@ Diese Anleitung führt durch den Aufbau eines Artikelverwaltungssystems mit eine
 
 ---
 
-## Datenbankschema
+## Schema
 
 ```sql
 CREATE TABLE articles (
@@ -100,7 +100,7 @@ if ($article['status'] !== 'published' && $article['author_id'] !== $actorId) {
 
 ## Sortierstabilität bei gleicher Sekunde
 
-Wenn mehrere Artikel innerhalb derselben Sekunde veröffentlicht werden, ergibt `ORDER BY published_at DESC` allein eine nicht-deterministische Reihenfolge. `id DESC` als Tiebreaker hinzufügen:
+Wenn mehrere Artikel innerhalb derselben Sekunde veröffentlicht werden, ergibt `ORDER BY published_at DESC` allein eine nicht deterministische Reihenfolge. `id DESC` als Tiebreaker hinzufügen:
 
 ```sql
 SELECT ... FROM articles WHERE status = 'published' ORDER BY published_at DESC, id DESC
@@ -110,7 +110,7 @@ Eine höhere `id` bedeutet, dass der Artikel später erstellt wurde; innerhalb d
 
 ---
 
-## Häufige Fehler
+## Häufige Fallstricke
 
 | Fehler | Lösung |
 |--------|--------|
@@ -118,4 +118,4 @@ Eine höhere `id` bedeutet, dass der Artikel später erstellt wurde; innerhalb d
 | Rückkehr `published → draft` erlauben | `canEdit()` gibt false zurück, außer bei `Draft`; kein "Depublizieren"-Endpunkt |
 | Bereits veröffentlichten Artikel veröffentlichen | `canPublish()` gibt false für `Published` zurück → 422 |
 | Entwurf archivieren | `canArchive()` gibt false zurück, außer bei `Published` → 422 |
-| Nicht-deterministische Listen-Reihenfolge bei gleichem Zeitstempel | `id DESC` als sekundäre Sortierung hinzufügen |
+| Nicht deterministische Listen-Reihenfolge bei gleichem Zeitstempel | `id DESC` als sekundäre Sortierung hinzufügen |

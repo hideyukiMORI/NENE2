@@ -1,13 +1,13 @@
-# CSV バルクインポート API の実装ガイド
+# CSV 一括インポート API の実装ガイド
 
 ## 概要
 
-このガイドでは NENE2 を使って CSV バルクインポート API を実装する方法を説明する。
-行単位バリデーション・部分成功・エラー収集・インポート履歴管理を REST API として提供する。
+このガイドでは NENE2 を使って CSV 一括インポート API を実装する方法を説明します。
+行単位バリデーション・部分成功・エラー収集・インポート履歴管理を REST API として提供します。
 
 ---
 
-## DB スキーマ
+## スキーマ
 
 ```sql
 CREATE TABLE import_jobs (
@@ -35,7 +35,7 @@ CREATE TABLE imported_records (
 
 ---
 
-## エンドポイント設計
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |---|---|---|
@@ -53,7 +53,7 @@ POST /imports
 }
 ```
 
-CSV は JSON ボディの `csv` フィールドに文字列として送る。これにより標準的な JSON API フローでテストしやすい。
+CSV は JSON ボディの `csv` フィールドに文字列として送ります。これにより標準的な JSON API フローでテストしやすいです。
 
 ---
 
@@ -73,7 +73,7 @@ class CsvImporter
         // ...
 
         foreach ($lines as $i => $line) {
-            // PHP 8.4: $escape パラメータを明示しないと deprecation
+            // PHP 8.4: $escape パラメーターを明示しないと deprecation
             $fields = str_getcsv($line, ',', '"', '\\');
             $fields = array_map(static fn(?string $f): string => trim((string) ($f ?? '')), $fields);
 
@@ -143,12 +143,12 @@ private function handleCreateImport(ServerRequestInterface $request): ResponseIn
 
 ---
 
-## 設計のポイント
+## 設計上の注意
 
 ### PHP 8.4: str_getcsv() の $escape 必須化
 
-PHP 8.4 で `str_getcsv()` の `$escape` パラメータが必須になった（デフォルト値変更への移行期間）。
-明示しないと deprecation が発生する。
+PHP 8.4 で `str_getcsv()` の `$escape` パラメーターが必須になった（デフォルト値変更への移行期間）。
+明示しないと deprecation が発生します。
 
 ```php
 // NG: PHP 8.4 deprecation
@@ -158,7 +158,7 @@ $fields = str_getcsv($line);
 $fields = str_getcsv($line, ',', '"', '\\');
 ```
 
-また、`str_getcsv()` は空フィールドに `null` を返すことがある。PHP 8.4 では `trim(null)` も deprecation になるため明示的に処理する:
+また、`str_getcsv()` は空フィールドに `null` を返すことがあります。PHP 8.4 では `trim(null)` も deprecation になるため明示的に処理する:
 
 ```php
 $fields = array_map(static fn(?string $f): string => trim((string) ($f ?? '')), $fields);
@@ -166,7 +166,7 @@ $fields = array_map(static fn(?string $f): string => trim((string) ($f ?? '')), 
 
 ### 部分成功パターン
 
-バルクインポートでは「全行成功か全行失敗か」ではなく **有効行のみインポート + 無効行のエラー収集** が実用的:
+一括インポートでは「全行成功か全行失敗か」ではなく **有効行のみインポート + 無効行のエラー収集** が実用的:
 
 ```php
 $parsed = $this->importer->parse($csv);
@@ -200,11 +200,11 @@ $seenEmails[$email] = true;
 ```
 
 DB 制約エラーをキャッチする方法では、行が INSERT されたかどうかが不明になり、
-エラーメッセージも不明瞭になる。事前に検知する方が明示的で UX が良い。
+エラーメッセージも不明瞭になります。事前に検知する方が明示的で UX がよいです。
 
 ### CRLF 対応
 
-Windows 生成 CSV は `\r\n` で改行される。`preg_split('/\r\n|\r|\n/', ...)` で統一処理:
+Windows 生成 CSV は `\r\n` で改行されます。`preg_split('/\r\n|\r|\n/', ...)` で統一処理:
 
 ```php
 $lines = preg_split('/\r\n|\r|\n/', trim($csv));
@@ -222,7 +222,7 @@ json_encode($errors)
 $errors = json_decode((string) $job['errors'], true) ?? [];
 ```
 
-SQLite に JSON 型はないため TEXT で代用する。MySQL も同様（JSON 型を使っても良いが互換性のため TEXT にした）。
+SQLite に JSON 型はないため TEXT で代用します。MySQL も同様（JSON 型を使ってもよいが互換性のため TEXT にした）。
 
 ---
 
@@ -276,7 +276,7 @@ MYSQL_HOST=127.0.0.1 MYSQL_PORT=3306 MYSQL_DATABASE=ft_test \
 ```
 
 統合テストで検証すること:
-- 100 行バルクインポートが正しく全件 INSERT されること
+- 100 行一括インポートが正しく全件 INSERT されること
 - 部分成功で有効行のみが DB に保存されること
 - バッチ内重複メールが検知・除外されること
 
@@ -284,4 +284,4 @@ MYSQL_HOST=127.0.0.1 MYSQL_PORT=3306 MYSQL_DATABASE=ft_test \
 
 ## 参照実装
 
-`../NENE2-FT/importlog/` — FT158 フィールドトライアル（22 テスト + MySQL 統合テスト 5 件）
+`../NENE2-FT/importlog/` — FT158 Field Trial（22 テスト + MySQL 統合テスト 5 件）

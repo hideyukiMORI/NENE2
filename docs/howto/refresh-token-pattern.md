@@ -12,7 +12,7 @@ related: [refresh-token-rotation, add-jwt-authentication, session-management]
 
 This guide shows how to implement the refresh token pattern — short-lived access tokens for security, refresh tokens for session continuity.
 
-## Why it matters
+## Why this matters
 
 JWTs are stateless. Once issued, they cannot be revoked and remain valid until they expire. A 5-minute TTL limits exposure if a token is stolen. Refresh tokens extend sessions without repeated password prompts, and can be rotated (revoked and re-issued) on each use to detect theft.
 
@@ -153,7 +153,7 @@ public function isValid(): bool
 
 Both revocation and expiry are checked. Tokens that have expired but have not been revoked are also rejected.
 
-## Security Properties Summary
+## Security Properties
 
 | Property | Implementation |
 |---|---|

@@ -1,6 +1,6 @@
 # How-to : Verrouillage optimiste avec PATCH + champ version
 
-> **Référence FT** : FT324 (`NENE2-FT/optlocklog`) — Verrouillage optimiste basé sur PATCH, 409 inclut `current_version` pour réessai sans GET, type de version entier strict, évaluation ATK, 12 tests / 24 assertions PASS.
+> **Référence FT** : FT324 (`NENE2-FT/optlocklog`) — Verrouillage optimiste basé sur PATCH, 409 inclut `current_version` pour une nouvelle tentative sans GET, type de version entier strict, évaluation ATK, 12 tests / 24 assertions PASS.
 
 Ce guide montre comment implémenter le contrôle de concurrence optimiste via PATCH avec un champ `version`, retournant la version serveur courante dans les réponses 409 pour que les clients puissent réessayer sans GET supplémentaire.
 
@@ -92,7 +92,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
     if ($article['version'] !== $version) {
         return $this->problems->create('conflict', 'Version conflict', 409, [
-            'current_version' => $article['version'],  // ← activer le réessai sans GET
+            'current_version' => $article['version'],  // ← activer la nouvelle tentative sans GET
         ]);
     }
 
@@ -106,10 +106,10 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
 ## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker
 
-### ATK-01 — Brute force de version pour écraser ✅ SAFE
+### ATK-01 — Force brute de version pour écraser ✅ SAFE
 
 **Attaque** : L'attaquant essaie successivement les versions `1, 2, 3…` jusqu'à ce que l'une réussisse, écrasant le contenu courant.
-**Résultat** : SAFE — Le brute force finit par trouver la version courante mais la mise à jour qui en résulte est une écriture légitime, pas une escalade de privilèges. Le contrôle de propriété (non montré) empêche les écritures non autorisées.
+**Résultat** : SAFE — La force brute finit par trouver la version courante mais la mise à jour qui en résulte est une écriture légitime, pas une escalade de privilèges. Le contrôle de propriété (non montré) empêche les écritures non autorisées.
 
 ---
 
@@ -143,7 +143,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
 ### ATK-06 — current_version du 409 utilisé pour une course 🚫 BLOCKED
 
-**Attaque** : L'attaquant lit `current_version` dans la réponse 409 et soumet immédiatement une mise à jour, en concurrence avec le réessai légitime.
+**Attaque** : L'attaquant lit `current_version` dans la réponse 409 et soumet immédiatement une mise à jour, en concurrence avec la nouvelle tentative légitime.
 **Résultat** : BLOCKED — Le `UPDATE … WHERE version = $current` atomique signifie qu'un seul écrivain concurrent peut réussir par version. L'autre reçoit de nouveau un 409. C'est le comportement de verrouillage optimiste prévu.
 
 ---
@@ -176,7 +176,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
 ---
 
-### ATK-11 — Replay de version réussie pour ré-exécuter 🚫 BLOCKED
+### ATK-11 — Rejeu de version réussie pour ré-exécuter 🚫 BLOCKED
 
 **Attaque** : Enregistrer un PATCH réussi (version N → N+1), puis rejouer la même requête.
 **Résultat** : BLOCKED — Après mise à jour, l'article est à la version N+1. Rejouer `version: N` retourne 409.
@@ -194,7 +194,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
 | ID | Attaque | Résultat |
 |----|---------|----------|
-| ATK-01 | Brute force de version | ✅ SAFE (problème d'autorisation) |
+| ATK-01 | Force brute de version | ✅ SAFE (problème d'autorisation) |
 | ATK-02 | Contournement par version chaîne | 🚫 BLOCKED |
 | ATK-03 | Version float | 🚫 BLOCKED |
 | ATK-04 | Écriture aveugle sans version | 🚫 BLOCKED |
@@ -204,14 +204,14 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 | ATK-08 | Version zéro | 🚫 BLOCKED |
 | ATK-09 | current_version falsifié dans le corps | 🚫 BLOCKED |
 | ATK-10 | Injection SQL via version | 🚫 BLOCKED |
-| ATK-11 | Replay de version réussie | 🚫 BLOCKED |
+| ATK-11 | Rejeu de version réussie | 🚫 BLOCKED |
 | ATK-12 | Deux écritures concurrentes réussissent toutes les deux | 🚫 BLOCKED |
 
 **11 BLOCKED, 1 SAFE, 0 EXPOSED** — Aucun problème critique.
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|

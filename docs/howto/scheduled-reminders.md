@@ -16,7 +16,7 @@ ownership-scoped queries, and a 404/409 distinction when cancelling a reminder.
 
 ---
 
-## Routes
+## Endpoints
 
 | Method  | Path                        | Description                                           |
 |---------|-----------------------------|-------------------------------------------------------|
@@ -259,7 +259,7 @@ CREATE INDEX idx_reminders_status ON reminders (status, id);
 ```
 
 `remind_at` is stored as the original ISO 8601 string with the submitter's timezone
-offset (e.g. `2026-06-01T09:00:00+09:00`). The DB does not normalise to UTC — the
+offset (e.g. `2026-06-01T09:00:00+09:00`). The DB does not normalize to UTC — the
 application is responsible for correct comparison (see `V::futureDatetime()`).
 
 Two indexes:

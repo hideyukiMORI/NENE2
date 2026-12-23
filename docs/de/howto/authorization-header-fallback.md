@@ -35,8 +35,8 @@ $app = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
-Ist der Fallback aktiviert, läuft er am Anfang der Auth-Stufe — vor der Maschinen-API-Key-Prüfung
-und vor jeder injizierten Auth-Middleware —, sodass jede Middleware, die Anmeldedaten
+Ist der Fallback aktiviert, läuft er am Anfang der Auth-Stufe — vor der Maschinen-API-Schlüssel-Prüfung
+und vor jeder injizierten Auth-Middleware —, sodass jede Middleware, die Zugangsdaten
 liest, den wiederhergestellten Header sieht. Er ist methoden- und pfadunabhängig.
 
 Liegen Frontend und API auf **verschiedenen Origins**, muss auch die CORS-Preflight-Antwort den
@@ -68,13 +68,13 @@ $request = AuthorizationHeaderFallbackMiddleware::apply($request);
 
 ## Wann Sie es NICHT aktivieren dürfen
 
-Mit aktiviertem Fallback ist `X-Authorization` als Anmeldedaten gleichwertig zu
+Mit aktiviertem Fallback ist `X-Authorization` als Zugangsdaten gleichwertig zu
 `Authorization`. Das ist genau richtig auf Hosts, die den Header *versehentlich*
 entfernen — und genau falsch, wo eine vorgelagerte Instanz ihn *absichtlich* entfernt:
 
 - ein Gateway, das selbst authentifiziert und eine vertrauenswürdige Identität
   weiterreicht;
-- eine WAF, die eingehende Anmeldedaten nicht vertrauenswürdiger Clients filtert.
+- eine WAF, die eingehende Zugangsdaten nicht vertrauenswürdiger Clients filtert.
 
 In solchen Setups wäre der Spiegel ein vom Client kontrollierter Bypass. Lassen Sie das
 Flag entweder aus, oder lassen Sie die vorgelagerte Instanz auch `X-Authorization`

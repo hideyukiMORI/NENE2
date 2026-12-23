@@ -125,7 +125,7 @@ Das Token immer mit `urlencode()` kodieren, bevor es in URLs eingebettet wird �
 URL-sicher, aber die `=`-Auffüllung (falls vorhanden) ist es nicht, und der `|`-Separator im dekodierten
 Payload darf nicht in der kodierten Form erscheinen.
 
-## Secret-Key-Management
+## Verwaltung des geheimen Schlüssels
 
 - Das Secret aus einer Umgebungsvariable einlesen — niemals hartcodieren.
 - Mindestens 32 Bytes zufällige Daten verwenden (`random_bytes(32)` → hex oder Base64).
@@ -160,11 +160,11 @@ Verifizierung prüfen. Damit wird der Vorteil der Zustandslosigkeit gegen Widerr
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | `===` oder `strcmp()` für HMAC-Vergleich verwenden | Timing-Angriff — ermöglicht das Fälschen von Signaturen |
 | Nur `resource_id` ohne Ablauf signieren | Tokens sind permanent — können nicht ablaufen |
 | Nur `expires_at` ohne `resource_id` signieren | Ein Token gewährt Zugriff auf alle Ressourcen |
-| Den Ablauf zur Unterscheidung zwischen „manipuliert“ und „abgelaufen“ verwenden | Ermöglicht Oracle-Angriff auf HMAC |
+| Den Ablauf zur Unterscheidung zwischen „manipuliert“ und „abgelaufen“ verwenden | Ermöglicht Orakel-Angriff auf HMAC |
 | Den geheimen Schlüssel im Klartext in das Token einbetten | Macht den Zweck zunichte — Token muss opak sein |
 | Lange TTLs (Tage/Wochen) | Verlängert das Angriffsfenster, falls ein Token offengelegt wird |

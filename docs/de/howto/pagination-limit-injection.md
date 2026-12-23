@@ -64,7 +64,7 @@ GET /articles/by-author?author_id=2&limit=10
 ```php
 /**
  * Einen Query-String-Integer-Parameter parsen.
- * Lehnt ab: null, negativ, float, Überlauf, nicht-numerisch, Leerzeichen.
+ * Lehnt ab: null, negativ, float, Überlauf, nicht numerisch, Leerzeichen.
  */
 function parseQueryInt(string $raw, int $min, int $max): int
 {
@@ -107,7 +107,7 @@ GET /articles?limit=999999  → 422  // überschreitet MAX_LIMIT
 GET /articles?limit=0       → 422  // min=1
 GET /articles?limit=-1      → 422  // nicht ctype_digit
 GET /articles?limit=10.5    → 422  // float
-GET /articles?limit=abc     → 422  // nicht-numerisch
+GET /articles?limit=abc     → 422  // nicht numerisch
 GET /articles?page=0        → 422  // negativer OFFSET
 GET /articles/cursor?after=99999999999999999999  → 422  // Überlauf
 ```
@@ -134,7 +134,7 @@ Eine riesige Seitennummer hinter der letzten Seite ist weiterhin gültig — sie
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | `(int) $raw` ohne `ctype_digit` | `-1`, `1.5`, `" 10"` werden alle stillschweigend zu Integern gecastet |
 | Regex `/^\d+$/` für Integer-Validierung | Katastrophales Backtracking (ReDoS) bei langen gemischten Eingaben |

@@ -11,7 +11,7 @@ aus dem Papierkorb in den aktiven Zustand zurück. Purge entfernt den Datensatz 
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode   | Pfad                   | Beschreibung                                        |
 |-----------|------------------------|-----------------------------------------------------|
@@ -44,11 +44,11 @@ CREATE TABLE IF NOT EXISTS notes (
 `deleted_at TEXT NULL` ist der Soft-Delete-Marker. Bei `NULL` ist der Datensatz aktiv; ist die Spalte auf
 einen ISO-Zeitstempel gesetzt, befindet sich der Datensatz im Papierkorb. Kein separates `is_deleted`-
 Boolean ist nötig — der Zeitstempel zeichnet auch auf, _wann_ das Löschen stattfand, was für
-Audit-Protokolle und TTL-basierte Purge-Jobs nützlich ist.
+Audit-Logs und TTL-basierte Purge-Jobs nützlich ist.
 
 ---
 
-## Domain-Objekt
+## Domänenobjekt
 
 ```php
 final readonly class Note
@@ -273,6 +273,6 @@ Audit-Zeitstempel ohne zusätzliche Kosten.
 
 ## Verwandte Anleitungen
 
-- [`article-versioning-api.md`](article-versioning-api.md) — Versionshistorie für Inhalte (Audit-Trail-Muster)
-- [`mass-assignment-defence.md`](mass-assignment-defence.md) — Explizites DTO-Whitelisting zur Verhinderung von Feld-Injection
+- [`article-versioning-api.md`](article-versioning-api.md) — Versionsverlauf für Inhalte (Audit-Trail-Muster)
+- [`mass-assignment-defence.md`](mass-assignment-defence.md) — Explizites DTO-Allowlisting zur Verhinderung von Feld-Injection
 - [`transaction-scope-pattern.md`](transaction-scope-pattern.md) — Atomare Multi-Write-Operationen

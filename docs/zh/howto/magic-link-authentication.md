@@ -102,7 +102,7 @@ $this->repo->markUsed($magicLink['id'], date('c'));
 
 过期检查在 `used_at` 检查**之前**。如果令牌既过期又已使用，错误提示为"expired"——而非"already been used"。这样攻击者就无法从错误消息中得知某个过期令牌是否曾被使用过。
 
-## 用户枚举防护——始终 202
+## 用户枚举防护——始终返回 202
 
 ```php
 public function handleRequest(ServerRequestInterface $request): ResponseInterface
@@ -120,7 +120,7 @@ public function handleRequest(ServerRequestInterface $request): ResponseInterfac
 }
 ```
 
-对未注册邮箱地址的请求，返回与已注册邮箱相同的 202 响应。绝不返回"邮箱未找到"消息。
+对未注册邮箱地址的请求，返回与已注册邮箱相同的 202 响应。绝不返回“邮箱未找到”消息。
 
 ## 会话验证
 
@@ -140,7 +140,7 @@ if ($session['expires_at'] < date('c')) {
 }
 ```
 
-三个会话检查：存在性 → 已吊销 → 已过期。因注销而被吊销的会话返回"revoked"，与"expired"区分开，使错误消息更明确。
+三个会话检查：存在性 → 已吊销 → 已过期。因登出而被吊销的会话返回"revoked"，与"expired"区分开，使错误消息更明确。
 
 ## 认证忽略 X-User-Id 请求头
 
@@ -161,95 +161,95 @@ if (!str_starts_with($authHeader, 'Bearer ')) {
 ### V-01 — 过期令牌在已使用检查之前被拒绝 ✅ SAFE
 
 **风险**：令牌既已过期又已使用；攻击者尝试使用它时若得到"already used"错误，就会得知它曾被使用。
-**发现**：SAFE — 先检查过期。既过期又已使用的令牌返回"expired"。
+**结论**：SAFE——先检查过期。既过期又已使用的令牌返回"expired"。
 
 ---
 
 ### V-02 — 会话令牌以哈希存储 ✅ SAFE
 
 **风险**：DB 泄露暴露会话令牌。
-**发现**：SAFE — `session_token_hash = SHA-256(raw_token)`。DB 中不存原始令牌。
+**结论**：SAFE——`session_token_hash = SHA-256(raw_token)`。DB 中不存原始令牌。
 
 ---
 
 ### V-03 — 已使用的魔法链接不能重用 ✅ SAFE
 
 **风险**：攻击者截获魔法链接 URL 并在目标用户使用之后再次使用它。
-**发现**：SAFE — `used_at` 在首次使用时设置；第二次尝试返回 401 "already been used"。
+**结论**：SAFE——`used_at` 在首次使用时设置；第二次尝试返回 401 "already been used"。
 
 ---
 
-### V-04 — 注销使会话失效 ✅ SAFE
+### V-04 — 登出使会话失效 ✅ SAFE
 
-**风险**：会话 cookie/令牌在注销后仍然有效。
-**发现**：SAFE — 注销设置 `revoked_at`；之后用该令牌请求 `/me` 会返回 401 "revoked"。
+**风险**：会话 cookie/令牌在登出后仍然有效。
+**结论**：SAFE——登出设置 `revoked_at`；之后用该令牌请求 `/me` 会返回 401 "revoked"。
 
 ---
 
 ### V-05 — 不存在的邮箱返回 202 ✅ SAFE
 
 **风险**：攻击者通过观察不同错误响应检查哪些邮箱已注册。
-**发现**：SAFE — `/auth/request` 始终返回 202，且响应体相同，不会泄露"未找到"信息。
+**结论**：SAFE——`/auth/request` 始终返回 202，且响应体相同，不会泄露“未找到”信息。
 
 ---
 
 ### V-06 — 已吊销会话被拒绝 ✅ SAFE
 
 **风险**：手动吊销的会话仍然授予访问权限。
-**发现**：SAFE — `revoked_at` 检查拒绝访问；错误消息为"revoked"。
+**结论**：SAFE——`revoked_at` 检查拒绝访问；错误消息为"revoked"。
 
 ---
 
 ### V-07 — 已过期会话被拒绝 ✅ SAFE
 
 **风险**：很久以前的旧会话仍然有效。
-**发现**：SAFE — `expires_at` 检查拒绝访问；错误消息为"expired"。
+**结论**：SAFE——`expires_at` 检查拒绝访问；错误消息为"expired"。
 
 ---
 
 ### V-08 — 魔法链接令牌以哈希存入 DB ✅ SAFE
 
 **风险**：DB 泄露暴露魔法链接令牌；攻击者以任意用户身份认证。
-**发现**：SAFE — `token_hash = SHA-256(raw_token)`。DB 中不存原始令牌。
+**结论**：SAFE——`token_hash = SHA-256(raw_token)`。DB 中不存原始令牌。
 
 ---
 
 ### V-09 — 魔法链接在 15 分钟内过期 ✅ SAFE
 
 **风险**：长效魔法链接允许延迟截获和重放。
-**发现**：SAFE — TTL ≤ 900 秒（15 分钟），经测试确认。
+**结论**：SAFE——TTL ≤ 900 秒（15 分钟），经测试确认。
 
 ---
 
 ### V-10 — 会话有过期时间 ✅ SAFE
 
 **风险**：会话永不过期；旧令牌永久有效。
-**发现**：SAFE — 会话创建时设置未来的 `expires_at`；确认非空。
+**结论**：SAFE——会话创建时设置未来的 `expires_at`；确认非空。
 
 ---
 
 ### V-11 — 会话令牌有足够的熵 ✅ SAFE
 
 **风险**：短会话令牌可被暴力破解。
-**发现**：SAFE — `bin2hex(random_bytes(32))` = 64 个十六进制字符 = 256 位熵。
+**结论**：SAFE——`bin2hex(random_bytes(32))` = 64 个十六进制字符 = 256 位熵。
 
 ---
 
 ### V-12 — X-User-Id 请求头不能绕过认证 ✅ SAFE
 
 **风险**：`X-User-Id: 1` 请求头无需有效会话即可访问 `/me`。
-**发现**：SAFE — `/me` 需要 `Authorization: Bearer <token>`。X-User-Id 被忽略。
+**结论**：SAFE——`/me` 需要 `Authorization: Bearer <token>`。X-User-Id 被忽略。
 
 ---
 
 ### VULN 汇总
 
-| ID | 漏洞 | 发现 |
+| ID | 漏洞 | 结论 |
 |----|------|------|
 | V-01 | 过期与已使用检查顺序 | ✅ SAFE |
 | V-02 | 会话令牌明文存入 DB | ✅ SAFE |
 | V-03 | 已使用魔法链接重用 | ✅ SAFE |
-| V-04 | 注销后会话仍有效 | ✅ SAFE |
+| V-04 | 登出后会话仍有效 | ✅ SAFE |
 | V-05 | 邮箱枚举 | ✅ SAFE |
 | V-06 | 已吊销会话访问 | ✅ SAFE |
 | V-07 | 已过期会话访问 | ✅ SAFE |

@@ -9,7 +9,7 @@ the new entity.
 
 ## Theme: Scaffold Ergonomics
 
-All prior field trials exercised features against Note and Tag, both of which ship as reference
+All prior Field Trials exercised features against Note and Tag, both of which ship as reference
 implementations in `src/Example/`. FT10 shifts focus: does the documentation alone guide
 a developer through adding a new entity, without leaning on the existing examples as a codebase
 crutch?
@@ -58,12 +58,12 @@ Address feature-level findings from Field Trial 10. (PR #431 merged)
 - [x] New entity endpoints pass `composer check`
 - [x] `PaginationQueryParser` used in the list handler
 - [x] `JsonRequestBodyParser` used in write handlers
-- [x] Field trial report created with friction log
+- [x] Field Trial report created with friction log
 - [x] Follow-up Issues opened for all 9 friction points
 
 ## Notes
 
 - User-executed trial; AI agent assisted with planning and follow-up Issue creation.
 - Tracked by Issue #404.
-- Field trial report: `docs/field-trials/2026-05-field-trial-10.md`
+- Field Trial report: `docs/field-trials/2026-05-field-trial-10.md`
 - Follow-up issues: #423 (F-2), #424 (F-4 docs), #425 (F-4 design), #426 (F-5), #427 (F-1/F-7/F-9), #428 (F-3), #429 (F-8)

@@ -1,8 +1,8 @@
 # 操作指南：Webhook 投递系统
 
-> **FT 参考**：FT308（`NENE2-FT/webhookdeliverylog`）— Webhook 投递系统：通过 UrlValidator 实现 SSRF 防护（仅 HTTPS、私有 IP 黑名单、CRLF 注入防护）、带时间戳绑定的 HMAC-SHA256 签名、secret 以 SHA-256 哈希存储（绝不以明文存储）、GET 响应不返回 secret、已停用端点跳过投递、事件类型隔离，ATK-01 至 ATK-12 全部 BLOCKED，31 tests / 47 assertions 全部 PASS。
+> **FT 参考**：FT308（`NENE2-FT/webhookdeliverylog`）——Webhook 投递系统：通过 UrlValidator 实现 SSRF 防护（仅 HTTPS、私有 IP 黑名单、CRLF 注入防护）、带时间戳绑定的 HMAC-SHA256 签名、密钥以 SHA-256 哈希存储（绝不以明文存储）、GET 响应不返回密钥、已停用端点跳过投递、事件类型隔离，ATK-01 至 ATK-12 全部 BLOCKED，31 个测试 / 47 个断言 PASS。
 
-本指南展示如何构建 Webhook 投递系统，其中 webhook secret 受到保护，URL 经过针对 SSRF 攻击的校验，payload 使用时间戳签名以防止重放攻击。
+本指南展示如何构建 webhook 投递系统，其中 webhook 密钥受到保护，URL 经过针对 SSRF 攻击的校验，载荷使用时间戳签名以防止重放攻击。
 
 ## 数据库结构
 
@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS webhook_deliveries (
 );
 ```
 
-`secret_hash` 存储原始 secret 的 SHA-256 哈希——从不存储 secret 本身。`active` 标志允许软禁用端点而不删除投递历史。
+`secret_hash` 存储原始密钥的 SHA-256 哈希——从不存储密钥本身。`active` 标志允许软禁用端点而不删除投递历史。
 
 ## SSRF 防护——UrlValidator
 
@@ -88,12 +88,12 @@ final class UrlValidator
 }
 ```
 
-验证会阻断以下内容：
-1. **CRLF/空字节注入** — 防止向 webhook URL 的 HTTP 请求中注入头部
-2. **非 HTTPS scheme** — `http://`、`file://`、`ftp://`、`gopher://` 全部阻断
-3. **回环地址** — `127.0.0.0/8`、`::1`
-4. **私有范围** — `10.x`、`172.16-31.x`、`192.168.x`、`0.0.0.0`
-5. **内部 TLD** — `.local`、`.internal`、`.test`、`.example`
+校验会阻断以下内容：
+1. **CRLF/空字节注入**——防止向 webhook URL 的 HTTP 请求中注入请求头
+2. **非 HTTPS scheme**——`http://`、`file://`、`ftp://`、`gopher://` 全部阻断
+3. **回环地址**——`127.0.0.0/8`、`::1`
+4. **私有范围**——`10.x`、`172.16-31.x`、`192.168.x`、`0.0.0.0`
+5. **内部 TLD**——`.local`、`.internal`、`.test`、`.example`
 
 ## Webhook 签名——HMAC-SHA256 + 时间戳
 
@@ -116,7 +116,7 @@ final class WebhookSigner
 
 签名格式 `sha256=<hex>` 与 GitHub webhooks 使用的模式相同。**时间戳包含在签名内容中**（`timestamp.body`）——这使接收方能够防止重放攻击：如果接收方拒绝旧的时间戳，在时间 T 捕获的签名就无法在时间 T+1h 被重放。
 
-## Secret 存储——只存哈希，绝不存明文
+## 密钥存储——只存哈希，绝不存明文
 
 ```php
 // 创建端点时：
@@ -131,7 +131,7 @@ return $this->json->create([
 ]);
 ```
 
-原始 secret 仅在创建时**一次性**返回给调用者。后续的 `GET /endpoints/{id}` 响应绝不包含 `secret` 或 `secret_hash`。
+原始密钥仅在创建时**一次性**返回给调用者。后续的 `GET /endpoints/{id}` 响应绝不包含 `secret` 或 `secret_hash`。
 
 ```php
 // GET 端点响应——不包含 secret
@@ -175,88 +175,88 @@ $endpoints = $this->repo->findActiveEndpointsByType($eventType);
 ### ATK-01 — 通过回环 IPv4（127.x.x.x）的 SSRF 🚫 BLOCKED
 
 **攻击**：使用 `url: "https://127.0.0.1/admin"` 注册端点。
-**结果**：BLOCKED — UrlValidator 检测到私有 IPv4 范围 → 422。
+**结果**：BLOCKED——UrlValidator 检测到私有 IPv4 范围 → 422。
 
 ---
 
 ### ATK-02 — 通过 0.0.0.0 的 SSRF 🚫 BLOCKED
 
 **攻击**：`url: "https://0.0.0.0/internal"`。
-**结果**：BLOCKED — 保留 IP 范围被 `FILTER_FLAG_NO_RES_RANGE` 阻断 → 422。
+**结果**：BLOCKED——保留 IP 范围被 `FILTER_FLAG_NO_RES_RANGE` 阻断 → 422。
 
 ---
 
 ### ATK-03 — 通过私有范围 10.x.x.x 的 SSRF 🚫 BLOCKED
 
 **攻击**：`url: "https://10.0.0.1/internal"`。
-**结果**：BLOCKED — 私有 IPv4 范围 → 422。
+**结果**：BLOCKED——私有 IPv4 范围 → 422。
 
 ---
 
 ### ATK-04 — 通过私有范围 172.16-31.x.x 的 SSRF 🚫 BLOCKED
 
 **攻击**：`url: "https://172.16.0.1/internal"`。
-**结果**：BLOCKED — 私有 IPv4 范围 → 422。
+**结果**：BLOCKED——私有 IPv4 范围 → 422。
 
 ---
 
 ### ATK-05 — HTTP Scheme 降级 🚫 BLOCKED
 
 **攻击**：`url: "http://example.com/hook"`（非 HTTPS）。
-**结果**：BLOCKED — scheme 检查：只允许 `https` → 422。
+**结果**：BLOCKED——scheme 检查：只允许 `https` → 422。
 
 ---
 
 ### ATK-06 — file:// Scheme 🚫 BLOCKED
 
 **攻击**：`url: "file:///etc/passwd"`。
-**结果**：BLOCKED — scheme 检查阻断非 HTTPS → 422。
+**结果**：BLOCKED——scheme 检查阻断非 HTTPS → 422。
 
 ---
 
 ### ATK-07 — URL 中的 CRLF 注入 🚫 BLOCKED
 
 **攻击**：`url: "https://example.com/\r\nX-Injected: header"`。
-**结果**：BLOCKED — `str_contains($url, "\r")` 检查 → 422。
+**结果**：BLOCKED——`str_contains($url, "\r")` 检查 → 422。
 
 ---
 
 ### ATK-08 — URL 中的空字节 🚫 BLOCKED
 
 **攻击**：`url: "https://example.com/\0hidden"`。
-**结果**：BLOCKED — `str_contains($url, "\0")` 检查 → 422。
+**结果**：BLOCKED——`str_contains($url, "\0")` 检查 → 422。
 
 ---
 
-### ATK-09 — 通过 GET 端点泄露 Secret 🚫 BLOCKED
+### ATK-09 — 通过 GET 端点泄露密钥 🚫 BLOCKED
 
-**攻击**：`GET /endpoints/{id}` 以获取存储的 secret。
-**结果**：BLOCKED — GET 响应完全省略 `secret` 和 `secret_hash` 字段。
+**攻击**：`GET /endpoints/{id}` 以获取存储的密钥。
+**结果**：BLOCKED——GET 响应完全省略 `secret` 和 `secret_hash` 字段。
 
 ---
 
-### ATK-10 — 通过分发响应泄露 Secret 🚫 BLOCKED
+### ATK-10 — 通过分发响应泄露密钥 🚫 BLOCKED
 
-**攻击**：检查分发响应体中的 secret 内容。
-**结果**：BLOCKED — 分发响应只包含投递元数据，没有 secret 字段。
+**攻击**：检查分发响应体中的密钥内容。
+**结果**：BLOCKED——分发响应只包含投递元数据，没有密钥字段。
 
 ---
 
 ### ATK-11 — 重放攻击（捕获的签名）🚫 BLOCKED
 
 **攻击**：捕获已签名的 webhook 并稍后以相同签名重放。
-**结果**：BLOCKED — 签名为 `HMAC(timestamp.body, secret)`。时间戳包含在签名中，因此攻击者无法更新它，而拒绝旧时间戳的接收方会拒绝该重放。
+**结果**：BLOCKED——签名为 `HMAC(timestamp.body, secret)`。时间戳包含在签名中，因此攻击者无法更新它，而拒绝旧时间戳的接收方会拒绝该重放。
 
 ---
 
-### ATK-12 — 使用错误 Secret 伪造签名 🚫 BLOCKED
+### ATK-12 — 使用错误密钥伪造签名 🚫 BLOCKED
 
-**攻击**：用猜测/不同的 secret 计算 HMAC，作为有效签名提交。
-**结果**：BLOCKED — 接收方使用共享的原始 secret 重新计算 HMAC；伪造的 HMAC 不匹配。
+**攻击**：用猜测/不同的密钥计算 HMAC，作为有效签名提交。
+**结果**：BLOCKED——接收方使用共享的原始密钥重新计算 HMAC；伪造的 HMAC 不匹配。
 
 ---
 
-### ATK 摘要
+### ATK 汇总
 
 | ID | 攻击 | 结果 |
 |----|------|------|
@@ -268,26 +268,26 @@ $endpoints = $this->repo->findActiveEndpointsByType($eventType);
 | ATK-06 | file:// scheme | 🚫 BLOCKED |
 | ATK-07 | URL 中的 CRLF 注入 | 🚫 BLOCKED |
 | ATK-08 | URL 中的空字节 | 🚫 BLOCKED |
-| ATK-09 | 通过 GET 泄露 secret | 🚫 BLOCKED |
-| ATK-10 | 通过分发泄露 secret | 🚫 BLOCKED |
+| ATK-09 | 通过 GET 泄露密钥 | 🚫 BLOCKED |
+| ATK-10 | 通过分发泄露密钥 | 🚫 BLOCKED |
 | ATK-11 | 重放攻击 | 🚫 BLOCKED |
 | ATK-12 | 伪造签名 | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
-UrlValidator 阻断上文测试的所有 SSRF 向量。时间戳绑定的 HMAC 使接收方能够拒绝重放。Secret 以哈希存储，创建后不再返回。
+UrlValidator 阻断上文测试的所有 SSRF 向量。时间戳绑定的 HMAC 使接收方能够拒绝重放。密钥以哈希存储，创建后不再返回。
 
 ---
 
-## 不应做的事
+## 反模式
 
 | 反模式 | 风险 |
 |---|---|
-| 在 DB 中存储原始 webhook secret | DB 泄露会暴露所有 secret；SHA-256 哈希是单向的 |
-| 在 GET 响应中返回 secret | 任何管理 API 泄露都会暴露所有 webhook secret |
-| 仅对 body 计算 HMAC（无时间戳） | 重放攻击：捕获的签名可以无限期重用 |
-| 允许 `http://` webhook URL | Webhook payload 在传输中被窃听 |
-| 注册 URL 时不进行 SSRF 验证 | Webhook 系统被用于探测内部网络 |
+| 在 DB 中存储原始 webhook 密钥 | DB 泄露会暴露所有密钥；SHA-256 哈希是单向的 |
+| 在 GET 响应中返回密钥 | 任何管理 API 泄露都会暴露所有 webhook 密钥 |
+| 仅对请求体计算 HMAC（无时间戳） | 重放攻击：捕获的签名可以无限期重用 |
+| 允许 `http://` webhook URL | Webhook 载荷在传输中被窃听 |
+| 注册 URL 时不进行 SSRF 校验 | Webhook 系统被用于探测内部网络 |
 | 在 webhook URL 中允许 `127.x`、`10.x` | 服务器向自己的内部服务发出请求 |
-| 不检查 CRLF | 含 `\r\n` 的 URL 向出站 HTTP 请求注入头部 |
+| 不检查 CRLF | 含 `\r\n` 的 URL 向出站 HTTP 请求注入请求头 |
 | 向已停用端点投递 | 已停用端点继续接收流量 |
 | 不进行事件类型过滤 | 所有事件类型投递到所有端点 |

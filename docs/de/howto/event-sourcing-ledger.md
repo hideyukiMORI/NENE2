@@ -1,8 +1,8 @@
 # How-to: Event-Sourcing-Kontobuch
 
-> **FT-Referenz**: FT310 (`NENE2-FT/eventsourcelog`) — Event-Sourcing-Kontobuch: unveränderliches Event-Log (Append-Only), `replayBalance()` gibt alle Events wieder, um den aktuellen Kontostand zu berechnen, Einzahlungs-/Abhebungs-Events werden niemals gelöscht, strenge Betragsvalidierung mit `is_int()`, max. Betrag 1.000.000.000, separate Konten teilen keinen Saldo, 17 Tests / 24 Assertions PASS.
+> **FT-Referenz**: FT310 (`NENE2-FT/eventsourcelog`) — Event-Sourcing-Kontobuch: unveränderliches Event-Log (Append-only), `replayBalance()` gibt alle Events wieder, um den aktuellen Kontostand zu berechnen, Einzahlungs-/Abhebungs-Events werden niemals gelöscht, strenge Betragsvalidierung mit `is_int()`, max. Betrag 1.000.000.000, separate Konten teilen keinen Saldo, 17 Tests / 24 Assertions PASS.
 
-Diese Anleitung zeigt, wie ein Kontobuch mit Event Sourcing implementiert wird: Der aktuelle Kontostand wird nicht direkt gespeichert — er wird durch Wiedergabe aller vergangenen Events abgeleitet.
+Diese Anleitung zeigt, wie ein Kontobuch mit Event-Sourcing implementiert wird: Der aktuelle Kontostand wird nicht direkt gespeichert — er wird durch Wiedergabe aller vergangenen Events abgeleitet.
 
 ## Schema
 
@@ -23,7 +23,7 @@ CREATE TABLE events (
 );
 ```
 
-`events` ist Append-Only. Es gibt kein `UPDATE` oder `DELETE` für Events. Jede Einzahlung oder Abhebung hängt eine neue Zeile an.
+`events` ist Append-only. Es gibt kein `UPDATE` oder `DELETE` für Events. Jede Einzahlung oder Abhebung hängt eine neue Zeile an.
 
 ## Endpunkte
 
@@ -98,7 +98,7 @@ Jedes Konto hat seine eigene `aggregate_id`. `replayBalance()` filtert nach `agg
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | Spalte `balance` speichern, statt die Events wiederzugeben | Veränderlicher Zustand kann vom Event-Log abweichen; die Events sind die Wahrheit |
 | Löschen von Events erlauben | Gelöschte Events verfälschen die Berechnung des Kontostands rückwirkend |

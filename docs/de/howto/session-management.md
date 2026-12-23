@@ -1,16 +1,16 @@
-# How-to: Geräteübergreifende Sitzungsverwaltung
+# How-to: Geräteübergreifende Session-Verwaltung
 
-> **Muster erprobt durch FT186 sessionlog** — Sitzungsverfolgung über mehrere Geräte, IDOR-Prävention, Mass-Assignment-Guard, Widerruf ohne Timing-Oracle.
+> **Muster erprobt durch FT186 sessionlog** — Session-Tracking über mehrere Geräte, IDOR-Prävention, Mass-Assignment-Guard, Widerruf ohne Timing-Orakel.
 
 ---
 
-## Was behandelt wird
+## Übersicht
 
-Mit einer Sitzungsverwaltung für mehrere Geräte können Benutzer:
+Mit einer Session-Verwaltung für mehrere Geräte können Benutzer:
 
-1. **Sitzungen erstellen** beim Login (jedes Gerät erhält sein eigenes Token)
-2. **Aktive Sitzungen auflisten**, begrenzt auf ihre Benutzer-ID
-3. **Eine einzelne Sitzung widerrufen** (von einem Gerät abmelden)
+1. **Sessions erstellen** beim Login (jedes Gerät erhält sein eigenes Token)
+2. **Aktive Sessions auflisten**, begrenzt auf ihre Benutzer-ID
+3. **Eine einzelne Session widerrufen** (von einem Gerät abmelden)
 4. **Alle außer der aktuellen widerrufen** (von allen anderen Geräten abmelden)
 
 Demonstrierte Sicherheitsgarantien:
@@ -18,8 +18,8 @@ Demonstrierte Sicherheitsgarantien:
 | Problem | Technik |
 |---|---|
 | IDOR-Prävention | Alle Mutationen sind beschränkt auf `WHERE token = ? AND user_id = ?` |
-| Mass Assignment | `token`, `user_id`, `created_at`, `revoked_at` nur serverseitig gesetzt |
-| Eigentümer-Oracle | Generisches 404 für alle Fehler — kein Rückschluss auf den Eigentümer |
+| Mass-Assignment | `token`, `user_id`, `created_at`, `revoked_at` nur serverseitig gesetzt |
+| Eigentümer-Orakel | Generisches 404 für alle Fehler — kein Rückschluss auf den Eigentümer |
 | Integer-Überlauf | `V::queryInt()` strlen-Guard mit maximal 18 Ziffern |
 | Typverwechslung | `V::str()` lehnt `device_name`/`ip_address` ab, wenn sie keine Strings sind |
 | Token-Entropie | `bin2hex(random_bytes(32))` — 256-Bit, 64 Hex-Zeichen |
@@ -42,17 +42,17 @@ CREATE TABLE sessions (
 );
 ```
 
-`revoked_at IS NULL` ist die Bedingung für aktive Sitzungen. Soft Delete bewahrt die Audit-Historie.
+`revoked_at IS NULL` ist die Bedingung für aktive Sessions. Soft Delete bewahrt den Audit-Verlauf.
 
 ---
 
-## API-Design
+## Endpunkte
 
 | Methode | Pfad | Header | Beschreibung |
 |---|---|---|---|
-| `POST` | `/sessions` | `X-User-Id` | Sitzung erstellen |
-| `GET` | `/sessions` | `X-User-Id` | Eigene aktive Sitzungen auflisten |
-| `DELETE` | `/sessions/{token}` | `X-User-Id` | Eine Sitzung widerrufen |
+| `POST` | `/sessions` | `X-User-Id` | Session erstellen |
+| `GET` | `/sessions` | `X-User-Id` | Eigene aktive Sessions auflisten |
+| `DELETE` | `/sessions/{token}` | `X-User-Id` | Eine Session widerrufen |
 | `DELETE` | `/sessions` | `X-User-Id` + `X-Current-Session` | Alle außer der aktuellen widerrufen |
 
 ---
@@ -81,10 +81,10 @@ public function create(int $userId, ?string $deviceName, ?string $ipAddress): Se
 ## Kernmuster: IDOR-Prävention
 
 ```php
-// FALSCH — lässt jeden authentifizierten Benutzer jede Sitzung widerrufen
+// FALSCH — lässt jeden authentifizierten Benutzer jede Session widerrufen
 UPDATE sessions SET revoked_at = ? WHERE token = ?
 
-// RICHTIG — muss die Sitzung besitzen
+// RICHTIG — muss die Session besitzen
 public function revokeForUser(string $token, int $userId): bool
 {
     $stmt = $this->pdo->prepare(
@@ -97,7 +97,7 @@ public function revokeForUser(string $token, int $userId): bool
 }
 ```
 
-`rowCount() > 0` ergibt `false`, wenn das Token existiert, aber einem anderen Benutzer gehört — der Handler antwortet mit einem generischen 404 (siehe Timing-Oracle-Abschnitt).
+`rowCount() > 0` ergibt `false`, wenn das Token existiert, aber einem anderen Benutzer gehört — der Handler antwortet mit einem generischen 404 (siehe Timing-Orakel-Abschnitt).
 
 ---
 
@@ -125,7 +125,7 @@ private function handleCreate(ServerRequestInterface $request): ResponseInterfac
 
 ---
 
-## Kernmuster: Timing-Oracle-Prävention
+## Kernmuster: Timing-Orakel-Prävention
 
 ```php
 private function handleRevokeOne(ServerRequestInterface $request): ResponseInterface
@@ -142,7 +142,7 @@ private function handleRevokeOne(ServerRequestInterface $request): ResponseInter
     //   - Token existiert nicht
     //   - Token gehört einem anderen Benutzer
     //   - Token ist bereits widerrufen
-    // Alle Fälle geben dasselbe 404 zurück — kein Eigentümerschafts-Oracle
+    // Alle Fälle geben dasselbe 404 zurück — kein Eigentümer-Orakel
     $revoked = $this->repository->revokeForUser($rawToken, $userId);
 
     if (!$revoked) {
@@ -172,7 +172,7 @@ public function revokeAllExcept(int $userId, string $currentToken): int
 }
 ```
 
-Der Aufrufer übergibt das aktuelle Sitzungstoken im `X-Current-Session`-Header. Sowohl `user_id` als auch die Ausschlussbedingung werden in ein und derselben Abfrage durchgesetzt.
+Der Aufrufer übergibt das aktuelle Session-Token im `X-Current-Session`-Header. Sowohl `user_id` als auch die Ausschlussbedingung werden in ein und derselben Abfrage durchgesetzt.
 
 ---
 
@@ -230,8 +230,8 @@ Abdeckung von VULN-A bis VULN-L (G, J und K werden hier nicht abgedeckt):
 | D | limit negativ, als Float oder als Hex | `testVulnDNegativeLimitRejected` |
 | E | IDOR-Widerruf | `testVulnECannotRevokeOtherUsersSession` |
 | F | ReDoS-ähnliches langes limit | `testVulnFVeryLongLimitRejected` |
-| H | Timing-Oracle | `testVulnHSameResponseForAlreadyRevokedAndCrossUser` |
+| H | Timing-Orakel | `testVulnHSameResponseForAlreadyRevokedAndCrossUser` |
 | I | leeres/kurzes/Traversal-Token | `testVulnIEmptyTokenSegmentNotMatched` |
-| L | Mass Assignment | `testVulnLTokenFromBodyIsIgnored` |
+| L | Mass-Assignment | `testVulnLTokenFromBodyIsIgnored` |
 
 Quelle: [`../NENE2-FT/sessionlog/`](https://github.com/hideyukiMORI/NENE2-examples/tree/main/sessionlog)

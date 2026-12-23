@@ -1,6 +1,6 @@
-# Optimistic Concurrency Control (ETag / If-Match) hinzufügen
+# Optimistische Nebenläufigkeitskontrolle (ETag / If-Match) hinzufügen
 
-Optimistic Locking verhindert das **Lost-Update-Problem**: Zwei Clients lesen dieselbe Ressource,
+Optimistisches Locking verhindert das **Lost-Update-Problem**: Zwei Clients lesen dieselbe Ressource,
 beide ändern sie, und der zweite Schreibvorgang überschreibt den ersten stillschweigend.
 
 NENE2 liefert `ConditionalWriteHelper` für die Schreibseite (PUT, PATCH, DELETE) und
@@ -138,13 +138,13 @@ public function testLostUpdatePrevented(): void
 
 ## Hinweise
 
-- **ETag-Format**: `"v{version}"` (ganzzahlbasiert) ist einfach und in Tests vorhersehbar.
+- **ETag-Format**: `"v{version}"` (Integer-basiert) ist einfach und in Tests vorhersehbar.
   Content-Hash-ETags (`'"' . md5($body) . '"'`) sind robuster für inhaltsadressierbare Ressourcen,
   aber in Tests ohne Vorberechnung des Hashs schwerer vorherzusagen.
 - **Wildcard `If-Match: *`**: RFC 9110 definiert `*` als "erfolgreich, wenn die Ressource eine
-  aktuelle Darstellung hat" — d.h., sie existiert. Das ist nützlich für Anfragen nach dem Muster "aktualisieren, wenn vorhanden",
+  aktuelle Darstellung hat" — d. h., sie existiert. Das ist nützlich für Anfragen nach dem Muster "aktualisieren, wenn vorhanden",
   ohne die Version zu kennen. Der Aufrufer muss trotzdem 404 zurückgeben, wenn die Ressource fehlt.
-- **428 Precondition Required** (RFC 6585 §3): der korrekte Status, wenn `If-Match` erforderlich,
+- **428 Precondition Required** (RFC 6585 3): der korrekte Status, wenn `If-Match` erforderlich,
   aber nicht vorhanden ist. Verwenden Sie ihn anstelle von 400 oder 422 — die Anfrage ist wohlgeformt; die
   Vorbedingung fehlt.
 - **TOCTOU-Fenster**: Zwischen `findById()` und dem bedingten UPDATE kann ein anderer Schreibzugriff die Zeile ändern.

@@ -1,14 +1,14 @@
 # 操作指南：带标签过滤的 URL 书签 API
 
-> **FT 参考**：FT265（`NENE2-FT/linklog`）— URL 书签 API：UNIQUE URL 约束、逗号分隔标签存储、基于 LIKE 的标签匹配
+> **FT 参考**：FT265（`NENE2-FT/linklog`）——URL 书签 API：UNIQUE URL 约束、逗号分隔标签存储、基于 LIKE 的标签匹配
 
 本指南演示一个书签 API：它存储 URL，并将其标签保存在以逗号分隔的 TEXT 列中。重复 URL 通过 `UNIQUE` 约束检测，并以 `DuplicateUrlException` 的形式抛出，再映射为 409 Conflict。标签过滤使用四种 LIKE 模式，无论标签在逗号分隔字符串中的位置都能匹配。
 
 ---
 
-## 路由
+## 端点
 
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |------|------|------|
 | `POST` | `/links` | 创建书签 |
 | `GET` | `/links` | 列出书签（搜索 + 标签过滤，分页） |
@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS links (
 
 ## 标签：逗号分隔 TEXT vs M:N 关联表
 
-| 方式 | 查询复杂度 | 适用场景 |
+| 方案 | 查询复杂度 | 适用场景 |
 |---|---|---|
 | 逗号分隔 TEXT | LIKE 模式（每标签 4 个） | 小型数据集；标签查询不频繁 |
 | M:N 关联表（`link_tags`） | JOIN + GROUP BY 或 IN | 大型数据集；频繁的 AND/OR 过滤 |
@@ -75,7 +75,7 @@ if ($tags !== null) {
 
 ## 逗号分隔标签的序列化和反序列化
 
-**存储**：`implode(',', $tags)` — `['php', 'api', 'rest']` → `'php,api,rest'`
+**存储**：`implode(',', $tags)`——`['php', 'api', 'rest']` → `'php,api,rest'`
 
 **读取**：
 ```php
@@ -119,7 +119,7 @@ public function create(string $url, ...): Link
 }
 ```
 
-Repository 捕获通用的 `DatabaseConnectionException`（框架在发生 PDO 异常时抛出），检查前一个异常的消息中是否含有 `UNIQUE constraint failed`，并以领域特定的 `DuplicateUrlException` 重新抛出。这保持了领域语言（`DuplicateUrlException`）与基础设施细节（`PDOException`）的分离。
+仓储捕获通用的 `DatabaseConnectionException`（框架在发生 PDO 异常时抛出），检查前一个异常的消息中是否含有 `UNIQUE constraint failed`，并以领域特定的 `DuplicateUrlException` 重新抛出。这保持了领域语言（`DuplicateUrlException`）与基础设施细节（`PDOException`）的分离。
 
 `DuplicateUrlExceptionHandler` 中间件捕获 `DuplicateUrlException` 并返回 409 Conflict Problem Details：
 
@@ -154,8 +154,8 @@ if ($search !== null) {
 
 ---
 
-## 相关指南
+## 相关操作指南
 
-- [`multi-value-tag-filter.md`](multi-value-tag-filter.md) — 带 AND/OR 标签过滤的 M:N 关联表（适用于较大数据集）
-- [`sqlite-fts5-search.md`](sqlite-fts5-search.md) — FTS5 全文搜索作为 LIKE 的替代方案
-- [`sql-injection-defence.md`](sql-injection-defence.md) — 参数化 LIKE 模式和注入防御
+- [`multi-value-tag-filter.md`](multi-value-tag-filter.md)——带 AND/OR 标签过滤的 M:N 关联表（适用于较大数据集）
+- [`sqlite-fts5-search.md`](sqlite-fts5-search.md)——FTS5 全文搜索作为 LIKE 的替代方案
+- [`sql-injection-defence.md`](sql-injection-defence.md)——参数化 LIKE 模式和注入防御

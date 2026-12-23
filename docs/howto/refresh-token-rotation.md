@@ -218,7 +218,7 @@ token expires, avoiding a failed request followed by a refresh.
 
 ---
 
-## Code-review checklist
+## Code review checklist
 
 1. `token_hash` column stores `hash('sha256', $raw)` — never the raw value
 2. `revoke()` is called before `issueTokenPair()` in the refresh handler
@@ -262,8 +262,8 @@ public function testRefreshTokenReuseRevokesAllUserTokens(): void
 
 ---
 
-## See also
+## Related
 
 - `docs/howto/jwt-authentication.md` — JWT issuance, BearerTokenMiddleware, `nene2.auth.claims`
 - `docs/howto/password-hashing.md` — Argon2id, dummy hash pattern for user enumeration prevention
-- `docs/field-trials/2026-05-field-trial-113.md` — Refresh token rotation field trial
+- `docs/field-trials/2026-05-field-trial-113.md` — Refresh token rotation Field Trial

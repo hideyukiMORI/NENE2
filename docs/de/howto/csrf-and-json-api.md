@@ -20,7 +20,7 @@ curl -X POST https://api.example.com/orders \
 curl -X POST https://api.example.com/orders \
   -H "Content-Type: application/json" \
   -d '{"item":"Widget","quantity":1}'
-# (kein Origin-Header — z.B. Server-zu-Server-Aufrufe)
+# (kein Origin-Header — z. B. Server-zu-Server-Aufrufe)
 ```
 
 ## Warum JSON-APIs widerstandsfähiger gegen CSRF sind als formularbasierte APIs
@@ -43,9 +43,9 @@ CSRF-Angriffe funktionieren durch den Missbrauch von Cookies — der Browser hä
 
 Wenn Sie Bearer-JWT-Authentifizierung verwenden und niemals Tokens in Cookies ablegen, ist Ihre API konstruktionsbedingt nicht für CSRF anfällig. Kein zusätzliches CSRF-Token oder `SameSite`-Attribut ist erforderlich.
 
-## Wenn Sie Cookie-basierte Sessions verwenden
+## Wenn Sie cookiebasierte Sessions verwenden
 
-Wenn Ihre Anwendung `Set-Cookie` für das Session-Management verwendet (statt Bearer JWT), benötigen Sie expliziten CSRF-Schutz:
+Wenn Ihre Anwendung `Set-Cookie` für die Session-Verwaltung verwendet (statt Bearer JWT), benötigen Sie expliziten CSRF-Schutz:
 
 ### Option 1: SameSite-Cookies (einfachste Methode)
 
@@ -99,4 +99,4 @@ Generieren Sie pro Session ein Token, speichern Sie es serverseitig, fügen Sie 
 | Cookie-Session, kein SameSite | Hoch | `SameSite` oder eine Origin-Prüfung hinzufügen |
 | API-Schlüssel in benutzerdefiniertem Header | Keines — benutzerdefinierte Header werden nicht automatisch gesendet | Keine Aktion erforderlich |
 
-Der einfachste Weg: NENE2s eingebaute Bearer-JWT-Authentifizierung verwenden und Cookie-basierte Sessions für API-Endpunkte vermeiden.
+Der einfachste Weg: NENE2s eingebaute Bearer-JWT-Authentifizierung verwenden und cookiebasierte Sessions für API-Endpunkte vermeiden.

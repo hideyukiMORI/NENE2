@@ -6,7 +6,7 @@ Attacher des tags à des posts en utilisant une table de jointure many-to-many, 
 
 Un système de tagging a trois tables : `posts`, `tags` et `post_tags` (la table de jointure). Les posts et les tags ont une relation M:N — un post peut avoir plusieurs tags et un tag peut appartenir à plusieurs posts.
 
-## Schéma de base de données
+## Schéma
 
 ```sql
 CREATE TABLE posts (
@@ -59,7 +59,7 @@ public function setPostTags(int $postId, array $tagNames): array
 ```
 
 - Supprimer-puis-insérer rend l'opération idempotente : l'appeler deux fois avec le même payload donne le même résultat.
-- `INSERT OR IGNORE` évite une erreur DB si le même nom de tag apparaît deux fois dans le body de la requête.
+- `INSERT OR IGNORE` évite une erreur DB si le même nom de tag apparaît deux fois dans le corps de la requête.
 - Les noms de tags inconnus sont silencieusement ignorés — le client doit créer les tags avant de les assigner.
 - Pour effacer tous les tags, envoyer `{"tags": []}`.
 
@@ -129,7 +129,7 @@ ORDER BY p.id DESC
 
 Puis charger les tags en lot pour l'ensemble de résultats avec la requête `IN` ci-dessus.
 
-## Résumé des routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---|---|---|
@@ -145,4 +145,4 @@ Puis charger les tags en lot pour l'ensemble de résultats avec la requête `IN`
 - Les tags sont des entités gérées par l'application, pas du texte libre. Les clients créent les tags d'abord, puis les assignent.
 - Les noms de tags inconnus dans `PUT /posts/{id}/tags` sont silencieusement ignorés. Cela évite un aller-retour pour pré-valider les noms.
 - Les noms de tags sont triés alphabétiquement dans les réponses pour une sortie déterministe.
-- `GET /tags/{name}/posts` retourne 404 si le tag n'existe pas, ce qui distingue "tag inconnu" de "tag existe mais n'a pas de posts" (qui retourne 200 avec un tableau vide).
+- `GET /tags/{name}/posts` retourne 404 si le tag n'existe pas, ce qui distingue « tag inconnu » de « tag existe mais n'a pas de posts » (qui retourne 200 avec un tableau vide).

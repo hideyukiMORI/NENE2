@@ -5,7 +5,7 @@ Sie behandelt die Beschränkung auf eine Rezension pro Benutzer und Produkt, die
 
 ---
 
-## Endpunktübersicht
+## Endpunkte
 
 | Methode | Pfad | Beschreibung | Authentifizierung |
 |---|---|---|---|
@@ -17,7 +17,7 @@ Sie behandelt die Beschränkung auf eine Rezension pro Benutzer und Produkt, die
 
 ---
 
-## DB-Schema
+## Schema
 
 ```sql
 CREATE TABLE reviews (
@@ -120,7 +120,7 @@ Durch den Abgleich der `product_id` wird auch dann 404 zurückgegeben, wenn eine
 
 ---
 
-## Cursor-Pagination
+## Cursor-Paginierung
 
 ```
 GET /products/1/reviews?limit=20
@@ -134,6 +134,6 @@ GET /products/1/reviews?limit=20&before_id=42
 
 ---
 
-## Implementierungsbeispiel (FT154)
+## Referenzimplementierung (FT154)
 
 `../NENE2-FT/reviewlog/`

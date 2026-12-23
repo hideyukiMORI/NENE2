@@ -15,13 +15,13 @@ ft: FT276
 
 Prevent network retries from creating duplicate orders or other resources by requiring clients to supply an `Idempotency-Key` header on every state-changing request.
 
-## Why it matters
+## Why this matters
 
 When a client sends `POST /orders` and the network drops before the response arrives, the client will typically retry. Without idempotency, that retry creates a second order. With an `Idempotency-Key`, the server can detect the retry and return the original result instead of creating a duplicate.
 
 Stripe and many other production APIs use this exact pattern.
 
-## Database schema
+## Schema
 
 Add a `UNIQUE` constraint on the idempotency key column. This single constraint handles the race condition described below.
 
@@ -98,7 +98,7 @@ public function create(string $key, string $item, int $quantity, float $totalPri
 }
 ```
 
-## Key design decisions
+## Design decisions
 
 ### Replay returns 200, not 201
 

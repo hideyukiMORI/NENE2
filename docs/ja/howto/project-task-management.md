@@ -7,7 +7,7 @@
 
 ---
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |----------|---------------------------------------|------------------------------------------------------|
@@ -178,7 +178,7 @@ if (!is_string($body['status']) || !in_array($body['status'], $validStatuses, tr
 }
 ```
 
-厳密比較の `in_array(..., true)` により、値が許可された状態のいずれかと等しい文字列であることを保証します。DB の `CHECK` 制約が第 2 の防御層を提供しますが、アプリケーションレベルでもチェックすることで、生の DB エラーではなく、わかりやすいエラーメッセージを含む構造化された `422` を返せます。
+厳密比較の `in_array(..., true)` により、値が許可された状態のいずれかと等しい文字列であることを保証します。DB の `CHECK` 制約が第 2 の防御層を提供しますが、アプリケーションレベルでもチェックすることで、生の DB エラーではなく、分かりやすいエラーメッセージを含む構造化された `422` を返せます。
 
 ---
 
@@ -257,9 +257,9 @@ public function delete(int $projectId, int $taskId): void
 
 ---
 
-## 使用した NENE2 ビルトイン
+## 使用した NENE2 組み込み
 
-| ビルトイン | 目的 |
+| 組み込み | 目的 |
 |---|---|
 | `PaginationQueryParser::parse()` | `?limit=` と `?offset=` を安全なデフォルト値付きで読み取る |
 | `PaginationResponse` | `{ items, total, limit, offset }` エンベロープを生成する |
@@ -276,5 +276,5 @@ public function delete(int $projectId, int $taskId): void
 
 - [`note-management-ownership.md`](note-management-ownership.md) — `WHERE id = ? AND owner_id = ?` を使った IDOR 防止
 - [`contact-management.md`](contact-management.md) — 多対多の関連、検索フィルタリング
-- [`document-versioning.md`](document-versioning.md) — `is_current` フラグを使った追記のみのバージョニング
+- [`document-versioning.md`](document-versioning.md) — `is_current` フラグを使った追記専用のバージョニング
 - [`scheduled-reminders.md`](scheduled-reminders.md) — V::userId() ヘッダーバリデーションパターン

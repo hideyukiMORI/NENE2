@@ -19,7 +19,7 @@ Une API REST qui permet aux utilisateurs de :
 
 ---
 
-## Schéma de base de données
+## Schéma
 
 ```sql
 CREATE TABLE users (
@@ -47,7 +47,7 @@ Deux contraintes font l'essentiel du travail au niveau DB :
 
 ---
 
-## Endpoints API
+## Endpoints
 
 | Méthode   | Chemin                                          | Description                            |
 |-----------|-------------------------------------------------|----------------------------------------|

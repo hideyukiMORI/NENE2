@@ -6,7 +6,7 @@ Ce guide présente la pagination par curseur (keyset) comme alternative à la pa
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
@@ -23,7 +23,7 @@ Ce guide présente la pagination par curseur (keyset) comme alternative à la pa
 | Performance sur de grands ensembles | Se dégrade — la DB doit sauter N lignes | Constante — recherche d'index à la position du curseur |
 | Résultats stables | Les nouvelles lignes décalent les pages suivantes | Stable — ancré à une ligne spécifique |
 | Accès aléatoire | Supporté (`?page=5`) | Non supporté (sens unique) |
-| Nombre total | Nécessite une requête `COUNT(*)` séparée | Pas de total nécessaire (utiliser l'indicateur `has_more`) |
+| Nombre total | Nécessite une requête `COUNT(*)` séparée | Pas de total nécessaire (utiliser le flag `has_more`) |
 | Type de curseur | Offset entier (basé sur la position) | Valeur d'identité de ligne (basée sur l'ID) |
 
 La pagination par curseur est préférable pour les flux à fort volume et en temps réel où le décalage des offsets (nouvelles lignes insérées entre deux pages) entraîne des lignes en doublon ou manquantes.
@@ -154,7 +154,7 @@ private function list(ServerRequestInterface $request): ResponseInterface
 ```
 
 `ctype_digit($cursorRaw)` valide la chaîne du curseur avant de la convertir en `int` :
-- `ctype_digit()` retourne `false` pour les chaînes vides, les nombres négatifs, les nombres décimaux et les chaînes non numériques — tous traités comme "pas de curseur" (première page).
+- `ctype_digit()` retourne `false` pour les chaînes vides, les nombres négatifs, les nombres décimaux et les chaînes non numériques — tous traités comme « pas de curseur » (première page).
 - En cas de curseur invalide, l'API revient à la première page plutôt que de retourner une erreur — les appelants passant un curseur périmé ou invalide voient la première page, pas un `400`.
 
 C'est un choix pragmatique : les curseurs invalides sont silencieusement traités comme absents. Pour des API plus strictes, retourner `422 Unprocessable Entity` quand `$cursorRaw` n'est pas null mais ne passe pas `ctype_digit()`.
@@ -176,7 +176,7 @@ Le bornage s'effectue dans le repository plutôt que dans le contrôleur, garant
 
 ## Résumé du contrat de pagination
 
-| Paramètre de requête | Type | Défaut | Comportement |
+| Paramètre de requête | Type | Valeur par défaut | Comportement |
 |---|---|---|---|
 | `?limit=N` | entier | 10 | Éléments par page (borné entre 1 et 100) |
 | `?cursor=ID` | chaîne représentant un entier | absent | Récupérer les éléments avec `id < ID` ; absent = première page |
@@ -197,7 +197,7 @@ Les classes intégrées `PaginationQueryParser` / `PaginationResponse` de NENE2 
 - L'ensemble de données est petit et croît rarement pendant le parcours.
 
 Utiliser la pagination par curseur quand :
-- Les données du flux croissent continuellement (chat, flux d'activité, logs).
+- Les données du flux croissent continuellement (chat, flux d'activité, journaux).
 - Un parcours stable sous charge d'insertion est requis.
 - L'ensemble de données est suffisamment grand pour que `OFFSET N` devienne lent.
 

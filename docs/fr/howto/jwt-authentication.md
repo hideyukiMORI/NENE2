@@ -28,7 +28,7 @@ $app = (new RuntimeApplicationFactory($psr17, $psr17, authMiddleware: $authMiddl
 
 ---
 
-## Émission de tokens
+## Émission des tokens
 
 `LocalBearerTokenVerifier` implémente à la fois `TokenIssuerInterface` et `TokenVerifierInterface` — une seule instance gère les deux.
 
@@ -37,16 +37,16 @@ $now   = time();
 $token = $verifier->issue([
     'sub'   => $user->id,       // sujet : identifiant utilisateur (int ou string)
     'email' => $user->email,    // claim personnalisée
-    'iat'   => $now,            // émis-à (timestamp Unix — int)
-    'exp'   => $now + 3600,     // expiry   (timestamp Unix — int, requis pour que l'expiry fonctionne)
+    'iat'   => $now,            // émis-à (horodatage Unix — int)
+    'exp'   => $now + 3600,     // expiry   (horodatage Unix — int, requis pour que l'expiry fonctionne)
 ]);
 ```
 
-**`exp` doit être un timestamp Unix (int).** Passer une chaîne de date (`'2026-06-01'`) entraîne un rejet avec 401, car `LocalBearerTokenVerifier` exige que `exp` soit présent et soit un entier.
+**`exp` doit être un horodatage Unix (int).** Passer une chaîne de date (`'2026-06-01'`) entraîne un rejet avec 401, car `LocalBearerTokenVerifier` exige que `exp` soit présent et soit un entier.
 
 ---
 
-## Lecture des claims dans un gestionnaire
+## Lire les claims dans un handler
 
 `BearerTokenMiddleware` stocke les claims décodés dans l'attribut de requête `nene2.auth.claims` après vérification réussie :
 
@@ -94,7 +94,7 @@ new BearerTokenMiddleware($problems, $verifier, protectedPaths: ['/auth/me']);
 // ✅ Tous les chemins /api/ sont protégés
 new BearerTokenMiddleware($problems, $verifier, protectedPathPrefixes: ['/api/']);
 
-// ⚠️  protectedPaths: [] n'est PAS "protéger rien" — cela désactive le mode allowlist
+// ⚠️  protectedPaths: [] n'est PAS "protéger rien" — cela désactive le mode liste blanche
 //     et passe au mode suivant (préfixes, puis blocklist, puis protect-all).
 ```
 
@@ -129,7 +129,7 @@ Valeurs `error` possibles : `missing_token` (pas d'en-tête), `invalid_token` (m
 Ne jamais coder en dur le secret JWT. Le lire depuis une variable d'environnement :
 
 ```php
-// ❌ Secret codé en dur — commité dans le contrôle de version
+// ❌ Secret codé en dur — committé dans le contrôle de version
 $verifier = new LocalBearerTokenVerifier('my-secret');
 
 // ✅ Variable d'environnement
@@ -166,13 +166,13 @@ new RuntimeApplicationFactory($psr17, $psr17, authMiddleware: $authMiddleware);
 
 ## Liste de contrôle de revue de code
 
-- [ ] Le claim `exp` est un timestamp Unix (int), pas une chaîne de date
+- [ ] Le claim `exp` est un horodatage Unix (int), pas une chaîne de date
 - [ ] Le secret JWT est lu depuis une variable d'environnement (pas codé en dur)
 - [ ] `LocalBearerTokenVerifier` n'est pas utilisé en production (utiliser une implémentation de bibliothèque)
 - [ ] L'attribut `nene2.auth.claims` est comparé à null avant utilisation
 - [ ] Le choix du mode `excludedPaths` / `protectedPaths` correspond à l'intention
 - [ ] La réponse de token ne contient pas `password_hash` ni d'autres secrets
-- [ ] L'en-tête `Authorization` n'est pas enregistré dans les logs
+- [ ] L'en-tête `Authorization` n'est pas enregistré dans les journaux
 - [ ] 401 est retourné pour les échecs d'auth (pas 404)
 
 ---
@@ -184,7 +184,7 @@ Quand un email n'est pas trouvé, `$user === null`. Sans hash factice, le code n
 ```php
 $user = $this->repo->findByEmail(trim($body['email']));
 
-// Toujours exécuter password_verify — prévient l'énumération d'utilisateurs basée sur le timing.
+// Toujours exécuter password_verify — prévient l'énumération d'utilisateurs basée sur le temps de réponse.
 $dummyHash   = '$argon2id$v=19$m=65536,t=4,p=1$dummysaltdummysaltdummysalt$dummyhashvaluedummyhashvaluedummyh';
 $hashToCheck = $user !== null ? $user->passwordHash : $dummyHash;
 
@@ -197,13 +197,13 @@ if (!password_verify($body['password'], $hashToCheck) || $user === null) {
 
 ---
 
-## VULN — Évaluation des vulnérabilités (FT261)
+## Évaluation des vulnérabilités (FT261)
 
-### V-01 — Pas de protection contre le brute-force sur le login
+### V-01 — Pas de protection contre la force brute sur le login
 
-**Risque** : `POST /auth/login` n'a pas de rate limiting.
+**Risque** : `POST /auth/login` n'a pas de limitation de débit.
 
-**Impact** : Un attaquant peut effectuer un nombre illimité de tentatives de connexion. Argon2id est intentionnellement lent (~100ms), mais sans rate limiting, des requêtes distribuées peuvent quand même essayer des milliers de mots de passe.
+**Impact** : Un attaquant peut effectuer un nombre illimité de tentatives de connexion. Argon2id est intentionnellement lent (~100ms), mais sans limitation de débit, des requêtes distribuées peuvent quand même essayer des milliers de mots de passe.
 
 **Verdict** : **EXPOSED** — ajouter `ThrottleMiddleware` sur `POST /auth/login` (ex. 5 req/min/IP). Retourner 429 avec `Retry-After`.
 
@@ -294,7 +294,7 @@ if (strlen($jwtSecret) < 32) {
 
 | # | Vulnérabilité | Verdict |
 |---|---------------|---------|
-| V-01 | Pas de protection contre le brute-force | EXPOSED |
+| V-01 | Pas de protection contre la force brute | EXPOSED |
 | V-02 | Force du secret JWT (dépend de l'env) | EXPOSED |
 | V-03 | Pas de révocation de token | EXPOSED |
 | V-04 | Pas d'endpoint d'inscription | DESIGN GAP |
@@ -316,7 +316,7 @@ if (strlen($jwtSecret) < 32) {
 
 ## Guides associés
 
-- [`pin-verification-lockout.md`](pin-verification-lockout.md) — verrouillage contre le brute-force pour la vérification de PIN
-- [`fixed-window-rate-limiter.md`](fixed-window-rate-limiter.md) — middleware de rate limiting
+- [`pin-verification-lockout.md`](pin-verification-lockout.md) — verrouillage contre la force brute pour la vérification de PIN
+- [`fixed-window-rate-limiter.md`](fixed-window-rate-limiter.md) — middleware de limitation de débit
 - [`webhook-signature-verification.md`](webhook-signature-verification.md) — HMAC-SHA256 + comparaison à temps constant
-- [`mass-assignment-defence.md`](mass-assignment-defence.md) — allowlist explicite via un DTO
+- [`mass-assignment-defence.md`](mass-assignment-defence.md) — liste blanche explicite via un DTO

@@ -34,7 +34,7 @@ CREATE TABLE article_versions (
 
 ---
 
-## 端点设计
+## 端点
 
 | 方法 | 路径 | 描述 |
 |------|------|------|
@@ -47,7 +47,7 @@ CREATE TABLE article_versions (
 
 ---
 
-## 设计要点
+## 设计说明
 
 ### Append-Only 版本控制
 
@@ -75,7 +75,7 @@ public function update(int $id, string $title, string $body, string $now): bool
 
 ### 回滚 = 保存为新版本
 
-回滚是"用指定版本的内容创建新版本"的操作。这样**回滚本身也会留在历史记录中**，可用于审计：
+回滚是“用指定版本的内容创建新版本”的操作。这样**回滚本身也会留在历史记录中**，可用于审计：
 
 ```
 v1: Original title
@@ -108,7 +108,7 @@ GET /articles/{id}/versions/1 → {version: 1, title: "...", body: "...", create
 
 ### PHPStan：nullable 返回值与 null 检查的一致性
 
-回滚后重新调用 `find()` 时，PHPStan 可能将 null 检查视为"始终为真"。将 `formatArticle(?array)` 设计为接受 null 可以避免使用 assert：
+回滚后重新调用 `find()` 时，PHPStan 可能将 null 检查视为“始终为真”。将 `formatArticle(?array)` 设计为接受 null 可以避免使用 assert：
 
 ```php
 // 不好：assert 被 PHPStan 视为"始终为真"
@@ -164,4 +164,4 @@ return $this->json->create(array_merge($this->formatArticle($this->repo->find($i
 
 ## 参考实现
 
-`../NENE2-FT/contentvlog/` — FT162 实地试验（18 个测试，append-only 历史记录，回滚）
+`../NENE2-FT/contentvlog/`——FT162 Field Trial（18 个测试，append-only 历史记录，回滚）

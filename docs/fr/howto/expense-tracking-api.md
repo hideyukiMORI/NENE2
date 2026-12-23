@@ -27,7 +27,7 @@ Les index sur `date` et `category` permettent un filtrage rapide. `amount` en ce
 
 | Méthode   | Chemin                  | Description                                    |
 |-----------|-------------------------|------------------------------------------------|
-| `GET`     | `/expenses`             | Lister avec filtres optionnels + pagination    |
+| `GET`     | `/expenses`             | Lister avec filtres facultatifs + pagination    |
 | `POST`    | `/expenses`             | Créer une dépense                              |
 | `GET`     | `/expenses/summary`     | Agrégation mensuelle par catégorie             |
 | `GET`     | `/expenses/{id}`        | Obtenir une seule dépense                      |
@@ -106,7 +106,7 @@ $note     = array_key_exists('note', $body)     ? $body['note']     : null;
 
 `array_key_exists()` peut distinguer « champ non fourni » de « champ fourni comme null » ; les lignes ci-dessus associent les deux cas à `null`, donc conserver son résultat si un champ peut être effacé avec `null`. Seuls les champs fournis sont validés et mis à jour.
 
-## Filtre de plage de dates
+## Filtre par plage de dates
 
 ```php
 // GET /expenses?date_from=2026-01-01&date_to=2026-01-31
@@ -117,11 +117,11 @@ $category = QueryStringParser::string($request, 'category');
 $items = $this->repository->findAll($from, $to, $category, $limit, $offset);
 ```
 
-Tous les paramètres de filtre sont optionnels. Null signifie "pas de filtre sur cette dimension".
+Tous les paramètres de filtre sont facultatifs. Null signifie « pas de filtre sur cette dimension ».
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|

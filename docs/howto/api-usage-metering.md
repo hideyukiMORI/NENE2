@@ -172,7 +172,7 @@ GET /usage/1/breakdown?date=not-a-date      → 422
 ### V-05 — SQL Injection in Endpoint Field ✅ SAFE
 
 **Risk**: `"'; DROP TABLE usage_events; --"` corrupts DB.
-**Finding**: SAFE — Parameterised queries. Injection stored as literal string. Table survives.
+**Finding**: SAFE — Parameterized queries. Injection stored as literal string. Table survives.
 
 ---
 

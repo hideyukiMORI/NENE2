@@ -182,7 +182,7 @@ Zwölf Vulnerability-Tests prüfen Folgendes:
 | VULN-E | Mitglied versucht, sich selbst zum Admin zu befördern | 403 | Pass |
 | VULN-F | Gruppen-Owner entfernen | 422 | Pass |
 | VULN-G | Fehlende X-User-Id bei Erstellung | nicht 201 | Pass |
-| VULN-H | Nicht-numerische X-User-Id | nicht 200 | Pass |
+| VULN-H | Nicht numerische X-User-Id | nicht 200 | Pass |
 | VULN-I | SQL-Injection im Gruppennamen | 201 (wörtlich) | Pass |
 | VULN-J | Cross-Group-Mitgliederoperation | 403 | Pass |
 | VULN-K | Negative Gruppen-ID | 404 | Pass |

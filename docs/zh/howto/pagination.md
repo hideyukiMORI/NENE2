@@ -4,7 +4,7 @@
 
 ## 快速对比
 
-| | OFFSET | 游标 |
+| | 偏移量 | 游标 |
 |---|---|---|
 | 实现难度 | 简单 | 中等（fetch+1 模式） |
 | 总记录数 | 需要 `COUNT(*)` | 不需要 |
@@ -15,7 +15,7 @@
 
 **经验法则**：带页码的管理后台表格和小数据集使用 OFFSET。对信息流、无限滚动以及超过约 10,000 行的表使用游标。
 
-## OFFSET 分页
+## 偏移量分页
 
 ```php
 private function listByOffset(ServerRequestInterface $request): ResponseInterface
@@ -51,7 +51,7 @@ SELECT * FROM articles ORDER BY id DESC LIMIT 20 OFFSET 5000;
 
 ## 游标分页
 
-游标是上一页最后一行的 `id`。每页使用 `WHERE id < cursor` 获取排在游标"之前"的行（按降序排列），并通过索引查找直接定位——前面各页的行完全不会被读取。
+游标是上一页最后一行的 `id`。每页使用 `WHERE id < cursor` 获取排在游标“之前”的行（按降序排列），并通过索引查找直接定位——前面各页的行完全不会被读取。
 
 ```php
 private function listByCursor(ServerRequestInterface $request): ResponseInterface
@@ -114,7 +114,7 @@ GET /articles/cursor?limit=20&after=22
 → { items: [...2 条], has_more: false, next_cursor: null }
 ```
 
-## limit 限制
+## limit 范围限制
 
 始终将 limit 限制在合理范围内以防止无界查询：
 
@@ -143,7 +143,7 @@ CREATE INDEX idx_articles_id_desc ON articles (id DESC);
 
 ## 在相同位置比较结果
 
-从 OFFSET 迁移到游标时，用两种方式获取同一"窗口"内的行，以验证正确性：
+从 OFFSET 迁移到游标时，用两种方式获取同一“窗口”内的行，以验证正确性：
 
 ```php
 // OFFSET：第 11–20 行（0 索引 offset=10）

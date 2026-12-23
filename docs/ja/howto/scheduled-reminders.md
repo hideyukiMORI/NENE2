@@ -6,7 +6,7 @@
 
 ---
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |---------|------|------|
@@ -38,7 +38,7 @@ if ($userId === null) {
 ```php
 public static function userId(string $header): ?int
 {
-    // ctype_digit('') === false — 空文字列は既に拒否される。
+    // ctype_digit('') === false — 空文字列はすでに拒否される。
     if (!ctype_digit($header) || strlen($header) > 18) {
         return null;
     }
@@ -122,7 +122,7 @@ public static function isoDatetime(mixed $raw): ?string
 
 ---
 
-## IDOR 防止: オーナーシップスコープの検索
+## IDOR 防止: 所有権スコープの検索
 
 特定のリマインダーに触れるすべての操作は `WHERE id = ? AND user_id = ?` を使用します:
 
@@ -146,7 +146,7 @@ public function findForUser(int $id, int $userId): ?Reminder
 キャンセルハンドラーはステータスを確認する前にリマインダーをフェッチします。この 2 ステップのアプローチにより、各失敗モードに対して正しい HTTP ステータスを返せます:
 
 ```php
-// 最初にフェッチして 404（見つからない/オーナー違い）と 409（ステータス違い）を区別する
+// 最初にフェッチして 404（見つからない/所有者違い）と 409（ステータス違い）を区別する
 $reminder = $this->repository->findForUser($id, $userId);
 
 if ($reminder === null) {

@@ -6,14 +6,14 @@ Liez des articles (ou n'importe quelle ressource) entre eux en utilisant une **t
 
 ---
 
-## Quand utiliser ce pattern
+## Quand l'utiliser
 
 | Utilisez ceci quand… | Envisagez des alternatives quand… |
 |---|---|
 | Les ressources sont reliées entre elles par des arêtes typées | Vous n'avez besoin que de liens "related" non typés |
 | Des arêtes asymétriques sont nécessaires (A est une suite de B) | Un simple système de tags est suffisant |
 | Les requêtes bidirectionnelles doivent rester rapides | La traversée de graphe sur plusieurs sauts est requise |
-| Le type de relation pilote le comportement de l'interface ("Voir les suites") | — |
+| Le type de relation pilote le comportement de l'interface (« Voir les suites ») | — |
 
 ---
 
@@ -196,7 +196,7 @@ src/Article/
 
 | Scénario | Comportement |
 |---|---|
-| Auto-relation (`article_id == related_id`) | 422 — vérifié dans le gestionnaire avant la DB |
+| Auto-relation (`article_id == related_id`) | 422 — vérifié dans le handler avant la DB |
 | Type en doublon pour la même paire | 409 Conflict |
 | Même paire avec un type différent | 201 — valide, stocké dans des lignes séparées |
 | Supprimer une relation inexistante | 404 |
@@ -205,7 +205,7 @@ src/Article/
 
 ---
 
-## Voir aussi
+## Guides associés
 
 - [Système de tags (M:N)](./tagging-system.md) — M:N ressource-vers-tag sans arêtes typées
 - [Commentaires en fil](./threaded-comments.md) — `parent_id` auto-référentiel

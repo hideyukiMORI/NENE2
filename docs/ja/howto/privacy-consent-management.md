@@ -1,17 +1,17 @@
 # プライバシー同意管理の構築方法
 
-> **FT189 consentlog で実証されたパターン** — 不変履歴、IDOR 防止、ユーザー列挙耐性を備えた GDPR スタイルの同意追跡。VULN-A〜L 全 Pass。
+> **FT189 consentlog で実証されたパターン** — 不変履歴、IDOR 防止、ユーザー列挙耐性を備えた GDPR スタイルの同意追跡。VULN-A〜VULN-L 全 Pass。
 
 ---
 
-## 対象領域
+## 概要
 
 プライバシー同意管理フロー:
 
 1. **同意の付与** — ユーザーが指定された目的に対して同意を付与する
 2. **同意の撤回** — ユーザーが同意を撤回する
 3. **同意一覧** — すべての目的に対する現在の同意状態
-4. **履歴** — 目的ごとの監査ログ（追記のみで変更不可）
+4. **履歴** — 目的ごとの監査ログ（追記専用で変更不可）
 
 セキュリティ保証:
 
@@ -23,8 +23,8 @@
 | purpose の ReDoS | `ctype_alnum()` O(n) — 正規表現なし |
 | 型の混乱 | `ctype_alnum()` の前に `is_string()` |
 | ユーザー列挙 | 不明ユーザーは 404 ではなく空配列を返す |
-| grant/withdraw のレースコンディション | `UNIQUE(user_id, purpose)` に対する UPSERT の原子性 |
-| 同意リプレイ | 履歴は追記のみ; 各変更は新しいエントリ |
+| grant/withdraw の競合状態 | `UNIQUE(user_id, purpose)` に対する UPSERT のアトミック性 |
+| 同意リプレイ | 履歴は追記専用。各変更は新しいエントリ |
 
 ---
 
@@ -34,7 +34,7 @@
 CREATE TABLE consents (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id    INTEGER NOT NULL,
-    purpose    TEXT    NOT NULL,  -- 英数字スラグ: 'marketing', 'analytics' 等
+    purpose    TEXT    NOT NULL,  -- 英数字スラッグ: 'marketing', 'analytics' 等
     granted    INTEGER NOT NULL DEFAULT 1,  -- 1=付与, 0=撤回
     created_at TEXT    NOT NULL,
     updated_at TEXT    NOT NULL,
@@ -50,25 +50,25 @@ CREATE TABLE consent_history (
 );
 ```
 
-`UNIQUE(user_id, purpose)` は原子的な UPSERT を可能にします。`consent_history` は追記のみで、既存の行が更新されることはありません。
+`UNIQUE(user_id, purpose)` はアトミックな UPSERT を可能にします。`consent_history` は追記専用で、既存の行が更新されることはありません。
 
 ---
 
-## API
+## エンドポイント
 
 | メソッド | パス | ヘッダー | 説明 |
 |---|---|---|---|
 | `POST` | `/consents` | `X-User-Id` | 同意を付与する（201） |
 | `DELETE` | `/consents/{purpose}` | `X-User-Id` | 同意を撤回する（200） |
 | `GET` | `/consents` | `X-User-Id` | 現在の同意を一覧表示する |
-| `GET` | `/consents/{purpose}/history` | `X-User-Id` | 監査履歴（追記のみ） |
+| `GET` | `/consents/{purpose}/history` | `X-User-Id` | 監査履歴（追記専用） |
 
 ---
 
 ## コアパターン: 冪等 UPSERT
 
 ```php
-// 付与 — 冪等: 既に付与された目的を再付与しても安全
+// 付与 — 冪等: すでに付与された目的を再付与しても安全
 INSERT INTO consents (user_id, purpose, granted, created_at, updated_at)
 VALUES (:user_id, :purpose, 1, :now, :now)
 ON CONFLICT(user_id, purpose) DO UPDATE
@@ -81,7 +81,7 @@ ON CONFLICT(user_id, purpose) DO UPDATE
 SET granted = 0, updated_at = :now
 ```
 
-`UNIQUE(user_id, purpose)` に対する UPSERT は原子的なため、付与と撤回のリクエストが同時に届いても、競合によって重複行が作成されることはありません。
+`UNIQUE(user_id, purpose)` に対する UPSERT はアトミックなため、付与と撤回のリクエストが同時に届いても、競合によって重複行が作成されることはありません。
 
 ---
 
@@ -185,7 +185,7 @@ WHERE user_id = :user_id AND purpose = :purpose
 
 ---
 
-## VULN-A〜L 全 Pass
+## VULN-A〜VULN-L 全 Pass
 
 | VULN | 攻撃 | 防御 |
 |---|---|---|
@@ -196,10 +196,10 @@ WHERE user_id = :user_id AND purpose = :purpose
 | E | 同意状態の直接書き換え | grant/withdraw は独立エンドポイント |
 | F | ユーザー列挙 | 不明 user_id は空配列 200 を返す |
 | G | 型の混乱（purpose が int/array/null） | `is_string()` + `ctype_alnum()` |
-| H | 同意リプレイ | history は追記のみ、再付与は新エントリ |
+| H | 同意リプレイ | history は追記専用、再付与は新エントリ |
 | I | purpose の ReDoS | `ctype_alnum()` O(n) |
 | J | X-User-Id の整数オーバーフロー | strlen > 18 ガード |
-| K | 同時 grant+withdraw レースコンディション | `UNIQUE(user_id, purpose)` UPSERT 原子性 |
+| K | 同時 grant+withdraw 競合状態 | `UNIQUE(user_id, purpose)` UPSERT アトミック性 |
 | L | ヘッダーへの CRLF インジェクション | PSR-7 が HTTP 層で拒否 |
 
 ---
@@ -210,7 +210,7 @@ WHERE user_id = :user_id AND purpose = :purpose
 51 tests / 142 assertions — all PASS
 PHPStan level 8 — no errors
 PHP CS Fixer — clean
-VULN-A〜L 全 Pass
+VULN-A〜VULN-L 全 Pass
 ```
 
 ソース: [`../NENE2-FT/consentlog/`](https://github.com/hideyukiMORI/NENE2-examples/tree/main/consentlog)

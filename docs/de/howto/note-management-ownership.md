@@ -7,7 +7,7 @@ Demonstriert eine Notizverwaltungs-API mit eigentümerbezogenen Operationen, `X-
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |----------|----------------|------------------------------------------------------|
@@ -32,9 +32,9 @@ private function resolveAuthUser(ServerRequestInterface $request): ?string
 }
 ```
 
-`trim()` entfernt führende/nachfolgende Leerzeichen. Ein nach dem Trimmen leerer Header → `null` → `401 Unauthorized`. Jeder nicht-leere String wird als gültige Benutzer-ID akzeptiert — es gibt keine Token-Verifizierung.
+`trim()` entfernt führende/nachfolgende Leerzeichen. Ein nach dem Trimmen leerer Header → `null` → `401 Unauthorized`. Jeder nicht leere String wird als gültige Benutzer-ID akzeptiert — es gibt keine Token-Verifizierung.
 
-Dies ist absichtlich schwach für Demo-Zwecke. In der Produktion durch verifizierte JWT-Claims oder Cookie-basierte Sessions ersetzen.
+Dies ist absichtlich schwach für Demo-Zwecke. In der Produktion durch verifizierte JWT-Claims oder cookiebasierte Sessions ersetzen.
 
 ---
 
@@ -108,7 +108,7 @@ CREATE INDEX IF NOT EXISTS idx_notes_owner ON notes (owner_id);
 
 ---
 
-## ATK — Cracker-Mindset-Angriffstests (FT240)
+## ATK-Bewertung — Cracker-Mindset-Angriffstest (FT240)
 
 ### ATK-01 — `X-Auth-User` ist trivial fälschbar
 
@@ -232,7 +232,7 @@ curl -s -X POST http://localhost:8200/notes \
 
 ---
 
-### ATK-09 — Teilupdate behält Felder, die der Aufrufer leeren wollte
+### ATK-09 — Teil-Update behält Felder, die der Aufrufer leeren wollte
 
 **Angriff**: Versuchen, `body` zu leeren, indem das Feld im Update weggelassen wird.
 
@@ -241,13 +241,13 @@ curl -s -X POST http://localhost:8200/notes \
 // Aufrufer erwartet, dass body gelöscht wird; tatsächlich wird er erhalten
 ```
 
-**Beobachtet**: Die Feld-Merge-Logik erhält `body`, wenn er im Request fehlt: `$noteBody = isset($body['body']) ? $body['body'] : $note->body`. Der Body ist unverändert — das entspricht der Absicht einer Merge-Update-API, kann aber Aufrufer überraschen, die vollständige Ersetzung erwarten (`PUT`-Semantik).
+**Beobachtet**: Die Feld-Merge-Logik erhält `body`, wenn er in der Anfrage fehlt: `$noteBody = isset($body['body']) ? $body['body'] : $note->body`. Der Body ist unverändert — das entspricht der Absicht einer Merge-Update-API, kann aber Aufrufer überraschen, die vollständige Ersetzung erwarten (`PUT`-Semantik).
 
 **Urteil**: **ACCEPTED BY DESIGN** — dokumentiertes Merge-Update-Verhalten. Wenn strikte `PUT`-Semantik gewünscht ist, alle Felder verlangen.
 
 ---
 
-### ATK-10 — Nicht-numerische Notiz-ID
+### ATK-10 — Nicht numerische Notiz-ID
 
 **Angriff**: Einen String oder Float als `{id}` übergeben.
 
@@ -260,7 +260,7 @@ GET /notes/1.5
 - `abc` → `findByIdAndOwner(0, ...)` → keine Zeile → `404 Not Found`.
 - `1.5` → `findByIdAndOwner(1, ...)` → wenn Notiz 1 dem Aufrufer gehört, wird sie zurückgegeben.
 
-**Urteil**: **PARTIALLY BLOCKED** — nicht-numerische Strings führen zu 404. Floats werden stillschweigend abgeschnitten. `ctype_digit()`-Guard für strenge Validierung hinzufügen.
+**Urteil**: **PARTIALLY BLOCKED** — nicht numerische Strings führen zu 404. Floats werden stillschweigend abgeschnitten. `ctype_digit()`-Guard für strenge Validierung hinzufügen.
 
 ---
 
@@ -307,8 +307,8 @@ X-Auth-User: \t
 | ATK-06 | Fehlender X-Auth-User-Header | BLOCKED |
 | ATK-07 | Identitätsvortäuschung über beliebigen Header-Wert | EXPOSED |
 | ATK-08 | XSS in Titel/Body | ACCEPTED BY DESIGN |
-| ATK-09 | Unerwartetes Feld-Merge-Verhalten bei Teilupdates | ACCEPTED BY DESIGN |
-| ATK-10 | Nicht-numerische Notiz-ID | PARTIALLY BLOCKED |
+| ATK-09 | Unerwartetes Feld-Merge-Verhalten bei Teil-Updates | ACCEPTED BY DESIGN |
+| ATK-10 | Nicht numerische Notiz-ID | PARTIALLY BLOCKED |
 | ATK-11 | Nicht vorhandene/nicht eigene Notiz löschen | BLOCKED |
 | ATK-12 | Nur-Leerzeichen-X-Auth-User | BLOCKED |
 

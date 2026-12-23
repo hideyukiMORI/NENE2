@@ -1,6 +1,6 @@
 # Environment Variables
 
-All environment variables recognised by NENE2.
+All environment variables recognized by NENE2.
 Set them in `.env` (loaded by phpdotenv) or export them before starting the server.
 
 ## Application

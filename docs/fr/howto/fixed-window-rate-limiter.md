@@ -6,7 +6,7 @@ Ce guide présente un limiteur de débit à fenêtre fixe stocké dans SQLite. C
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin    | Description                                              |
 |---------|-----------|----------------------------------------------------------|
@@ -92,7 +92,7 @@ Toutes les requêtes de `:00` à `:59` partagent le même `window_start = 2026-0
 | Implémentation | Un seul upsert par requête | Lectures/écritures multiples sur plusieurs buckets |
 | Mémoire | 1 ligne par (key, fenêtre) | N lignes par key (sous-buckets) |
 | Burst à la frontière | Oui — jusqu'à 2× la limite à la frontière entre deux fenêtres | Non — les requêtes sont lissées dans le temps |
-| Usage courant | APIs simples, outils internes | APIs publiques, équité stricte |
+| Usage courant | API simples, outils internes | API publiques, équité stricte |
 
 ---
 
@@ -112,7 +112,7 @@ final class RateLimitExceededException extends \DomainException
 }
 ```
 
-L'exception porte `retryAfter` (secondes jusqu'à l'expiration de la fenêtre courante). Le gestionnaire la convertit en une réponse Problem Details `429` avec un en-tête `Retry-After` :
+L'exception porte `retryAfter` (secondes jusqu'à l'expiration de la fenêtre courante). Le handler la convertit en une réponse Problem Details `429` avec un en-tête `Retry-After` :
 
 ```php
 public function handle(Throwable $exception, ServerRequestInterface $request): ResponseInterface
@@ -143,7 +143,7 @@ $key = $request->getHeaderLine('X-Client-Key') ?: '127.0.0.1';
 
 Chaque client est identifié par son en-tête `X-Client-Key`. Si l'en-tête est absent, `'127.0.0.1'` sert de valeur de repli — tous les clients qui omettent l'en-tête partagent le même compteur. En production :
 
-- Utiliser un ID utilisateur vérifié ou une clé API extraite d'une session authentifiée — pas un en-tête que le client peut falsifier.
+- Utiliser un ID utilisateur vérifié ou une clé d'API extraite d'une session authentifiée — pas un en-tête que le client peut falsifier.
 - Utiliser `$_SERVER['REMOTE_ADDR']` (après résolution de l'IP réelle du client derrière les proxys de confiance) pour la limitation par IP.
 - Ne jamais utiliser `X-Forwarded-For` directement — un client peut l'usurper pour contourner les limites.
 

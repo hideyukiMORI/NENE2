@@ -7,7 +7,7 @@
 
 ---
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 描述 |
 |--------|-----------------------------------|------------------------------------------------------|
@@ -185,7 +185,7 @@ $this->db->fetchAll(
 
 ---
 
-### V-04 — 版本号递增的竞争条件
+### V-04 — 版本号递增的竞态条件
 
 **风险**：`update()` 读取 `current_version`，在 PHP 中递增，然后写回。读写序列没有事务或行锁保护。
 
@@ -246,7 +246,7 @@ POST /articles/1/rollback  {"version": 5}
 
 ### V-09 — 大正文：文章内容无大小限制
 
-**风险**：`body` 接受任意长度的字符串，没有验证。
+**风险**：`body` 接受任意长度的字符串，没有校验。
 
 **影响**：每次读取时，数兆字节的正文都会消耗存储和内存。
 
@@ -269,14 +269,14 @@ POST /articles/1/rollback  {"version": 5}
 
 ---
 
-## 漏洞总结
+## VULN 汇总
 
 | # | 漏洞 | 结论 |
 |---|---------------|---------|
 | V-01 | 所有端点均无认证 | EXPOSED |
 | V-02 | 无所有权检查（任何用户都可修改任何文章） | EXPOSED |
 | V-03 | 版本历史的 IDOR | EXPOSED |
-| V-04 | 版本号递增的竞争条件 | EXPOSED |
+| V-04 | 版本号递增的竞态条件 | EXPOSED |
 | V-05 | 通过 title/body 进行 SQL 注入 | BLOCKED |
 | V-06 | 无上限的版本列表（无分页） | EXPOSED |
 | V-07 | 非事务性的配对写入 | EXPOSED |
@@ -285,16 +285,16 @@ POST /articles/1/rollback  {"version": 5}
 | V-10 | 回滚到版本 0/负数 | BLOCKED |
 
 **生产前的关键修复**：
-1. **V-01 / V-02 / V-03** ——添加认证和基于 `owner_id` 的所有权检查
-2. **V-04 / V-07** ——将所有多次写入操作包裹在 `transactional()` 中；使用原子版本递增
-3. **V-06** ——为版本列表添加 `LIMIT ? OFFSET ?` 分页
-4. **V-09** ——添加正文大小验证
+1. **V-01 / V-02 / V-03**——添加认证和基于 `owner_id` 的所有权检查
+2. **V-04 / V-07**——将所有多次写入操作包裹在 `transactional()` 中；使用原子版本递增
+3. **V-06**——为版本列表添加 `LIMIT ? OFFSET ?` 分页
+4. **V-09**——添加正文大小校验
 
 ---
 
 ## 相关操作指南
 
-- [`document-versioning.md`](document-versioning.md) ——使用 `DatabaseTransactionManagerInterface` 的 `is_current` 标志方案
-- [`content-versioning.md`](content-versioning.md) ——使用线性版本号的内容版本控制
-- [`transactions.md`](transactions.md) ——`DatabaseTransactionManagerInterface` 模式
-- [`optimistic-locking.md`](optimistic-locking.md) ——使用版本列+条件 UPDATE 防止竞争条件
+- [`document-versioning.md`](document-versioning.md)——使用 `DatabaseTransactionManagerInterface` 的 `is_current` 标志方案
+- [`content-versioning.md`](content-versioning.md)——使用线性版本号的内容版本控制
+- [`transactions.md`](transactions.md)——`DatabaseTransactionManagerInterface` 模式
+- [`optimistic-locking.md`](optimistic-locking.md)——使用版本列+条件 UPDATE 防止竞态条件

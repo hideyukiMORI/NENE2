@@ -1,20 +1,20 @@
-# How-to: コンテンツ承認ワークフロー
+# ハウツー: コンテンツ承認ワークフロー
 
 > **FT リファレンス**: FT248 (`NENE2-FT/flowlog`) — Content Approval Workflow API
-> **ATK**: FT248 — クラッカー視点の攻撃試験 (ATK-01 から ATK-12)
+> **ATK**: FT248 — クラッカー視点の攻撃テスト（ATK-01 から ATK-12）
 
 `BackedEnum` である `PostStatus` が `canTransitionTo()` で遷移グラフを所有し、不正な遷移は
-`InvalidTransitionException → 409` を投げ、却下にはオプションの理由を添えられる、
-投稿の公開ライフサイクルを示します。クラッカー視点による完全な攻撃評価を含みます。
+`InvalidTransitionException → 409` をスローし、却下にはオプションの理由を添えられる、
+投稿の公開ライフサイクルを示します。クラッカー視点による完全な攻撃アセスメントを含みます。
 
 ---
 
-## ルート
+## エンドポイント
 
 | Method | Path                       | 説明                                                       |
 |--------|----------------------------|------------------------------------------------------------|
 | `POST` | `/posts`                   | 投稿を作成（常に `draft` で開始）                          |
-| `GET`  | `/posts`                   | 投稿一覧（ページネーション・ステータスフィルタ可）         |
+| `GET`  | `/posts`                   | 投稿一覧（ページネーション・ステータスフィルター可）         |
 | `GET`  | `/posts/{id}`              | 単一投稿を取得                                             |
 | `POST` | `/posts/{id}/submit`       | 遷移: `draft → submitted`                                  |
 | `POST` | `/posts/{id}/approve`      | 遷移: `submitted → approved`                               |
@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS posts (
 
 ## `canTransitionTo()` を持つ `PostStatus` BackedEnum
 
-ステート遷移グラフは enum 自身が所有します。
+状態遷移グラフは enum 自身が所有します。
 
 ```php
 enum PostStatus: string
@@ -66,7 +66,7 @@ enum PostStatus: string
             self::Draft     => $target === self::Submitted,
             self::Submitted => $target === self::Approved || $target === self::Rejected,
             self::Approved,
-            self::Rejected  => false,  // 終端ステート
+            self::Rejected  => false,  // 終端状態
         };
     }
 }
@@ -78,8 +78,8 @@ draft → submitted → approved (終端)
                  → rejected  (終端)
 ```
 
-`Approved` と `Rejected` は終端ステートで、これ以上の遷移は許可されません。
-すでに承認された投稿を再度承認しようとすると `InvalidTransitionException` が投げられます。
+`Approved` と `Rejected` は終端状態で、これ以上の遷移は許可されません。
+すでに承認された投稿を再度承認しようとすると `InvalidTransitionException` がスローされます。
 
 ---
 
@@ -109,7 +109,7 @@ reject ではオプションで渡されます。
 
 ---
 
-## `PostStatus::tryFrom()` によるステータスフィルタ
+## `PostStatus::tryFrom()` によるステータスフィルター
 
 ```php
 $statusStr = QueryStringParser::string($request, 'status');
@@ -125,7 +125,7 @@ if ($statusStr !== null) {
 }
 ```
 
-`BackedEnum::tryFrom()` は未知の文字列値に対して例外を投げる代わりに `null` を返します。
+`BackedEnum::tryFrom()` は未知の文字列値に対して例外をスローする代わりに `null` を返します。
 明示的な `null` チェックで構造化された `422` を生成し、読みやすいエラーメッセージで
 有効な値の一覧を返します。
 
@@ -152,7 +152,7 @@ if ($raw !== '') {
 
 ---
 
-## ATK — クラッカー視点の攻撃試験 (FT248)
+## ATK アセスメント — クラッカー視点の攻撃テスト（FT248）
 
 ### ATK-01 — 認証なし: 誰でも任意の投稿を承認・却下できる
 
@@ -172,7 +172,7 @@ curl -X POST http://localhost:8200/posts/1/reject
 
 ---
 
-### ATK-02 — 不正なステート遷移: draft を approve
+### ATK-02 — 不正な状態遷移: draft を approve
 
 **攻撃**: まだ `draft` ステータスの投稿を承認しようとする。
 
@@ -184,7 +184,7 @@ curl -X POST http://localhost:8200/posts/1/approve
 **観察結果**: `Draft` に対する `canTransitionTo(Approved)` は `false` を返す
 → `InvalidTransitionException` → 遷移元と遷移先のステータスを含む `409 Conflict`。
 
-**判定**: **BLOCKED** — enum が所有する遷移グラフが不正なステートジャンプを防ぐ。
+**判定**: **BLOCKED** — enum が所有する遷移グラフが不正な状態ジャンプを防ぐ。
 
 ---
 
@@ -199,9 +199,9 @@ curl -X POST http://localhost:8200/posts/1/approve  # 2 回目の approve
 ```
 
 **観察結果**: 3 回目のリクエスト: `Approved` からの `canTransitionTo(Approved)` は `false`
-→ `409 Conflict`。投稿は `Approved` ステートのまま。
+→ `409 Conflict`。投稿は `Approved` 状態のまま。
 
-**判定**: **BLOCKED** — `Approved` は終端ステートで、enum は終端ステートからの
+**判定**: **BLOCKED** — `Approved` は終端状態で、enum は終端状態からの
 すべての遷移に対して明示的に `false` を返す。
 
 ---
@@ -221,7 +221,7 @@ curl -X POST http://localhost:8200/posts/1/approve  # 2 回目の approve
 
 ---
 
-### ATK-05 — 不正なステータスフィルタ値
+### ATK-05 — 不正なステータスフィルター値
 
 **攻撃**: 一覧エンドポイントに未知のステータスを渡す。
 
@@ -355,12 +355,12 @@ curl -X POST http://localhost:8200/posts/1/reject  # 2 回目の reject
 **観察結果**: `Rejected` からの `canTransitionTo(Rejected)` は `false` を返す
 → `409 Conflict`。
 
-**判定**: **BLOCKED** — `Rejected` は終端ステートで、enum は終端ステートからの
+**判定**: **BLOCKED** — `Rejected` は終端状態で、enum は終端状態からの
 すべての遷移に対して明示的に `false` を返す。
 
 ---
 
-## ATK サマリ
+## ATK サマリー
 
 | # | 攻撃ベクター | 判定 |
 |---|---------------|---------|
@@ -368,7 +368,7 @@ curl -X POST http://localhost:8200/posts/1/reject  # 2 回目の reject
 | ATK-02 | 不正な遷移（draft を approve） | BLOCKED |
 | ATK-03 | 二重承認 | BLOCKED |
 | ATK-04 | title/body 経由の SQL インジェクション | BLOCKED |
-| ATK-05 | 不正なステータスフィルタ値 | BLOCKED |
+| ATK-05 | 不正なステータスフィルター値 | BLOCKED |
 | ATK-06 | 著者なりすまし | EXPOSED |
 | ATK-07 | 作成時の status マスアサインメント | BLOCKED |
 | ATK-08 | コンテンツへの XSS ペイロード | ACCEPTED BY DESIGN |
@@ -384,9 +384,9 @@ curl -X POST http://localhost:8200/posts/1/reject  # 2 回目の reject
 
 ---
 
-## 関連 howto
+## 関連ハウツー
 
-- [`state-machine-audit-log.md`](state-machine-audit-log.md) — 監査履歴付きのステート遷移と InvalidTransitionException
+- [`state-machine-audit-log.md`](state-machine-audit-log.md) — 監査履歴付きの状態遷移と InvalidTransitionException
 - [`approval-workflow.md`](approval-workflow.md) — 複数承認者による承認リクエスト
 - [`step-workflow-approval.md`](step-workflow-approval.md) — 順序付きステップを持つマルチステップワークフロー
 - [`content-draft-lifecycle.md`](content-draft-lifecycle.md) — draft/publish ライフサイクルパターン

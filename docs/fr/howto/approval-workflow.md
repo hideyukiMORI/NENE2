@@ -9,7 +9,7 @@ retournent 409 Conflict. La machine à états est encodée directement dans l'en
 
 ---
 
-## États du workflow
+## Machine à états
 
 ```
 Draft ──submit──▶ Submitted ──review──▶ UnderReview
@@ -71,7 +71,7 @@ Pour ajouter une nouvelle transition autorisée, il suffit de mettre à jour `al
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |--------|-------------------------------|----------------------------------------|
@@ -108,7 +108,7 @@ public function submit(int $id, string $now): ?ApprovalRequest
 }
 ```
 
-Retourner `null` à la fois pour "non trouvé" et pour "transition invalide" est une simplification délibérée.
+Retourner `null` à la fois pour « non trouvé » et pour « transition invalide » est une simplification délibérée.
 En production, distinguer 404 (non trouvé) de 409 (trouvé mais transition invalide)
 en retournant un résultat typé ou en levant des exceptions de domaine.
 
@@ -161,8 +161,8 @@ private function reject(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-Un rejet sans motif renvoie 422. Approuver sans note est autorisé — le champ `note`
-est optionnel pour les approbations.
+Un rejet sans motif retourne 422. Approuver sans note est autorisé — le champ `note`
+est facultatif pour les approbations.
 
 ---
 
@@ -241,7 +241,7 @@ Pour ajouter un état `cancelled` atteignable depuis n'importe quel état antér
 1. Ajouter `case Cancelled = 'cancelled';` à `ApprovalStatus`.
 2. Mettre à jour `allowedTransitions()` pour `Draft`, `Submitted` et `UnderReview` pour
    inclure `self::Cancelled`, et ajouter une branche `self::Cancelled => []`.
-3. Ajouter la route `POST /requests/{id}/cancel` et son gestionnaire.
+3. Ajouter la route `POST /requests/{id}/cancel` et son handler.
 4. Écrire l'UPDATE DB dans le repository.
 5. Mettre à jour la contrainte `CHECK` du schéma (si ajoutée).
 

@@ -74,7 +74,7 @@ if (!preg_match(self::ISO_DATE_PATTERN, $expiresAt)) {
 
 The regex validates format only. Timezone handling (UTC vs local) is the application's responsibility — using a consistent timezone (e.g., UTC) avoids edge cases.
 
-## Status Lifecycle
+## State Machine
 
 ```
 pending → used (one-way, irreversible)

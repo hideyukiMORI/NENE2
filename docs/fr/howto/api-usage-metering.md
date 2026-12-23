@@ -136,76 +136,76 @@ GET /usage/1/breakdown?date=not-a-date      → 422
 ### V-01 — Administration de quota sans clé ✅ SAFE
 
 **Risque** : Un appelant non authentifié définit le quota à 0 ou INT_MAX pour n'importe quel utilisateur.
-**Résultat** : SAFE — `POST /quotas` nécessite `X-Admin-Key`. Une clé manquante ou incorrecte entraîne une réponse 401.
+**Constat** : SAFE — `POST /quotas` nécessite `X-Admin-Key`. Une clé manquante ou incorrecte entraîne une réponse 401.
 
 ---
 
 ### V-02 — Contournement de clé admin par casse/variante ✅ SAFE
 
 **Risque** : L'attaquant essaie `ADMIN-SECRET`, `admin_secret`, `""` pour contourner la vérification de clé.
-**Résultat** : SAFE — Correspondance exacte `hash_equals()`. Toutes les variantes retournent 401.
+**Constat** : SAFE — Correspondance exacte `hash_equals()`. Toutes les variantes retournent 401.
 
 ---
 
 ### V-03 — daily_limit non-positif ✅ SAFE
 
 **Risque** : `daily_limit=0` ou `-1` bloque définitivement l'utilisateur.
-**Résultat** : SAFE — 422 pour `daily_limit <= 0`.
+**Constat** : SAFE — 422 pour `daily_limit <= 0`.
 
 ---
 
 ### V-04 — Enregistrement d'utilisation sans clé machine ✅ SAFE
 
 **Risque** : Un appelant externe enregistre une fausse utilisation pour épuiser le quota.
-**Résultat** : SAFE — `POST /usage` nécessite `X-Machine-Key`. 401 en cas de clé manquante/incorrecte.
+**Constat** : SAFE — `POST /usage` nécessite `X-Machine-Key`. 401 en cas de clé manquante/incorrecte.
 
 ---
 
 ### V-05 — Injection SQL dans le champ endpoint ✅ SAFE
 
 **Risque** : `"'; DROP TABLE usage_events; --"` corrompt la DB.
-**Résultat** : SAFE — Requêtes paramétrées. L'injection est stockée comme chaîne littérale. La table reste intacte.
+**Constat** : SAFE — Requêtes paramétrées. L'injection est stockée comme chaîne littérale. La table reste intacte.
 
 ---
 
 ### V-06 — user_id non-positif dans l'utilisation ✅ SAFE
 
 **Risque** : `user_id=0/-1` insère une ligne pour un utilisateur inexistant.
-**Résultat** : SAFE — 422 pour `user_id <= 0`.
+**Constat** : SAFE — 422 pour `user_id <= 0`.
 
 ---
 
 ### V-07 — IDOR sur la répartition ✅ SAFE
 
 **Risque** : L'utilisateur lit les patterns d'utilisation des endpoints d'un autre utilisateur.
-**Résultat** : SAFE — `X-User-Id` comparé au `{id}` du chemin. Non-concordance → 403. L'admin n'est pas soumis à cette vérification.
+**Constat** : SAFE — `X-User-Id` comparé au `{id}` du chemin. Non-concordance → 403. L'admin n'est pas soumis à cette vérification.
 
 ---
 
 ### V-08 — Date invalide dans la répartition ✅ SAFE
 
 **Risque** : La traversée de chemin ou une date impossible dans le paramètre `date=` cause un crash ou une erreur SQL.
-**Résultat** : SAFE — `/^\d{4}-\d{2}-\d{2}$/` + validation `checkdate()`. Invalide → 422.
+**Constat** : SAFE — `/^\d{4}-\d{2}-\d{2}$/` + validation `checkdate()`. Invalide → 422.
 
 ---
 
 ### V-09 — Le quota restant devient négatif ✅ SAFE
 
 **Risque** : `remaining` négatif affiché aux clients quand l'utilisation dépasse un quota qui a été abaissé.
-**Résultat** : SAFE — `remaining = max(0, $daily_limit - $used)`.
+**Constat** : SAFE — `remaining = max(0, $daily_limit - $used)`.
 
 ---
 
 ### V-10 — Chaîne d'endpoint vide ✅ SAFE
 
 **Risque** : Un endpoint vide crée des lignes de répartition inutilisables.
-**Résultat** : SAFE — 422 pour `endpoint === ''`.
+**Constat** : SAFE — 422 pour `endpoint === ''`.
 
 ---
 
 ### Résumé VULN
 
-| ID | Vulnérabilité | Résultat |
+| ID | Vulnérabilité | Constat  |
 |----|---------------|---------|
 | V-01 | Administration de quota sans clé | ✅ SAFE |
 | V-02 | Contournement par casse/variante de clé | ✅ SAFE |

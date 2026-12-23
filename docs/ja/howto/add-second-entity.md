@@ -6,9 +6,9 @@
 
 ---
 
-## 全体像
+## 概要
 
-2 つ目のエンティティも 1 つ目と同じ構造に従います。重要なのはアプリケーションへの接続方法です：
+2 つ目のエンティティも 1 つ目と同じ構造に従います。重要なのはアプリケーションへの接続方法です: 
 
 ```
 src/Example/YourEntity/
@@ -109,7 +109,7 @@ public function handle(ServerRequestInterface $request): ResponseInterface
 
 ### 4 — ルート登録クラス
 
-ここが統合の要です。`RuntimeApplicationFactory` にパラメーターを追加する代わりに、`__invoke` を定義した呼び出し可能なクラスを作成します：
+ここが統合の要です。`RuntimeApplicationFactory` にパラメーターを追加する代わりに、`__invoke` を定義した呼び出し可能なクラスを作成します: 
 
 ```php
 // src/Example/Product/ProductRouteRegistrar.php
@@ -186,7 +186,7 @@ final readonly class ProductServiceProvider implements ServiceProviderInterface
 
 ### 6 — RuntimeServiceProvider に配線する
 
-`src/Http/RuntimeServiceProvider.php` に 2 箇所追加するだけです：
+`src/Http/RuntimeServiceProvider.php` に 2 箇所追加するだけです: 
 
 ```php
 // 1. 新しいプロバイダーを登録（Note・Tag と並べて）:
@@ -212,7 +212,7 @@ return new RuntimeApplicationFactory(
 
 `ContainerBuilder::set()` は**後勝ち**です。`addProvider()` の後に `set()` を呼ぶと、
 プロバイダーがそのキーに登録した値が置き換わります。プロバイダー自体を変更せずに
-単一のバインディングを差し替えることができます。
+単一のバインディングを差し替えられます。
 
 ```php
 $builder->addProvider(new RuntimeServiceProvider());
@@ -238,7 +238,7 @@ $builder->set(RuntimeApplicationFactory::class, static function ($c) {
 
 ## テスト
 
-`NoteHttpTest` と同じ方法に従います：
+`NoteHttpTest` と同じ方法に従います: 
 
 ```php
 $registrar = new ProductRouteRegistrar(
@@ -258,4 +258,4 @@ $application = (new RuntimeApplicationFactory(
 
 ## MCP ツールの追加
 
-エンドポイントが完成したら `docs/mcp/tools.json` にエントリを追加し、`composer mcp` で検証してください。`safety` フィールドの指針は [MCP ツール統合ポリシー](../integrations/mcp-tools.md) を参照してください。write ツールには `NENE2_LOCAL_JWT_SECRET` の設定が必要です。
+エンドポイントが完成したら `docs/mcp/tools.json` にエントリを追加し、`composer mcp` で検証してください。`safety` フィールドの指針は [MCP ツール統合の方針](../integrations/mcp-tools.md) を参照してください。write ツールには `NENE2_LOCAL_JWT_SECRET` の設定が必要です。

@@ -1,10 +1,10 @@
-# Ratenbegrenzung
+# Rate-Limiting
 
-> **FT-Referenz**: FT284 (`NENE2-FT/throttlelog`) — Ratenbegrenzung mit ThrottleMiddleware: IP-basiertes Fixed Window, benutzerdefinierter Schlüsselextraktor (Benutzer/API-Schlüssel), X-RateLimit-*-Header, 429 Problem Details mit Retry-After, InMemoryRateLimitStorage für Tests, 9 Tests / 33 Assertions PASS.
+> **FT-Referenz**: FT284 (`NENE2-FT/throttlelog`) — Rate-Limiting mit ThrottleMiddleware: IP-basiertes Fixed-Window, benutzerdefinierter Schlüsselextraktor (Benutzer/API-Schlüssel), X-RateLimit-*-Header, 429 Problem Details mit Retry-After, InMemoryRateLimitStorage für Tests, 9 Tests / 33 Assertions PASS.
 >
 > **ATK-Bewertung**: ATK-01 bis ATK-12 am Ende dieses Dokuments enthalten.
 
-`ThrottleMiddleware` erzwingt eine Fixed-Window-Ratenbegrenzung für alle Anfragen. Sie fügt jeder Antwort die Header `X-RateLimit-Limit`, `X-RateLimit-Remaining` und `X-RateLimit-Reset` hinzu und gibt eine Problem-Details-Antwort mit `429 Too Many Requests` zurück, wenn das Limit überschritten wird.
+`ThrottleMiddleware` erzwingt ein Fixed-Window-Rate-Limiting für alle Anfragen. Sie fügt jeder Antwort die Header `X-RateLimit-Limit`, `X-RateLimit-Remaining` und `X-RateLimit-Reset` hinzu und gibt eine Problem-Details-Antwort mit `429 Too Many Requests` zurück, wenn das Limit überschritten wird.
 
 ## Grundlegende Einrichtung
 
@@ -32,9 +32,9 @@ $app = (new RuntimeApplicationFactory(
 
 Der benannte Parameter ist `throttleMiddleware`, nicht `middlewares` — `RuntimeApplicationFactory` hat einen dedizierten Slot für diese Middleware, der sie korrekt in der Pipeline positioniert (nach der Authentifizierung, sodass Limits pro Benutzer möglich sind).
 
-## Antwort-Header
+## Response-Header
 
-Jede Antwort enthält den Ratenbegrenzungsstatus:
+Jede Antwort enthält den Rate-Limit-Status:
 
 ```http
 X-RateLimit-Limit: 60
@@ -60,7 +60,7 @@ Content-Type: application/problem+json
 }
 ```
 
-## Ratenbegrenzungsschlüssel
+## Rate-Limit-Schlüssel
 
 ### Standard: IP-basiert (REMOTE_ADDR)
 
@@ -94,7 +94,7 @@ $throttle = new ThrottleMiddleware(
 );
 ```
 
-## Warnung bei Reverse Proxy / Load Balancer
+## Warnung bei Reverse Proxy / Load-Balancer
 
 Hinter einem Reverse Proxy ist `REMOTE_ADDR` die IP des Proxys — alle echten Clients teilen sich einen einzigen Bucket. Beheben lässt sich das, indem ein vertrauenswürdiger Forwarded-IP-Header gelesen wird:
 
@@ -189,24 +189,24 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 
 ## ATK-Bewertung — Cracker-Mindset-Angriffstest
 
-### ATK-01 — Ratenlimit erschöpfen, um legitime Benutzer zu blockieren (DoS) 🚫 BLOCKED (by design)
+### ATK-01 — Rate-Limit erschöpfen, um legitime Benutzer zu blockieren (DoS) 🚫 BLOCKED (by design)
 
 **Angriff**: Angreifer sendet 60 Anfragen pro Minute von seiner IP, um andere Clients zu blockieren (oder um die Limits auszutesten).
-**Ergebnis**: BLOCKED (by design) — das Limit gilt für die IP/den Schlüssel des Angreifers. Andere Clients sind nicht betroffen (separate Buckets). Die 429-Antwort enthält `Retry-After`, sodass der Angreifer weiß, wann er es erneut versuchen kann. Das ist beabsichtigt: Ratenbegrenzung soll Missbrauch durch einen Client blockieren, ohne anderen den Dienst zu verweigern.
+**Ergebnis**: BLOCKED (by design) — das Limit gilt für die IP/den Schlüssel des Angreifers. Andere Clients sind nicht betroffen (separate Buckets). Die 429-Antwort enthält `Retry-After`, sodass der Angreifer weiß, wann er es erneut versuchen kann. Das ist beabsichtigt: Rate-Limiting soll Missbrauch durch einen Client blockieren, ohne anderen den Dienst zu verweigern.
 
 ---
 
-### ATK-02 — Per-IP-Limit durch Verwendung verschiedener IP-Adressen umgehen 🚫 BLOCKED (gemildert)
+### ATK-02 — Per-IP-Limit durch Verwendung verschiedener IP-Adressen umgehen 🚫 BLOCKED (mitigated)
 
 **Angriff**: Angreifer verwendet mehrere IPs (Botnet, VPN-Rotation), um Anfragen unter dem Limit pro IP zu senden.
-**Ergebnis**: MITIGATED — jede IP hat ihren eigenen Bucket; einzelne IPs werden ratenbegrenzt. Verteilte Angriffe von vielen IPs lassen sich durch Ratenbegrenzung auf einem einzelnen Knoten nicht stoppen. Gegenmaßnahmen in Produktion: CAPTCHA, WAF, Ratenbegrenzung auf CDN-Ebene oder Limits für authentifizierte Benutzer.
+**Ergebnis**: MITIGATED — jede IP hat ihren eigenen Bucket; einzelne IPs werden rate-limitiert. Verteilte Angriffe von vielen IPs lassen sich durch Rate-Limiting auf einem einzelnen Knoten nicht stoppen. Gegenmaßnahmen in Produktion: CAPTCHA, WAF, Rate-Limiting auf CDN-Ebene oder Limits für authentifizierte Benutzer.
 
 ---
 
 ### ATK-03 — X-Forwarded-For fälschen, um IP-basiertes Limit zu umgehen 🚫 BLOCKED (Designhinweis)
 
 **Angriff**: Angreifer sendet `X-Forwarded-For: 10.0.0.1`, um bei jeder Anfrage als andere IP zu erscheinen.
-**Ergebnis**: BLOCKED (wenn korrekt konfiguriert) — Standardschlüssel verwendet `REMOTE_ADDR` (vom Server gesetzt), nicht vom Client gelieferte Header. Wird `X-Forwarded-For` als Schlüssel verwendet, darf der Header nur von einem vertrauenswürdigen Proxy übernommen werden. **Nicht vertrauenswürdige Client-Header als Ratenbegrenzungsschlüssel zu verwenden, ist ein Anti-Pattern — siehe „Was man NICHT tun sollte“.**
+**Ergebnis**: BLOCKED (wenn korrekt konfiguriert) — Standardschlüssel verwendet `REMOTE_ADDR` (vom Server gesetzt), nicht vom Client gelieferte Header. Wird `X-Forwarded-For` als Schlüssel verwendet, darf der Header nur von einem vertrauenswürdigen Proxy übernommen werden. **Nicht vertrauenswürdige Client-Header als Rate-Limit-Schlüssel zu verwenden, ist ein Anti-Pattern — siehe „Was man NICHT tun sollte“.**
 
 ---
 
@@ -224,21 +224,21 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 
 ---
 
-### ATK-06 — Ratenlimit erschöpfen, dann anderen Pfad verwenden 🚫 BLOCKED
+### ATK-06 — Rate-Limit erschöpfen, dann anderen Pfad verwenden 🚫 BLOCKED
 
 **Angriff**: Nach Erreichen des Limits auf `/notes` die Pfade `/notes?q=1` oder `/other-path` ausprobieren.
 **Ergebnis**: BLOCKED — `ThrottleMiddleware` gilt global für alle Pfade. Das Limit ist an die IP (oder den konfigurierten Schlüssel) gebunden, nicht an den Pfad; verschiedene Pfade teilen sich denselben Bucket.
 
 ---
 
-### ATK-07 — Race Condition, um das Limit zu überschreiten 🚫 BLOCKED
+### ATK-07 — Race-Condition, um das Limit zu überschreiten 🚫 BLOCKED
 
 **Angriff**: 61 gleichzeitige Anfragen senden, wenn nur noch 1 Anfrage übrig ist, um das Limit zu überschreiten.
-**Ergebnis**: BLOCKED — `InMemoryRateLimitStorage` stützt sich auf PHPs sequentielle Anfragebearbeitung innerhalb eines einzelnen Prozesses. Bei Multi-Prozess-Deployments in Produktion sind atomare Inkrement-Operationen (Redis `INCR`) erforderlich; die Speicherimplementierung muss die Nebenläufigkeit behandeln.
+**Ergebnis**: BLOCKED — `InMemoryRateLimitStorage` stützt sich auf PHPs sequentielle Request-Verarbeitung innerhalb eines einzelnen Prozesses. Bei Multi-Prozess-Deployments in Produktion sind atomare Inkrement-Operationen (Redis `INCR`) erforderlich; die Speicherimplementierung muss die Nebenläufigkeit behandeln.
 
 ---
 
-### ATK-08 — Ratenlimit-Timing sondieren, um die Systemlast abzuleiten 🚫 BLOCKED (irrelevant)
+### ATK-08 — Rate-Limit-Timing sondieren, um die Systemlast abzuleiten 🚫 BLOCKED (irrelevant)
 
 **Angriff**: `Retry-After` messen, um Serverlast oder Anfragemuster zu bestimmen.
 **Ergebnis**: IRRELEVANT — `Retry-After` gibt die verbleibende Zeit im festen Fenster zurück, nicht die Systemlast. Der Wert verrät, wann das Fenster zurückgesetzt wird, aber keine internen Metriken.
@@ -254,15 +254,15 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 
 ### ATK-10 — Gefälschten API-Schlüssel für unbegrenzten Bucket verwenden 🚫 BLOCKED (by design)
 
-**Angriff**: Bei API-Schlüssel-basierter Ratenbegrenzung einen gefälschten Schlüssel wie `X-Api-Key: unlimited` angeben.
-**Ergebnis**: BLOCKED (by design) — jeder API-Schlüssel bekommt seinen eigenen Bucket. Der Schlüssel `unlimited` hat dasselbe `limit` wie jeder andere. Unbekannte oder erfundene Schlüssel haben keine Sonderstellung. Sind Schlüssel Benutzern zugeordnet, sollten ungültige Schlüssel schon an der Authentifizierung scheitern, bevor sie den Rate Limiter erreichen.
+**Angriff**: Bei API-Schlüssel-basiertem Rate-Limiting einen gefälschten Schlüssel wie `X-Api-Key: unlimited` angeben.
+**Ergebnis**: BLOCKED (by design) — jeder API-Schlüssel bekommt seinen eigenen Bucket. Der Schlüssel `unlimited` hat dasselbe `limit` wie jeder andere. Unbekannte oder erfundene Schlüssel haben keine Sonderstellung. Sind Schlüssel Benutzern zugeordnet, sollten ungültige Schlüssel schon an der Authentifizierung scheitern, bevor sie den Rate-Limiter erreichen.
 
 ---
 
-### ATK-11 — Leeren Ratenbegrenzungsschlüssel senden, um den gesamten Traffic in einem Bucket zusammenzuführen 🚫 BLOCKED
+### ATK-11 — Leeren Rate-Limit-Schlüssel senden, um den gesamten Traffic in einem Bucket zusammenzuführen 🚫 BLOCKED
 
 **Angriff**: `REMOTE_ADDR` aus den Server-Parametern entfernen, um einen leeren Schlüssel zu erzwingen, in der Hoffnung, dass sich der gesamte Traffic einen Bucket teilt.
-**Ergebnis**: BLOCKED — wenn `REMOTE_ADDR` fehlt, wird der Schlüssel zu `ip:` (das Präfix, gefolgt von einer leeren Zeichenkette). Dadurch entsteht ein einziger gemeinsamer Bucket für alle unbekannten IPs. Das ist in Produktion unerwünscht, umgeht aber das Limit selbst nicht.
+**Ergebnis**: BLOCKED — wenn `REMOTE_ADDR` fehlt, wird der Schlüssel zu `ip:` (das Präfix, gefolgt von einem leeren String). Dadurch entsteht ein einziger gemeinsamer Bucket für alle unbekannten IPs. Das ist in Produktion unerwünscht, umgeht aber das Limit selbst nicht.
 
 ---
 
@@ -278,12 +278,12 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 | ID | Angriff | Ergebnis |
 |----|---------|----------|
 | ATK-01 | Limit erschöpfen, um legitime Benutzer zu blockieren (DoS) | 🚫 BLOCKED (by design) |
-| ATK-02 | Mehrere IPs, um Per-IP-Limit zu umgehen | 🚫 BLOCKED (gemildert) |
+| ATK-02 | Mehrere IPs, um Per-IP-Limit zu umgehen | 🚫 BLOCKED (mitigated) |
 | ATK-03 | X-Forwarded-For fälschen | 🚫 BLOCKED (Designhinweis) |
 | ATK-04 | Burst an der Fenstergrenze | 🚫 BLOCKED (Designbeschränkung) |
-| ATK-05 | X-RateLimit-*-Anfrage-Header manipulieren | 🚫 BLOCKED |
+| ATK-05 | X-RateLimit-*-Request-Header manipulieren | 🚫 BLOCKED |
 | ATK-06 | Anderen Pfad verwenden, um Limit zu umgehen | 🚫 BLOCKED |
-| ATK-07 | Race Condition, um Limit zu überschreiten | 🚫 BLOCKED |
+| ATK-07 | Race-Condition, um Limit zu überschreiten | 🚫 BLOCKED |
 | ATK-08 | Systemlast aus Retry-After ableiten | 🚫 BLOCKED (irrelevant) |
 | ATK-09 | Fehlender Retry-After verursacht Retry-Schleifen | 🚫 BLOCKED |
 | ATK-10 | Gefälschter API-Schlüssel für unbegrenzten Bucket | 🚫 BLOCKED (by design) |
@@ -300,9 +300,9 @@ Getrennte Buckets pro IP, ein auf REMOTE_ADDR basierender Standardschlüssel und
 | Anti-Pattern | Risiko |
 |---|---|
 | `InMemoryRateLimitStorage` in Produktion verwenden | PHP-FPM-Worker teilen keinen Speicher; effektives Limit = konfiguriertes Limit × Worker-Anzahl |
-| `X-Forwarded-For` von nicht vertrauenswürdigen Clients als Schlüssel verwenden | Angreifer können jede IP fälschen; Ratenbegrenzung wird umgangen |
+| `X-Forwarded-For` von nicht vertrauenswürdigen Clients als Schlüssel verwenden | Angreifer können jede IP fälschen; Rate-Limiting wird umgangen |
 | Einen globalen Bucket für alle Clients verwenden | Ein Client, der das Limit erreicht, blockiert alle anderen Clients |
-| Bei überschrittenem Ratenlimit 403 statt 429 zurückgeben | Client kann "verboten" nicht von "zu viele Anfragen" unterscheiden; `Retry-After` fehlt |
+| Bei überschrittenem Rate-Limit 403 statt 429 zurückgeben | Client kann "verboten" nicht von "zu viele Anfragen" unterscheiden; `Retry-After` fehlt |
 | Kein `Retry-After`-Header bei 429 | Clients wiederholen die Anfrage sofort; Thundering Herd beim Fenster-Reset |
 | `limit` für sensible Endpunkte zu hoch setzen | Login-Endpunkt mit limit=10000 ist praktisch ungeschützt |
-| Keine Ratenbegrenzung bei Login- und Passwort-Reset-Endpunkten | Brute-Force-Angriffe gelingen ohne Lockout oder Drosselung |
+| Kein Rate-Limiting bei Login- und Passwort-Reset-Endpunkten | Brute-Force-Angriffe gelingen ohne Lockout oder Drosselung |

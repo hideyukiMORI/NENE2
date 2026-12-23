@@ -1,4 +1,4 @@
-# How-to: SQLite FTS5-Volltextsuche
+# How-to: SQLite-FTS5-Volltextsuche
 
 > **FT-Referenz**: FT254 (`NENE2-FT/ftslog`) — Volltextsuche mit SQLite FTS5
 
@@ -8,7 +8,7 @@ Die Suche verwendet `MATCH`; die Ergebnisse werden über `fts.rank` nach Relevan
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad             | Beschreibung                            |
 |---------|------------------|-----------------------------------------|
@@ -72,15 +72,15 @@ um eine Zeile aus dem FTS-Index zu entfernen.
 
 ---
 
-## Tags als leerzeichengetrennte Zeichenkette
+## Tags als leerzeichengetrennter String
 
 ```php
 $tags = isset($body['tags']) && is_string($body['tags']) ? trim($body['tags']) : '';
-// z.B. "php api backend"
+// z. B. "php api backend"
 $post = $this->repo->create($title, $postBody, $tags, $now);
 ```
 
-Tags werden als leerzeichengetrennte Zeichenkette gespeichert (z.B. `"php api backend"`) statt
+Tags werden als leerzeichengetrennter String gespeichert (z. B. `"php api backend"`) statt
 als JSON-Array oder M:N-Join-Tabelle. Dadurch kann FTS5 die Tags ohne JOIN durchsuchen —
 eine Suche nach `kubernetes` trifft einen Beitrag mit dem Tag `"docker kubernetes devops"`.
 
@@ -88,7 +88,7 @@ eine Suche nach `kubernetes` trifft einen Beitrag mit dem Tag `"docker kubernete
 
 | Ansatz | Per FTS durchsuchbar | Exakter Tag-Filter | Kanonische Tag-Entität |
 |---|---|---|---|
-| Leerzeichengetrennte Zeichenkette | ✅ | ❌ (LIKE nötig) | ❌ |
+| Leerzeichengetrennter String | ✅ | ❌ (LIKE nötig) | ❌ |
 | M:N-Join-Tabelle | ❌ (JOIN erforderlich) | ✅ (IN-Klausel) | ✅ |
 | JSON-Array-Spalte | Begrenzt (`json_each`) | Begrenzt | ❌ |
 
@@ -126,7 +126,7 @@ public function search(string $query): array
 ```
 
 `WHERE posts_fts MATCH ?` sucht über alle indizierten Spalten (`title`, `body`, `tags`).
-Der `?`-Platzhalter ist ein parametrisierter Wert — die Query-Zeichenkette wird nicht in SQL
+Der `?`-Platzhalter ist ein parametrisierter Wert — der Query-String wird nicht in SQL
 interpoliert und kann daher die Abfragestruktur nicht ändern.
 
 `fts.rank` ist ein negativer Float — niedrigere (negativere) Werte bedeuten höhere Relevanz.
@@ -173,7 +173,7 @@ private function searchPosts(ServerRequestInterface $request): ResponseInterface
     try {
         $results = $this->repo->search($query);
     } catch (\Exception $e) {
-        // FTS5 wirft bei Syntaxfehlern (z.B. nicht geschlossene Anführungszeichen: '"unclosed')
+        // FTS5 wirft bei Syntaxfehlern (z. B. nicht geschlossene Anführungszeichen: '"unclosed')
         return $this->json->create(['error' => 'invalid search query'], 400);
     }
 

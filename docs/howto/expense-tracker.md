@@ -10,7 +10,7 @@ related: [expense-tracking-api, budget-tracking, time-tracking]
 
 This guide shows how to build a personal expense tracking system with category-based filtering,
 date-range queries, monthly summary aggregation, and full CRUD using NENE2.
-This pattern is demonstrated by the **expenselog** field trial (FT223).
+This pattern is demonstrated by the **expenselog** Field Trial (FT223).
 
 ## Features
 

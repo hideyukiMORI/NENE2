@@ -2,7 +2,7 @@
 
 本指南展示如何按照 NENE2 的领域层模式添加一个读写数据库的端点。
 
-**前提条件**：您已有一个注册了路由的可运行 NENE2 应用程序。如果没有，请从[添加自定义路由](./add-custom-route.md)开始。
+**前提条件**：你已有一个注册了路由的可运行 NENE2 应用程序。如果没有，请从[添加自定义路由](./add-custom-route.md)开始。
 
 ---
 
@@ -102,7 +102,7 @@ interface ProductRepositoryInterface
 }
 ```
 
-接口声明*可以做什么*，而非*如何做*。这使您可以在测试中用内存中的假对象替换真实数据库。
+接口声明*可以做什么*，而非*如何做*。这使你可以在测试中用内存中的假对象替换真实数据库。
 
 ### 3 — 定义用例
 
@@ -242,7 +242,7 @@ $app = (new RuntimeApplicationFactory(
 
 ## 不使用数据库测试用例
 
-由于 `GetProductByIdUseCase` 依赖 `ProductRepositoryInterface`（而非 `PdoProductRepository`），您可以用简单的内存假对象测试它：
+由于 `GetProductByIdUseCase` 依赖 `ProductRepositoryInterface`（而非 `PdoProductRepository`），你可以用简单的内存假对象测试它：
 
 ```php
 final class InMemoryProductRepository implements ProductRepositoryInterface
@@ -256,7 +256,7 @@ final class InMemoryProductRepository implements ProductRepositoryInterface
     }
 }
 
-// 在您的测试中：
+// 在你的测试中：
 $repo    = new InMemoryProductRepository([1 => new Product(1, 'Widget', 999)]);
 $useCase = new GetProductByIdUseCase($repo);
 $result  = $useCase->execute(1);
@@ -342,7 +342,7 @@ preg_match('#^[a-z]+/[a-z]+\z#', $contentType);
 
 ## 目录结构
 
-遵循此模式，您的项目会逐步形成如下结构：
+遵循此模式，你的项目会逐步形成如下结构：
 
 ```
 src/
@@ -364,10 +364,10 @@ public/
 
 `JsonResponseFactory` 提供三个方法。请选择与载荷形状匹配的那个——它们的存在是为了表达意图，而不仅仅是语法上的变化。
 
-| 方法 | 用途 | 返回 | 说明 |
+| 方法 | 用途 | 返回值 | 说明 |
 |---|---|---|---|
 | `create(array $data, int $status = 200)` | 单个对象 / 标量载荷 | `{...}`（JSON 对象） | 默认选择。如果 `$data` 是列表则抛出异常。 |
-| `createList(array $items, int $status = 200)` | 顶层数组载荷 | `[...]`（JSON 数组） | 用于返回纯列表（无外层包装）的 `GET /things` 端点。 |
+| `createList(array $items, int $status = 200)` | 顶层数组载荷 | `[...]`（JSON 数组） | 用于返回纯列表（无响应封装）的 `GET /things` 端点。 |
 | `createEmpty(int $status = 204)` | 无响应体 | ``（空响应体，无 `Content-Type`） | 用于 DELETE/PUT/PATCH 成功后的 `204 No Content`。不要调用 `create(null, 204)`——无响应体的响应根本不应经过 `create()`。 |
 
 ```php
@@ -379,7 +379,7 @@ return $json->createEmpty(201)->withHeader('Location', '/things/42'); // 201 Cre
 
 ---
 
-## 从处理器抛出验证错误
+## 从处理器抛出校验错误
 
 当处理器需要拒绝请求（字段值超出范围或违反业务规则）时，抛出 `ValidationException`。
 `ErrorHandlerMiddleware` 会自动将其映射为 `422 validation-failed` Problem Details 响应。
@@ -406,7 +406,7 @@ if ($price <= 0) {
 |---|---|
 | `field` | 校验失败的请求字段（与请求体或路径中的键一致） |
 | `message` | 供人阅读的失败描述 |
-| `code` | 机器可读的错误代码（使用 snake_case，如 `required`、`out_of_range`、`too_long`） |
+| `code` | 机器可读的错误码（使用 snake_case，如 `required`、`out_of_range`、`too_long`） |
 
 一次抛出可以报告多个错误：
 
@@ -474,10 +474,10 @@ docker compose run --rm app composer migrations:migrate
 
 ## 初始化 SQLite 数据库
 
-使用 SQLite（`DB_ADAPTER=sqlite`）时没有数据库服务器，`.db` 文件会按需创建。您需要自行在第一个请求之前应用 Schema。
+使用 SQLite（`DB_ADAPTER=sqlite`）时没有数据库服务器，`.db` 文件会按需创建。你需要自行在第一个请求之前应用 Schema。
 以下是两种常见模式：
 
-### 模式 A — `composer db:init` 脚本（推荐）
+### 模式 A——`composer db:init` 脚本（推荐）
 
 创建 `database/schema.sql`：
 
@@ -505,7 +505,7 @@ CREATE TABLE IF NOT EXISTS products (
 DB_NAME=./myapp.db composer db:init
 ```
 
-### 模式 B — 在前端控制器中自动初始化
+### 模式 B——在前端控制器中自动初始化
 
 对于小项目，在 `public/index.php` 中，创建应用之前先检查数据库文件是否存在：
 
@@ -703,7 +703,7 @@ $connection = $container->get(DatabaseConnectionFactoryInterface::class)->create
 $connection->getPdo()->exec('PRAGMA foreign_keys = ON');
 ```
 
-> **注意**：如果您仅在开发中使用 SQLite，且 FK 强制执行并不关键
+> **注意**：如果你仅在开发中使用 SQLite，且 FK 强制执行并不关键
 > （例如应用程序在仓储层校验 FK），则可以省略此 PRAGMA。
 > Schema SQL 中的 FK 声明仍可作为预期关系的文档。
 
@@ -884,7 +884,7 @@ final readonly class CreateOrderUseCase
 ```
 
 > **`$db` 陷阱（请读一遍）。** 事务管理器会打开自己的连接，并将一个全新的
-> `DatabaseQueryExecutorInterface` 传给您的回调。
+> `DatabaseQueryExecutorInterface` 传给你的回调。
 > **请使用这个 `$db` 参数**，而不是 `$this->db`，也不是预先注入的
 > `$this->products`。基于 `$this->db` 构建的仓储运行在另一个连接上，会导致：
 >
@@ -909,12 +909,12 @@ public function decrementStock(int $productId, int $quantity): int
 > **SQLite 上没有 `SELECT ... FOR UPDATE`。** SQLite 不支持行级悲观锁。
 > `SELECT ... FOR UPDATE` 在 MySQL/PostgreSQL 上可以解析，但在 SQLite 上会引发语法错误。
 > 上面的原子 `UPDATE ... WHERE` 模式是跨数据库的替代方案：只有库存充足的行才会被更新，
-> 受影响的行数会告诉您是否在竞争中胜出。
-> “从 N 个中认领一个”、“预留一个时段”或“消费一个令牌”等用例也可以采用同样的写法。
+> 受影响的行数会告诉你是否在竞争中胜出。
+> “从 N 个中认领一个”、“预留一个时间段”或“消费一个令牌”等用例也可以采用同样的写法。
 
 ### 注入 `DatabaseTransactionManagerInterface`
 
-在您的服务提供者中注册用例：
+在你的服务提供者中注册用例：
 
 ```php
 $container->bind(
@@ -925,13 +925,13 @@ $container->bind(
 );
 ```
 
-`DatabaseTransactionManagerInterface` 已由 NENE2 核心的 `DatabaseServiceProvider` 注册——您只需将其声明为构造函数依赖即可。
+`DatabaseTransactionManagerInterface` 已由 NENE2 核心的 `DatabaseServiceProvider` 注册——你只需将其声明为构造函数依赖即可。
 
 该用例**不会**从容器接收仓储。仓储是在回调内部由 `$db` 参数构建的（见上面的代码片段）。如果在同一个类中还需要在事务范围之外进行只读的仓储访问，请注入 `RepositoryFactoryInterface`，或基于默认执行器预先构建仓储；只需让事务路径与非事务路径使用各自独立的连接。
 
 ### 何时使用事务
 
-| 情形 | 使用事务？ |
+| 情况 | 使用事务？ |
 |-----------|-----------------|
 | 单个 INSERT 或 UPDATE | 否——单条 SQL 语句默认就是原子的 |
 | INSERT + INSERT（两张表） | **是**——必须同时成功或同时失败 |
@@ -945,7 +945,7 @@ $container->bind(
 
 ## 下一步
 
-- 为您的端点添加 OpenAPI 文档：参见 `docs/development/endpoint-scaffold.md`
+- 为你的端点添加 OpenAPI 文档：参见 `docs/development/endpoint-scaffold.md`
 - 添加数据库迁移：参见 `docs/development/test-database-strategy.md`
 - 参考 NENE2 内置的 Note 示例：`src/Example/Note/`
 - PATCH 端点模式：参见 [`implement-patch-endpoint.md`](implement-patch-endpoint.md)

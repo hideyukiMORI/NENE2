@@ -1,7 +1,7 @@
 # How-to : Gestion de check-out / check-in d'actifs
 
 Montre comment suivre la possession exclusive d'actifs avec un journal d'audit en ajout seul.
-Field trial : FT194 (`../NENE2-FT/assetlog/`).
+Field Trial : FT194 (`../NENE2-FT/assetlog/`).
 
 ---
 
@@ -19,7 +19,7 @@ Field trial : FT194 (`../NENE2-FT/assetlog/`).
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Auth | Description |
 |---|---|---|---|
@@ -32,7 +32,7 @@ Field trial : FT194 (`../NENE2-FT/assetlog/`).
 
 ---
 
-## Schéma de base de données
+## Schéma
 
 ```sql
 CREATE TABLE assets (
@@ -95,7 +95,7 @@ public function toAdminArray(): array
 }
 ```
 
-Le gestionnaire vérifie `isAdmin()` et choisit la projection correcte :
+Le handler vérifie `isAdmin()` et choisit la projection correcte :
 
 ```php
 fn (Asset $a) => $isAdmin ? $a->toAdminArray() : $a->toPublicArray()

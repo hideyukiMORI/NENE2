@@ -52,7 +52,7 @@ $this->router->post('/waitlist/{id}/approve', $this->handleApprove(...));
 $this->router->get('/waitlist/me', $this->handleMe(...));  // never reached
 ```
 
-## Status Lifecycle
+## State Machine
 
 ```
 waiting ──────→ approved (terminal)

@@ -7,7 +7,7 @@ Google Authenticator・Authy 互換のシークレット生成・コード検証
 
 ---
 
-## DB スキーマ
+## スキーマ
 
 ```sql
 CREATE TABLE totp_secrets (
@@ -35,7 +35,7 @@ CREATE TABLE used_totp_steps (
 
 ---
 
-## エンドポイント設計
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |---|---|---|
@@ -75,7 +75,7 @@ if ($step === null || $repo->isStepUsed($userId, $step)) {
 }
 
 // リカバリコード: 生成して一度だけ表示、hash のみ保存、redeem 時に verify → consume
-$codes = RecoveryCodes::generate();       // 例: ["3f9ac-1b0e7-8d2f4-0a6c1", ...]（既定 80bit）
+$codes = RecoveryCodes::generate();       // 例: ["3f9ac-1b0e7-8d2f4-0a6c1", ...]（デフォルト 80bit）
 $repo->storeRecoveryHash($userId, RecoveryCodes::hash($codes[0]));
 ```
 
@@ -127,7 +127,7 @@ class TotpGenerator
 
 ---
 
-## 設計のポイント
+## 設計上の注意
 
 ### リプレイ攻撃防止
 
@@ -141,7 +141,7 @@ if ($matchedStep === null) {
     return 401;
 }
 if ($this->repo->isStepUsed($userId, $matchedStep)) {
-    // 同じ time_step のコードが既に使用済み → リプレイ攻撃
+    // 同じ time_step のコードがすでに使用済み → リプレイ攻撃
     return 401;
 }
 // 使用済みとして記録
@@ -195,7 +195,7 @@ otpauth://totp/NENE2:alice?secret=JBSWY3DPEHPK3PXP&issuer=NENE2&algorithm=SHA1&d
 
 ---
 
-## セキュリティチェックリスト（脆弱性診断 12 件全 Pass）
+## セキュリティチェックリスト（脆弱性アセスメント: 12 件すべて Pass）
 
 | # | 確認項目 | 対策 |
 |---|---|---|
@@ -229,4 +229,4 @@ $disableCode = $gen->computeCode($secret, $gen->currentTimeStep() + 2); // disab
 
 ## 参照実装
 
-`../NENE2-FT/totplog/` — FT159 フィールドトライアル（21 テスト + 脆弱性診断 12 件 = 32 テスト）
+`../NENE2-FT/totplog/` — FT159 Field Trial（21 テスト + 脆弱性アセスメント 12 件 = 32 テスト）

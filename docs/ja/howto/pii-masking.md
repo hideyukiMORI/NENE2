@@ -1,6 +1,6 @@
 # ハウツー: PII マスキング API
 
-> **FT リファレンス**: FT297 (`NENE2-FT/masklog`) — PII マスキング: メール/電話/名前の部分マスキング、ロールベースの生データアクセス（管理者のみ）と X-Accessor 必須の監査証跡、イミュータブルな監査ログ、V-01〜V-12 すべて SAFE、24 テスト / 49 アサーション PASS。
+> **FT リファレンス**: FT297 (`NENE2-FT/masklog`) — PII マスキング: メール/電話/名前の部分マスキング、ロールベースの生データアクセス（管理者のみ）と X-Accessor 必須の監査証跡、不変の監査ログ、V-01〜V-12 すべて SAFE、24 テスト / 49 アサーション PASS。
 
 このガイドでは、デフォルトで PII（個人識別情報）をマスクし、認可済みロールのみに、監査証跡を残したうえでフルアクセスを許可する顧客データ API の構築方法を解説します。
 
@@ -23,7 +23,7 @@ CREATE TABLE mask_audit_log (
 );
 ```
 
-生の PII は `customers` に保存されます。生データへの管理者アクセスはすべて `mask_audit_log` に記録されます（追記のみ — 更新/削除ルートなし）。
+生の PII は `customers` に保存されます。生データへの管理者アクセスはすべて `mask_audit_log` に記録されます（追記専用 — 更新/削除ルートなし）。
 
 ## マスキングパターン
 
@@ -100,7 +100,7 @@ private function handleGet(ServerRequestInterface $request): ResponseInterface
 - **`X-Accessor` 付きの管理者**: 生データを受け取り、アクセスがログに記録されます。
 - **`X-Accessor` なしの管理者**: 403 — 監査証跡のアクセサーを空にすることはできません。
 
-## 監査ログ — 追記のみ
+## 監査ログ — 追記専用
 
 ```php
 public function register(Router $router): void
@@ -108,7 +108,7 @@ public function register(Router $router): void
     $router->post('/customers', $this->handleCreate(...));
     $router->get('/customers/{id}', $this->handleGet(...));
     $router->get('/customers/{id}/audit', $this->handleAudit(...));
-    // 監査ログの DELETE または PUT なし — 設計によりイミュータブル
+    // 監査ログの DELETE または PUT なし — 設計により不変
 }
 ```
 
@@ -195,10 +195,10 @@ public function register(Router $router): void
 
 ---
 
-### V-12 — 監査ログがイミュータブル ✅ SAFE
+### V-12 — 監査ログが不変 ✅ SAFE
 
 **リスク**: 管理者が自分の監査ログエントリを削除して証跡を隠す。
-**判定**: SAFE — `DELETE /customers/{id}/audit` ルートは存在しません。ログエントリは追記のみです。
+**判定**: SAFE — `DELETE /customers/{id}/audit` ルートは存在しません。ログエントリは追記専用です。
 
 ---
 
@@ -220,11 +220,11 @@ public function register(Router $router): void
 | V-12 | 監査ログの可変性 | ✅ SAFE |
 
 **12 SAFE, 0 EXPOSED**
-デフォルトマスキング、アクセサー必須の監査、厳密なロールチェック、イミュータブルなログが、PII の露出と監査回避の経路をすべて塞ぎます。
+デフォルトマスキング、アクセサー必須の監査、厳密なロールチェック、不変のログが、PII の露出と監査回避の経路をすべて塞ぎます。
 
 ---
 
-## してはいけないこと
+## やってはいけないこと
 
 | アンチパターン | リスク |
 |---|---|

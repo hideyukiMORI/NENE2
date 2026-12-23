@@ -17,7 +17,7 @@ for DELETE responses.
 
 ---
 
-## Routes
+## Endpoints
 
 | Method   | Path                                  | Description                                          |
 |----------|---------------------------------------|------------------------------------------------------|
@@ -204,7 +204,7 @@ if (!is_string($body['status']) || !in_array($body['status'], $validStatuses, tr
 ```
 
 `in_array(..., true)` — strict comparison — ensures the value is a string equal to one
-of the allowed states. The DB `CHECK` constraint provides a second layer of defence,
+of the allowed states. The DB `CHECK` constraint provides a second layer of defense,
 but the application-level check gives a structured `422` with a meaningful error message
 rather than a raw DB error.
 

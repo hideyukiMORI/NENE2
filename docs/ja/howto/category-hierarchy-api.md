@@ -1,6 +1,6 @@
-# How-to: カテゴリ階層ツリー API
+# ハウツー: カテゴリ階層ツリー API
 
-> **FT 参照**: FT344 (`NENE2-FT/treelog`) — parent_id + depth によるカテゴリツリー、直下の子の取得、再帰 SQL CTE による祖先・子孫の取得、リーフのみの削除（子がある場合は 409）、17 テスト PASS。
+> **FT リファレンス**: FT344 (`NENE2-FT/treelog`) — parent_id + depth によるカテゴリツリー、直下の子の取得、再帰 SQL CTE による祖先・子孫の取得、リーフのみの削除（子がある場合は 409）、17 テスト PASS。
 
 このガイドでは、階層構造のカテゴリツリーを構築する方法を示します。親を任意で指定してカテゴリを作成し、再帰 SQL CTE を使ってツリーを上方向（祖先）・下方向（子孫）にたどり、安全な場合にのみ削除できるようにします。
 
@@ -266,7 +266,7 @@ DELETE FROM categories WHERE id = ?
 ### ATK-03 — 非リーフを削除してサブツリーを消去 🚫 BLOCKED
 
 **攻撃**: 攻撃者が `DELETE /categories/1`（多数の子を持つルート）を送り、サブツリー全体を消去する。
-**結果**: BLOCKED — `hasChildren()` チェックが true を返し → `HasChildrenException` → 409。さらに `ON DELETE RESTRICT` が DB レイヤーでも同じ制約を強制するため、アプリケーションロジックが回避されても FK 制約が削除を防ぎます。
+**結果**: BLOCKED — `hasChildren()` チェックが true を返し → `HasChildrenException` → 409。さらに `ON DELETE RESTRICT` が DB 層でも同じ制約を強制するため、アプリケーションロジックが回避されても FK 制約が削除を防ぎます。
 
 ---
 
@@ -301,7 +301,7 @@ DELETE FROM categories WHERE id = ?
 ### ATK-08 — GET /categories/{id} による ID 列挙 🚫 BLOCKED
 
 **攻撃**: 攻撃者が整数 ID をインクリメントして、閲覧を許可されていないものを含む全カテゴリを列挙する。
-**結果**: BLOCKED — カテゴリがユーザー単位またはテナント単位の場合、認可チェック（JWT テナントクレーム / 所有権）が個別 GET を保護します。treelog の例は基本形として公開読み取りを示したもので、スコープの制限は認可レイヤーが担います。
+**結果**: BLOCKED — カテゴリがユーザー単位またはテナント単位の場合、認可チェック（JWT テナントクレーム / 所有権）が個別 GET を保護します。treelog の例は基本形として公開読み取りを示したもので、スコープの制限は認可層が担います。
 
 ---
 
@@ -326,10 +326,10 @@ DELETE FROM categories WHERE id = ?
 
 ---
 
-### ATK-12 — レースコンディション: hasChildren チェックと子挿入 🚫 BLOCKED
+### ATK-12 — 競合状態: hasChildren チェックと子挿入 🚫 BLOCKED
 
 **攻撃**: 2 つの同時リクエスト: 一方が `hasChildren()` をチェックし（false が返る）、削除に進む。もう一方が削除実行直前に新しい子を作成する。
-**結果**: BLOCKED — DB レベルの `ON DELETE RESTRICT` FK 制約が、`DELETE` の実行時に子行が存在する場合の削除を防ぎます。アプリケーションレイヤーの `hasChildren()` チェックで競合が起きても、DB 制約が最終ガードとなります。
+**結果**: BLOCKED — DB レベルの `ON DELETE RESTRICT` FK 制約が、`DELETE` の実行時に子行が存在する場合の削除を防ぎます。アプリケーション層の `hasChildren()` チェックで競合が起きても、DB 制約が最終ガードとなります。
 
 ---
 
@@ -348,7 +348,7 @@ DELETE FROM categories WHERE id = ?
 | ATK-09 | children エンドポイントの意図しないサブツリー露出 | ✅ SAFE |
 | ATK-10 | 大きな name フィールドによるメモリ枯渇 | ✅ SAFE（サイズ制限ミドルウェア） |
 | ATK-11 | 逐次サブツリー剪定 | ✅ SAFE（正当な操作） |
-| ATK-12 | hasChildren と子挿入のレースコンディション | 🚫 BLOCKED |
+| ATK-12 | hasChildren と子挿入の競合状態 | 🚫 BLOCKED |
 
 **8 BLOCKED, 4 SAFE, 0 EXPOSED** — 重大な問題は見つかりませんでした。本番運用には挿入時の `MAX_DEPTH` ガードを追加してください。
 
@@ -361,6 +361,6 @@ DELETE FROM categories WHERE id = ?
 | リクエストごとに祖先を数えて depth を計算する | カテゴリごとに O(depth) 回の追加クエリが発生する。保存済みの `depth` カラムを使う |
 | サブツリーの depth を再計算せずに parent_id 更新（親付け替え）を許可する | サブツリー全体の保存済み `depth` 値が古くなる/誤りになる |
 | 親 FK に `ON DELETE RESTRICT` を付けない | アプリケーションのバグにより、気づかないうちに子行が孤立する |
-| 存在しないカテゴリの祖先/子孫に対して空のリストを 200 で返す | 呼び出し側が「祖先なし」と「カテゴリが存在しない」を区別できない |
+| 存在しないカテゴリの祖先/子孫に対して空のリストを 200 で返す | 呼び出し元が「祖先なし」と「カテゴリが存在しない」を区別できない |
 | クライアント入力の `depth` を受け付ける | 攻撃者が深い子に `depth=0` を設定し、ツリー不変条件を破壊する |
 | CTE 再帰制限や挿入時の MAX_DEPTH 上限がない | 深いチェーンによって、すべての再帰 CTE クエリが遅くなる |

@@ -11,7 +11,7 @@ Falls nicht, beginnen Sie mit [Eine Route hinzufügen](./add-custom-route.md).
 ## Übersicht
 
 NENE2 liefert die benötigte Middleware und die benötigten Interfaces; Ihre Anwendung stellt den konkreten
-JWT-Issuer, die Verifier-Verdrahtung und die Domain-Logik bereit.
+JWT-Issuer, die Verifier-Verdrahtung und die Domänenlogik bereit.
 
 ```
 POST /auth/register   →  Benutzer erstellen, 201 zurückgeben
@@ -26,9 +26,9 @@ Die Bausteine des Frameworks:
 | Klasse / Interface | Rolle |
 |---|---|
 | `TokenIssuerInterface` | Vertrag für die Ausstellung eines signierten JWT |
-| `TokenVerifierInterface` | Vertrag für die Verifikation eines JWT und die Rückgabe der Claims |
+| `TokenVerifierInterface` | Vertrag für die Verifizierung eines JWT und die Rückgabe der Claims |
 | `LocalBearerTokenVerifier` | HS256-Implementierung beider Interfaces, nur für die Entwicklung |
-| `BearerTokenMiddleware` | PSR-15-Middleware, die für Requests ein Bearer-Token verlangt |
+| `BearerTokenMiddleware` | PSR-15-Middleware, die für Anfragen ein Bearer-Token verlangt |
 | `RuntimeApplicationFactory` | Akzeptiert jede `MiddlewareInterface`-Implementierung als `$authMiddleware` |
 
 ---
@@ -46,9 +46,9 @@ Ersetzen Sie `LocalBearerTokenVerifier` für die Produktion durch eine bibliothe
 
 ---
 
-## Schritt 2 — Auth-Domain erstellen
+## Schritt 2 — Auth-Domäne erstellen
 
-### 2a — User-Entity
+### 2a — User-Entität
 
 ```php
 <?php
@@ -83,7 +83,7 @@ interface UserRepositoryInterface
 }
 ```
 
-### 2c — Register-UseCase
+### 2c — Register-Use-Case
 
 ```php
 <?php
@@ -134,7 +134,7 @@ final class RegisterUseCase
 }
 ```
 
-### 2d — Login-UseCase
+### 2d — Login-Use-Case
 
 ```php
 <?php
@@ -317,7 +317,7 @@ $router->get('/tasks', function (ServerRequestInterface $request) use ($listTask
 
 ## Schritt 6 — 403 für fremde Ressourcen zurückgeben
 
-Eigentümerprüfungen gehören in den Use Case, nicht in die Middleware:
+Eigentümerprüfungen gehören in den Use-Case, nicht in die Middleware:
 
 ```php
 final class GetTaskUseCase
@@ -336,7 +336,7 @@ final class GetTaskUseCase
 }
 ```
 
-Bilden Sie `AccessDeniedException` mit einem Domain-Exception-Handler auf 403 ab:
+Bilden Sie `AccessDeniedException` mit einem Domänen-Exception-Handler auf 403 ab:
 
 ```php
 use Nene2\Error\DomainExceptionHandlerInterface;
@@ -472,4 +472,4 @@ weiterer Anwendungscode muss nicht geändert werden.
 
 - [ADR 0008 — JWT-Authentifizierung](../../adr/0008-jwt-authentication.md)
 - [ADR 0009 — Umfang der öffentlichen API](../../adr/0009-v1.0-public-api-scope.md) — stabile Auth-Interfaces
-- [Rate-Limiting hinzufügen](./add-rate-limiting.md) — Ratenlimits pro Benutzer nach der Authentifizierung
+- [Rate-Limiting hinzufügen](./add-rate-limiting.md) — Rate-Limits pro Benutzer nach der Authentifizierung

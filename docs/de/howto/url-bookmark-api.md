@@ -1,15 +1,15 @@
-# Anleitung: URL-Lesezeichen-API mit Tag-Filterung
+# How-to: URL-Lesezeichen-API mit Tag-Filterung
 
 > **FT-Referenz**: FT265 (`NENE2-FT/linklog`) — URL-Lesezeichen-API: UNIQUE-Constraint auf der URL, kommagetrennte Tag-Speicherung, LIKE-basiertes Tag-Matching
 
 Diese Anleitung demonstriert eine Lesezeichen-API, die URLs mit ihren Tags in einer kommagetrennten TEXT-Spalte speichert.
 Doppelte URLs werden über einen `UNIQUE`-Constraint erkannt und als `DuplicateUrlException`
 auf 409 Conflict abgebildet. Tag-Filterung verwendet vier LIKE-Muster, um einen Tag unabhängig
-von seiner Position in der kommagetrennten Zeichenkette zu finden.
+von seiner Position in dem kommagetrennten String zu finden.
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode   | Pfad          | Beschreibung                                       |
 |-----------|---------------|----------------------------------------------------|
@@ -74,11 +74,11 @@ if ($tags !== null) {
 ```
 
 Die vier Muster sind pro Tag mit OR verknüpft, die Gruppen der einzelnen Tags mit AND: Ein Link muss alle angeforderten Tags haben. Dies implementiert
-einen AND-Filter über Tags. Jedes `?` ist eine parametrisierte Bindung — kein Injektionsrisiko.
+einen AND-Filter über Tags. Jedes `?` ist eine parametrisierte Bindung — kein Injection-Risiko.
 
 **Hinweis**: Eine Abfrage nach dem Tag `ph` findet den gespeicherten Tag `php` NICHT, weil
-die Muster exakte Begrenzer (`,` oder Zeichenkettengrenzen) prüfen. Tags werden über den exakten
-Zeichenkettenwert verglichen, nicht als Teilzeichenkette.
+die Muster exakte Begrenzer (`,` oder String-Grenzen) prüfen. Tags werden über den exakten
+String-Wert verglichen, nicht als Teilstring.
 
 ---
 
@@ -173,4 +173,4 @@ Findet Links, die SOWOHL `php` ALS AUCH `api` in ihrer `tags`-Spalte haben:
 
 - [`multi-value-tag-filter.md`](multi-value-tag-filter.md) — M:N-Join-Tabelle mit AND/OR-Tag-Filterung (für größere Datensätze)
 - [`sqlite-fts5-search.md`](sqlite-fts5-search.md) — FTS5-Volltextsuche als Alternative zu LIKE
-- [`sql-injection-defence.md`](sql-injection-defence.md) — Parametrisierte LIKE-Muster und Injektions-Abwehr
+- [`sql-injection-defence.md`](sql-injection-defence.md) — Parametrisierte LIKE-Muster und Injection-Abwehr

@@ -19,7 +19,7 @@ An invitation system lets existing users sponsor the creation of new accounts. T
 - Only the original inviter can cancel an invitation.
 - Accepted and cancelled tokens cannot be reused.
 
-## Database Schema
+## Schema
 
 ```sql
 CREATE TABLE users (
@@ -121,7 +121,7 @@ if (!$invite->isPending()) {
 
 Return 403 (not 404) when the ownership check fails. Returning 404 would hide the fact that the attacker found a real token, but 403 is semantically correct here because the resource exists and the action is forbidden.
 
-## Status Machine
+## State Machine
 
 ```
 pending ──accept──► accepted
@@ -140,9 +140,9 @@ Once an invitation leaves `pending`, no further transitions are allowed. Attempt
 | Reuse prevention | `isPending()` guard before accept/cancel |
 | Owner enforcement | `inviter_id` equality check → 403 |
 | No email PII leak | 409 body does not expose the invited email |
-| SQL injection | PDO parameterised queries throughout |
+| SQL injection | PDO parameterized queries throughout |
 
-## Route Summary
+## Endpoints
 
 | Method | Path | Description |
 |---|---|---|

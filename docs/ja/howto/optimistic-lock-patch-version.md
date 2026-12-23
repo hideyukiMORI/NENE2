@@ -1,8 +1,8 @@
 # ハウツー: PATCH + バージョンフィールドによる楽観的ロック
 
-> **FT リファレンス**: FT324 (`NENE2-FT/optlocklog`) — PATCH ベースの楽観的ロック、追加の GET なしで再試行できるよう 409 に `current_version` を含む、厳密な整数バージョン型、ATK アセスメント、12 テスト / 24 アサーション PASS。
+> **FT リファレンス**: FT324 (`NENE2-FT/optlocklog`) — PATCH ベースの楽観的ロック、追加の GET なしでリトライできるよう 409 に `current_version` を含む、厳密な整数バージョン型、ATK アセスメント、12 テスト / 24 アサーション PASS。
 
-このガイドでは、`version` フィールドを持つ PATCH による楽観的並行制御の実装方法を解説します。409 レスポンスに現在のサーバーバージョンを返すことで、クライアントは追加の GET なしに再試行できます。
+このガイドでは、`version` フィールドを持つ PATCH による楽観的並行制御の実装方法を解説します。409 レスポンスに現在のサーバーバージョンを返すことで、クライアントは追加の GET なしにリトライできます。
 
 ## スキーマ
 
@@ -46,20 +46,20 @@ PATCH /articles/1
 
 ## 409 に current_version を含める
 
-競合が検出された場合、レスポンスに `current_version` を含めることでクライアントは再 GET なしに再試行できます:
+競合が検出された場合、レスポンスに `current_version` を含めることでクライアントは再 GET なしにリトライできます:
 
 ```php
-// バージョン 1 が別のライターにより既に 2 にバンプされている
+// バージョン 1 が別のライターによりすでに 2 にバンプされている
 PATCH /articles/1  {"title": "X", "version": 1}
 → 409
 {
   "type": "https://nene2.dev/problems/conflict",
   "title": "Conflict",
   "status": 409,
-  "current_version": 2    ← クライアントはこれを直接再試行に使える
+  "current_version": 2    ← クライアントはこれを直接リトライに使える
 }
 
-// クライアントは 409 ボディの current_version で再試行する
+// クライアントは 409 ボディの current_version でリトライする
 PATCH /articles/1  {"title": "X", "version": 2}
 → 200  {"version": 3}     ← 成功
 ```
@@ -92,7 +92,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
     if ($article['version'] !== $version) {
         return $this->problems->create('conflict', 'Version conflict', 409, [
-            'current_version' => $article['version'],  // ← ゼロ GET 再試行を可能にする
+            'current_version' => $article['version'],  // ← ゼロ GET リトライを可能にする
         ]);
     }
 
@@ -109,7 +109,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 ### ATK-01 — バージョンブルートフォースで上書き ✅ SAFE
 
 **攻撃**: 攻撃者がバージョン `1, 2, 3…` を順に試し、成功するものを見つけて現在のコンテンツを上書きする。
-**結果**: SAFE — ブルートフォースを続ければいずれ現在のバージョンに一致しますが、その結果の更新は正当な書き込みであり、権限昇格ではありません。オーナーシップ認可（ここでは省略）が無許可の書き込みを防ぎます。
+**結果**: SAFE — ブルートフォースを続ければいずれ現在のバージョンに一致しますが、その結果の更新は正当な書き込みであり、権限昇格ではありません。所有権認可（ここでは省略）が無許可の書き込みを防ぎます。
 
 ---
 
@@ -143,7 +143,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
 ### ATK-06 — 409 の current_version を使った競合状態 🚫 BLOCKED
 
-**攻撃**: 攻撃者が 409 から `current_version` を読み取り、すぐに更新を送信して、正当な再試行と競合させる。
+**攻撃**: 攻撃者が 409 から `current_version` を読み取り、すぐに更新を送信して、正当なリトライと競合させる。
 **結果**: BLOCKED — `WHERE version = $current` のアトミックな UPDATE により、バージョンごとに 1 つの並行ライターのみが成功できます。もう一方は再び 409 を受け取ります。これは楽観的ロックの意図した動作です。
 
 ---
@@ -211,7 +211,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
 ---
 
-## してはいけないこと
+## やってはいけないこと
 
 | アンチパターン | リスク |
 |---|---|

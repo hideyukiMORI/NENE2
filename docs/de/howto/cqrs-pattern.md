@@ -19,7 +19,7 @@ Diese Anleitung demonstriert Command Query Responsibility Segregation (CQRS): Di
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Seite | Beschreibung |
 |---------|------|-------|--------------|
@@ -271,9 +271,9 @@ Der strikte `is_int()`-Check bei `quantity` und `unit_price` lehnt Floats und St
 
 CQRS fügt strukturellen Overhead hinzu. Verwenden Sie es, wenn:
 
-- Die Lese- und Schreib-Datenformen deutlich voneinander abweichen (z.B. weil die Liste Aggregate benötigt, die das Schreibmodell nicht speichert)
+- Die Lese- und Schreib-Datenformen deutlich voneinander abweichen (z. B. weil die Liste Aggregate benötigt, die das Schreibmodell nicht speichert)
 - Die Lese-Last die Schreib-Last weit übersteigt und beide unabhängig voneinander skaliert werden sollen
-- Die Domäne komplexe Schreib-Invarianten hat (Transaktionen, Validierung, Domain-Events), die von Lese-Optimierungen isoliert werden sollen
+- Die Domäne komplexe Schreib-Invarianten hat (Transaktionen, Validierung, Domänen-Events), die von Lese-Optimierungen isoliert werden sollen
 - Sie auf Event-Sourcing hinarbeiten (CQRS passt von Natur aus gut zu event-sourced Schreibmodellen)
 
 CQRS vermeiden, wenn:
@@ -286,6 +286,6 @@ CQRS vermeiden, wenn:
 ## Verwandte Anleitungen
 
 - [`event-sourcing.md`](event-sourcing.md) — CQRS-Schreib-Seite auf Basis eines Event-Stores
-- [`approval-workflow.md`](approval-workflow.md) — Zustandsmaschine für Bestellstatusübergänge
+- [`approval-workflow.md`](approval-workflow.md) — Zustandsautomat für Bestellstatusübergänge
 - [`transactions.md`](transactions.md) — Command-Schreibvorgänge in eine Transaktion einschließen
 - [`batch-api-partial-success.md`](batch-api-partial-success.md) — Bulk-Commands mit Pro-Element-Ergebnissen

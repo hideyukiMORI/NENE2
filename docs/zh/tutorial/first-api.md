@@ -1,13 +1,13 @@
-# 10 分钟创建您的第一个 API
+# 10 分钟创建你的第一个 API
 
-本教程将带您从零开始，使用 NENE2 运行一个 JSON API。
+本教程将带你从零开始，使用 NENE2 运行一个 JSON API。
 
-完成后，您将拥有：
+完成后，你将拥有：
 - 一个响应 HTTP 请求的本地 API
 - 一个返回 JSON 的 `/hello` 端点
 - 对框架内请求处理流程的了解
 
-**适用对象**：熟悉 JavaScript 或 Python 但未接触过 PHP 的开发者。如果您用过 Express 或 FastAPI，这里的概念可以直接对应。
+**适用对象**：熟悉 JavaScript 或 Python 但未接触过 PHP 的开发者。如果你用过 Express 或 FastAPI，这里的概念可以直接对应。
 
 **所需时间**：约 10 分钟。
 
@@ -21,7 +21,7 @@
 | Composer | PHP 包管理器（类似 npm） | `composer --version` |
 | 终端 | 所有命令在此运行 | — |
 
-> **Docker 替代方案**：如果您不想在本地安装 PHP，也可以使用 Docker。
+> **Docker 替代方案**：如果你不想在本地安装 PHP，也可以使用 Docker。
 > 请参阅本页底部的 [基于 Docker 的配置](#基于-docker-的配置)。
 
 ---
@@ -118,12 +118,12 @@ echo $response->getBody();
 
 **代码解释**（关键行）：
 
-- `require .../vendor/autoload.php` — 使所有已安装的包可用，类似于 JS 中的 `import`
-- `$psr17 = new Psr17Factory()` — 创建 HTTP 对象工厂（类似请求/响应构建器）
-- `RuntimeApplicationFactory` — 组装完整的中间件管道
-- `routeRegistrars` — 在此添加您自己的路由（详见 HOWTO 文档）
-- `$router->get('/hello', ...)` — 注册 GET 路由，类似 Express 中的 `app.get('/hello', ...)`
-- `$json->create([...])` — 从 PHP 数组构建 JSON 响应
+- `require .../vendor/autoload.php`——使所有已安装的包可用，类似于 JS 中的 `import`
+- `$psr17 = new Psr17Factory()`——创建 HTTP 对象工厂（类似请求/响应构建器）
+- `RuntimeApplicationFactory`——组装完整的中间件管道
+- `routeRegistrars`——在此添加你自己的路由（详见 HOWTO 文档）
+- `$router->get('/hello', ...)`——注册 GET 路由，类似 Express 中的 `app.get('/hello', ...)`
+- `$json->create([...])`——从 PHP 数组构建 JSON 响应
 
 ---
 
@@ -135,7 +135,7 @@ php -S localhost:8080 -t public
 
 这是 PHP 内置的开发服务器，相当于 `npm run dev`——不适用于生产环境，但适合本地开发。
 
-您应该看到：
+你应该看到：
 
 ```
 PHP 8.4.x Development Server (http://localhost:8080) started
@@ -151,7 +151,7 @@ PHP 8.4.x Development Server (http://localhost:8080) started
 curl http://localhost:8080/hello
 ```
 
-您应该看到：
+你应该看到：
 
 ```json
 {
@@ -173,7 +173,7 @@ curl http://localhost:8080/health
 }
 ```
 
-您的第一个 API 现在已经运行起来了。接下来看看它还自带哪些功能。
+你的第一个 API 现在已经运行起来了。接下来看看它还自带哪些功能。
 
 ---
 
@@ -210,12 +210,12 @@ HTTP 请求
   → CorsMiddleware           处理 CORS 预检
   → ErrorHandlerMiddleware   捕获未处理的异常
   → RequestSizeLimitMiddleware 拒绝过大的载荷
-  → Router                   匹配 /hello → 您的处理器
-  → 您的处理器               返回 {"message": "Hello, world!", "status": "ok"}
+  → Router                   匹配 /hello → 你的处理器
+  → 你的处理器               返回 {"message": "Hello, world!", "status": "ok"}
 HTTP 响应
 ```
 
-这些都是自动完成的。您的处理器只需要返回响应——框架会处理响应头、错误格式化和请求关联。
+这些都是自动完成的。你的处理器只需要返回响应——框架会处理响应头、错误格式化和请求关联。
 
 ---
 
@@ -229,7 +229,7 @@ HTTP 响应
 
 ## 基于 Docker 的配置
 
-如果您更愿意使用 Docker，而不是在本地安装 PHP：
+如果你更愿意使用 Docker，而不是在本地安装 PHP：
 
 ```bash
 mkdir my-api && cd my-api

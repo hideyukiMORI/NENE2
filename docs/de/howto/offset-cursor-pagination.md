@@ -1,8 +1,8 @@
 # How-to: Offset- und Cursor-Paginierung
 
-> **FT-Referenz**: FT325 (`NENE2-FT/pagelog`) — Duale Paginierungsstrategie (offset-basiert und cursor-basiert) mit `next_offset`/`next_cursor`, `has_more`, Kategorie-Filter, 15 Tests / 47 Assertions PASS.
+> **FT-Referenz**: FT325 (`NENE2-FT/pagelog`) — Duale Paginierungsstrategie (offsetbasiert und cursorbasiert) mit `next_offset`/`next_cursor`, `has_more`, Kategorie-Filter, 15 Tests / 47 Assertions PASS.
 
-Diese Anleitung zeigt, wie beide Paginierungsstrategien — offset-basiert und cursor-basiert — für dieselbe Ressource implementiert werden, sodass Clients die für ihren Anwendungsfall passende Strategie wählen können.
+Diese Anleitung zeigt, wie beide Paginierungsstrategien — offsetbasiert und cursorbasiert — für dieselbe Ressource implementiert werden, sodass Clients die für ihren Anwendungsfall passende Strategie wählen können.
 
 ## Schema
 
@@ -97,9 +97,9 @@ GET /articles/by-category?category=tech&limit=5
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | `next_offset` auch auf letzter Seite zurückgeben | Client sendet eine überflüssige Anfrage, die ein leeres Ergebnis liefert |
 | `OFFSET N` auf Tabellen mit Millionen Zeilen verwenden | DB scannt N Zeilen vor der Rückgabe; bei großen Datenmengen einen Cursor verwenden |
 | `has_more` aus Cursor-Antwort weglassen | Client kann nicht wissen, ob die nächste Seite abgerufen werden soll |
-| Timestamp als Cursor verwenden | Doppelte Timestamps verursachen übersprungene oder wiederholte Zeilen; eine eindeutige Integer-ID verwenden |
+| Zeitstempel als Cursor verwenden | Doppelte Zeitstempel verursachen übersprungene oder wiederholte Zeilen; eine eindeutige Integer-ID verwenden |

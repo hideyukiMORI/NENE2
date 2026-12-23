@@ -17,7 +17,7 @@ Diese Anleitung führt durch den Aufbau eines Reaktionssystems, bei dem Benutzer
 
 ---
 
-## Datenbankschema
+## Schema
 
 ```sql
 CREATE TABLE reactions (

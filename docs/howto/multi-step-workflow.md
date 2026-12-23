@@ -42,7 +42,7 @@ CREATE TABLE workflow_actions (
 );
 ```
 
-## Routes
+## Endpoints
 
 | Method | Path | Description |
 |--------|------|-------------|
@@ -120,7 +120,7 @@ WHERE wa.run_id = ?
 ORDER BY wa.id ASC
 ```
 
-## Key Design Decisions
+## Design Decisions
 
 - **Append-only steps**: `step_order` is monotonic; no reordering after creation.
 - **Reject terminates immediately**: rejecting any step ends the run (no partial approval).

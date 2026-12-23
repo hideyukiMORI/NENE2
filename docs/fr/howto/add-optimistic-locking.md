@@ -31,11 +31,11 @@ private function etag(int $version): string
     return '"v' . $version . '"';
 }
 
-// Dans le gestionnaire GET :
+// Dans le handler GET :
 return $this->json->create($doc->toArray())
     ->withHeader('ETag', $this->etag($doc->version));
 
-// Dans le gestionnaire POST (création) :
+// Dans le handler POST (création) :
 return $this->json->create($doc->toArray(), 201)
     ->withHeader('ETag', $this->etag($doc->version));
 ```
@@ -76,11 +76,11 @@ private function update(ServerRequestInterface $request): ResponseInterface
 | En-tête `If-Match` | ETag serveur | Résultat |
 |-------------------|-------------|--------|
 | absent | quelconque | **428** Precondition Required (en-tête obligatoire) |
-| `*` | quelconque | **null** — passe (wildcard, toute version) |
+| `*` | quelconque | **null** — passe (joker, toute version) |
 | `"v3"` | `"v3"` | **null** — passe (correspondance exacte) |
 | `"v2"` | `"v3"` | **412** Precondition Failed (version obsolète) |
 
-Pour rendre `If-Match` optionnel, passer `require: false` :
+Pour rendre `If-Match` facultatif, passer `require: false` :
 
 ```php
 ConditionalWriteHelper::check($request, $this->problems, $etag, require: false);
@@ -141,8 +141,8 @@ public function testLostUpdatePrevented(): void
 - **Format ETag** : `"v{version}"` (basé sur un entier) est simple et prévisible dans les tests.
   Les ETag fondés sur un hash du contenu (`'"' . md5($body) . '"'`) sont plus robustes pour les ressources adressables par leur contenu
   mais plus difficiles à prédire dans les tests sans pré-calculer le hash.
-- **Wildcard `If-Match: *`** : La RFC 9110 définit `*` comme "réussir si la ressource a une
-  représentation courante" — c'est-à-dire qu'elle existe. Utile pour "mettre à jour si la ressource existe" sans connaître
+- **Joker `If-Match: *`** : La RFC 9110 définit `*` comme « réussir si la ressource a une
+  représentation courante » — c'est-à-dire qu'elle existe. Utile pour « mettre à jour si la ressource existe » sans connaître
   la version. L'appelant doit quand même retourner 404 quand la ressource est absente.
 - **428 Precondition Required** (RFC 6585 §3) : le statut correct lorsque `If-Match` est requis
   mais absent. L'utiliser à la place de 400 ou 422 — la requête est bien formée ; la précondition est manquante.

@@ -29,7 +29,7 @@ if (mb_strlen($name, 'UTF-8') > self::NAME_MAX_CHARS) {
 
 ## Null-Bytes explizit ablehnen
 
-SQLite-TEXT-Spalten akzeptieren Null-Bytes (`\x00`). PHP-String-Operationen kommen ebenfalls damit zurecht — aber Null-Bytes in Benutzereingaben sind fast immer Injektionsversuche oder Kodierungsfehler. Solche Eingaben frühzeitig ablehnen:
+SQLite-TEXT-Spalten akzeptieren Null-Bytes (`\x00`). PHP-String-Operationen kommen ebenfalls damit zurecht — aber Null-Bytes in Benutzereingaben sind fast immer Injection-Versuche oder Kodierungsfehler. Solche Eingaben frühzeitig ablehnen:
 
 ```php
 if (str_contains($name, "\x00")) {
@@ -60,7 +60,7 @@ Die Zählmethode wählen, die der Benutzererwartung für das jeweilige Feld ents
 
 ## JSON-Antworten und Nicht-ASCII-Zeichen
 
-`JsonResponseFactory` kodiert Antworten mit `JSON_UNESCAPED_UNICODE`, sodass Nicht-ASCII-Zeichen als literales UTF-8 im Antwort-Body erscheinen:
+`JsonResponseFactory` kodiert Antworten mit `JSON_UNESCAPED_UNICODE`, sodass Nicht-ASCII-Zeichen als literales UTF-8 im Response-Body erscheinen:
 
 ```json
 { "name": "田中太郎" }

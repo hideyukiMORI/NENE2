@@ -1,19 +1,19 @@
-# Endpoint-Scaffold-Workflow
+# Endpunkt-Scaffold-Workflow
 
-Dieser Workflow stellt sicher, dass ein neuer NENE2-JSON-Endpoint über Laufzeitcode, OpenAPI, Tests und optionale MCP-Metadaten hinweg konsistent ist.
+Dieser Workflow stellt sicher, dass ein neuer NENE2-JSON-Endpunkt über Laufzeitcode, OpenAPI, Tests und optionale MCP-Metadaten hinweg konsistent ist.
 
 Er ist derzeit bewusst manuell gehalten. Das Ziel ist es, die Schritte zu klären, bevor Generatoren hinzugefügt werden.
 
 ## Grundsatz
 
-Ein Endpoint ist erst vollständig, wenn sein Verhalten an allen relevanten Stellen sichtbar ist:
+Ein Endpunkt ist erst vollständig, wenn sein Verhalten an allen relevanten Stellen sichtbar ist:
 
 - Laufzeitroute und Handler
 - OpenAPI-Pfad, Antwortschema und Beispiele
 - Laufzeit- oder Handler-Tests
 - Vertragstests anhand von `docs/openapi/openapi.yaml`
-- Aktualisierung des MCP-Katalogs, wenn der Endpoint ein Tool werden soll
-- Aktualisierung der Dokumentation, wenn der Endpoint Projektrichtlinien oder -workflows ändert
+- Aktualisierung des MCP-Katalogs, wenn der Endpunkt ein Tool werden soll
+- Aktualisierung der Dokumentation, wenn der Endpunkt Projektrichtlinien oder -workflows ändert
 
 ## Standardverfahren
 
@@ -23,8 +23,8 @@ Ein Endpoint ist erst vollständig, wenn sein Verhalten an allen relevanten Stel
 4. Tests nahe am Verhalten hinzufügen oder aktualisieren.
 5. **Wenn eine neue Entität eine neue Datenbanktabelle einführt**: eine Phinx-Migration in `database/migrations/` und einen Schema-Snapshot in `database/schema/` hinzufügen. Vor den HTTP-Smoke-Tests `composer migrations:migrate` ausführen.
 6. Zuerst die gezielten Tests ausführen, dann `docker compose run --rm app composer check`.
-7. Wenn der Endpoint über Docker erreichbar ist, einen lokalen HTTP-Smoke-Check ausführen.
-8. `nene-origin/internal-docs/nene2/todo/current.md`, Milestone-Dokumente oder den MCP-Katalog nur aktualisieren, wenn der Endpoint die aktuelle Arbeit betrifft.
+7. Wenn der Endpunkt über Docker erreichbar ist, einen lokalen HTTP-Smoke-Check ausführen.
+8. `nene-origin/internal-docs/nene2/todo/current.md`, Meilenstein-Dokumente oder den MCP-Katalog nur aktualisieren, wenn der Endpunkt die aktuelle Arbeit betrifft.
 
 ## Laufzeitroute
 
@@ -45,7 +45,7 @@ Zurückgegebene Antwort:
 }
 ```
 
-Dieser Endpoint dient dazu, den Workflow durchzuspielen. Mit wachsendem Funktionsumfang sollten sich Anwendungs-Endpoints zu dünnen Handlern entwickeln, die an Use-Cases delegieren. Das Muster UseCase → Repository → Handler finden Sie in `docs/development/domain-layer.md`.
+Dieser Endpunkt dient dazu, den Workflow durchzuspielen. Mit wachsendem Funktionsumfang sollten sich Anwendungs-Endpunkte zu dünnen Handlern entwickeln, die an Use-Cases delegieren. Das Muster Use-Case → Repository → Handler finden Sie in `docs/development/domain-layer.md`.
 
 ### Pfadparameter
 
@@ -74,13 +74,13 @@ Fügen Sie einen Use-Case hinzu, wenn der Handler sonst Geschäftslogik enthalte
 - Filtern nach Eigentümer oder Konto
 - Prüfen von Eindeutigkeit oder Vorbedingungen
 - Anwenden von Regeln für Zustandsübergänge
-- Koordinieren mehrerer Repositories
+- Koordinieren mehrerer Repositorys
 
-Belassen Sie Smoke- und Health-Endpoints als einfache Handler ohne Use-Case.
+Belassen Sie Smoke- und Health-Endpunkte als einfache Handler ohne Use-Case.
 
 ## OpenAPI-Anforderungen
 
-Jeder ausgelieferte JSON-Endpoint sollte Folgendes enthalten:
+Jeder ausgelieferte JSON-Endpunkt sollte Folgendes enthalten:
 
 - eine stabile `operationId`
 - eine kurze Zusammenfassung und eine unbedenkliche Beschreibung
@@ -88,7 +88,7 @@ Jeder ausgelieferte JSON-Endpoint sollte Folgendes enthalten:
 - geeignete Problem-Details-Antworten (`401`, `413`, `500` usw.)
 - Sicherheitsanforderungen nur, wenn entsprechende Middleware existiert
 
-Laufzeit-Vertragstests lesen automatisch `docs/openapi/openapi.yaml` und validieren dokumentierte `200`-Beispiele für JSON-Endpoints.
+Laufzeit-Vertragstests lesen automatisch `docs/openapi/openapi.yaml` und validieren dokumentierte `200`-Beispiele für JSON-Endpunkte.
 
 ## Testanforderungen
 
@@ -104,7 +104,7 @@ Führen Sie dann die vollständige Backend-Prüfung aus:
 docker compose run --rm app composer check
 ```
 
-Führen Sie für Endpoints, die über Docker bereitgestellt werden, einen lokalen Smoke-Check aus:
+Führen Sie für Endpunkte, die über Docker bereitgestellt werden, einen lokalen Smoke-Check aus:
 
 ```bash
 curl -i http://localhost:8200/examples/ping
@@ -112,7 +112,7 @@ curl -i http://localhost:8200/examples/ping
 
 ## Beziehung zu MCP
 
-Wenn ein neuer Endpoint ein MCP-Tool werden soll:
+Wenn ein neuer Endpunkt ein MCP-Tool werden soll:
 
 1. Zuerst die OpenAPI-Operation hinzufügen.
 2. Einen Eintrag für ein Read-only-Tool in `docs/mcp/tools.json` nur hinzufügen, wenn das Tool die öffentliche API-Grenze sicher aufrufen kann.
@@ -121,16 +121,16 @@ Wenn ein neuer Endpoint ein MCP-Tool werden soll:
 
 ## Nicht-Ziele
 
-- Endpoint-Dateien automatisch generieren, bevor sich der manuelle Workflow als nützlich erwiesen hat.
+- Endpunkt-Dateien automatisch generieren, bevor sich der manuelle Workflow als nützlich erwiesen hat.
 - Routenverhalten hinter magischer Controller-Erkennung verbergen.
-- Den MCP-Katalog standardmäßig für jeden Endpoint aktualisieren.
+- Den MCP-Katalog standardmäßig für jeden Endpunkt aktualisieren.
 - OpenAPI-Validierung zur Laufzeit voraussetzen, bevor Routen- und Schema-Muster stabil sind.
 
-## Verwandte Dokumentation
+## Verwandte Themen
 
 - Laufzeit: `src/Http/RuntimeApplicationFactory.php`
 - OpenAPI: `docs/openapi/openapi.yaml`
 - Laufzeit-Vertragstests: `tests/OpenApi/RuntimeContractTest.php`
 - Richtlinie zur Request-Validierung: `docs/development/request-validation.md`
-- Domain-Layer-Richtlinie: `docs/development/domain-layer.md`
+- Richtlinie für die Domänenschicht: `docs/development/domain-layer.md`
 - MCP-Tool-Richtlinie: `docs/integrations/mcp-tools.md`

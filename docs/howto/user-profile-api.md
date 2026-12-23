@@ -38,7 +38,7 @@ CREATE TABLE profiles (
 
 ---
 
-## Routes
+## Endpoints
 
 | Method | Path | Description |
 |--------|------|-------------|

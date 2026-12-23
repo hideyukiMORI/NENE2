@@ -152,7 +152,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 ### ATK-06 — current_version from 409 Used to Race 🚫 BLOCKED
 
 **Attack**: Attacker reads `current_version` from the 409 response and immediately submits an update, racing the legitimate retry.
-**Result**: BLOCKED — The atomic UPDATE with `WHERE version = $current` means that only one concurrent writer can succeed per version. The other gets 409 again. This is the intended optimistic locking behaviour.
+**Result**: BLOCKED — The atomic UPDATE with `WHERE version = $current` means that only one concurrent writer can succeed per version. The other gets 409 again. This is the intended optimistic locking behavior.
 
 ---
 
@@ -194,7 +194,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 ### ATK-12 — Concurrent Writes Cause Both to Succeed 🚫 BLOCKED
 
 **Attack**: Send two identical PATCH requests simultaneously with the same `version`.
-**Result**: BLOCKED — `UPDATE … WHERE version = ?` is atomic. The DB serialises concurrent writes; the second UPDATE matches 0 rows, so the application detects this and returns 409.
+**Result**: BLOCKED — `UPDATE … WHERE version = ?` is atomic. The DB serializes concurrent writes; the second UPDATE matches 0 rows, so the application detects this and returns 409.
 
 ---
 

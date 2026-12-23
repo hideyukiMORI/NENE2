@@ -28,7 +28,7 @@ CREATE TABLE bookings (
 
 ## 端点
 
-| 方法 | 路径 | 认证 | 说明 |
+| 方法 | 路径 | 认证 | 描述 |
 |--------|------|------|-------------|
 | `POST` | `/resources` | 管理员 | 创建可预订资源 |
 | `POST` | `/resources/{id}/book` | 用户 | 预订时间段 |
@@ -219,7 +219,7 @@ GET /resources/9999/bookings  X-Admin-Key: key  → 404
 
 ---
 
-## 不应做的事
+## 反模式
 
 | 反模式 | 风险 |
 |---|---|

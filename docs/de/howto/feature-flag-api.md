@@ -145,10 +145,10 @@ Antwort:
 ## Overrides pro Benutzer
 
 ```php
-// Für einen bestimmten Benutzer aktivieren (auch wenn Flag aus / Rollout 0%)
+// Für einen bestimmten Benutzer aktivieren (auch wenn Flag aus / Rollout 0 %)
 PUT /flags/beta_feature/overrides/alice  {"enabled": true}
 
-// Für einen bestimmten Benutzer deaktivieren (auch wenn Flag an / Rollout 100%)
+// Für einen bestimmten Benutzer deaktivieren (auch wenn Flag an / Rollout 100 %)
 PUT /flags/global_flag/overrides/bob  {"enabled": false}
 
 // Override entfernen — kehrt zu globalem Flag + Rollout-Logik zurück
@@ -163,7 +163,7 @@ Nicht existierenden Override löschen → 404.
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | Beliebiges Schlüsselformat erlauben (z. B. Bindestriche, Großbuchstaben) | Inkonsistente Schlüssel zwischen Teams; im Code schwer per grep zu finden oder zu referenzieren |
 | Rollout-Prozent > 100 | Logikfehler; 110 % Rollout bedeutet immer aktiviert, auch wenn ein schrittweiser Rollout beabsichtigt war |

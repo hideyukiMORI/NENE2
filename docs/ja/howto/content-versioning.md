@@ -2,12 +2,12 @@
 
 ## 概要
 
-このガイドでは NENE2 を使ってコンテンツバージョニング（全履歴保存・特定バージョン参照・ロールバック）を実装する方法を説明する。
-記事の変更を append-only ですべてのバージョンとして保持し、任意のリビジョンへロールバックできるようにする。
+このガイドでは NENE2 を使ってコンテンツバージョニング（全履歴保存・特定バージョン参照・ロールバック）を実装する方法を説明します。
+記事の変更を追記専用ですべてのバージョンとして保持し、任意のリビジョンへロールバックできるようにします。
 
 ---
 
-## DB スキーマ
+## スキーマ
 
 ```sql
 CREATE TABLE articles (
@@ -32,11 +32,11 @@ CREATE TABLE article_versions (
 ```
 
 `articles` は現在の最新バージョンを持つ親テーブル。
-`article_versions` は **append-only** でコンテンツ変更履歴を積み上げる。
+`article_versions` は **追記専用**でコンテンツ変更履歴を積み上げます。
 
 ---
 
-## エンドポイント設計
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |---|---|---|
@@ -49,7 +49,7 @@ CREATE TABLE article_versions (
 
 ---
 
-## 設計のポイント
+## 設計上の注意
 
 ### Append-Only バージョニング
 
@@ -102,7 +102,7 @@ public function rollback(int $id, int $version, string $now): bool
 
 ### バージョン一覧は本文を除く
 
-一覧 API では `body` を除いてメタデータのみ返す。個別取得時に `body` を含める:
+一覧 API では `body` を除いてメタデータのみ返します。個別取得時に `body` を含める:
 
 ```
 GET /articles/{id}/versions → [{version: 1, title: "...", created_at: "..."}, ...]
@@ -111,7 +111,7 @@ GET /articles/{id}/versions/1 → {version: 1, title: "...", body: "...", create
 
 ### PHPStan: nullable 戻り値と null チェックの整合
 
-ロールバック後に `find()` を再呼び出しするとき、PHPStan が null チェックを「常に真」と見なす場合がある。
+ロールバック後に `find()` を再呼び出しするとき、PHPStan が null チェックを「常に真」と見なす場合があります。
 `formatArticle(?array)` が null を受け入れるよう設計することで assert を不要にできる:
 
 ```php
@@ -168,4 +168,4 @@ return $this->json->create(array_merge($this->formatArticle($this->repo->find($i
 
 ## 参照実装
 
-`../NENE2-FT/contentvlog/` — FT162 フィールドトライアル（18 テスト・append-only 履歴・ロールバック）
+`../NENE2-FT/contentvlog/` — FT162 Field Trial（18 テスト・追記専用の履歴・ロールバック）

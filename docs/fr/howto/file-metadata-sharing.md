@@ -7,7 +7,7 @@ Il ne s'agit pas de stocker des fichiers réels, mais de gérer les métadonnée
 
 ---
 
-## Schéma DB
+## Schéma
 
 ```sql
 CREATE TABLE files (
@@ -43,7 +43,7 @@ CREATE TABLE file_shares (
 
 ---
 
-## Conception des endpoints
+## Endpoints
 
 | Méthode    | Chemin                                | Description                                              |
 |------------|---------------------------------------|----------------------------------------------------------|
@@ -108,9 +108,9 @@ return $this->db->fetchAll(
 );
 ```
 
-- `LEFT JOIN` pour joindre la table de partage, `WHERE` pour récupérer "les miens OU partagés avec moi"
+- `LEFT JOIN` pour joindre la table de partage, `WHERE` pour récupérer « les miens OU partagés avec moi »
 - Les fichiers publics ne sont pas inclus dans la liste (la consultation est possible individuellement via GET)
-- `CASE WHEN` pour calculer le drapeau propriétaire et les droits d'édition
+- `CASE WHEN` pour calculer le flag propriétaire et les droits d'édition
 
 ---
 
@@ -166,7 +166,7 @@ if (!in_array($body['visibility'], ['private', 'public'], true)) {
 
 ---
 
-## Résultats du diagnostic de vulnérabilités (FT156)
+## Résultats de l'évaluation des vulnérabilités (FT156)
 
 | ID | Vulnérabilité | Résultat |
 |---|---|---|
@@ -204,7 +204,7 @@ if (!in_array($body['visibility'], ['private', 'public'], true)) {
 
 ---
 
-## Points clés des tests
+## Notes de test
 
 ```php
 // Les fichiers privés d'autres utilisateurs retournent 404 (pas 403)

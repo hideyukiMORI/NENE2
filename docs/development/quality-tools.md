@@ -192,7 +192,7 @@ Larger projects may need `1G`. Avoid setting an unlimited value (`-1`) in shared
 
 ## PHP-CS-Fixer Risky Fixers in Consumer Projects
 
-Some PHP-CS-Fixer rules are classified as **risky** because they change code behaviour in
+Some PHP-CS-Fixer rules are classified as **risky** because they change code behavior in
 edge cases (e.g. `declare_strict_types` adds a strict-types declaration, which affects how PHP
 coerces arguments). They are disabled by default and must be explicitly enabled.
 

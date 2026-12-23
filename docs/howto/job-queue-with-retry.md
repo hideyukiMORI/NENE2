@@ -19,7 +19,7 @@ prevents duplicate job creation. The guide also includes a full vulnerability as
 
 ---
 
-## Routes
+## Endpoints
 
 | Method | Path                    | Description                               |
 |--------|-------------------------|-------------------------------------------|
@@ -194,7 +194,7 @@ which the controller maps to `409 Conflict`.
 
 ---
 
-## VULN — Vulnerability assessment (FT255)
+## Vulnerability assessment (FT255)
 
 ### V-01 — No authentication: any caller can enqueue, claim, or complete any job
 

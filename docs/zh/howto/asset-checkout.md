@@ -1,25 +1,25 @@
 # 操作指南：资产借出/归还管理
 
-演示如何跟踪资产的独占持有状态，并记录只追加的审计日志。
+演示如何跟踪资产的独占持有状态，并记录仅追加的审计日志。
 Field Trial：FT194（`../NENE2-FT/assetlog/`）。
 
 ---
 
 ## 模式摘要
 
-| 关注点 | 实现方式 |
+| 关注点 | 方案 |
 |---|---|
 | 独占持有 | `holder_id INTEGER`——NULL = 可用，非空 = 已被持有 |
 | 借出冲突 | 如果更新前 `holder_id IS NOT NULL`，返回 409 |
 | 非持有者归还 | 如果 `holder_id != userId`，返回 403 |
 | 审计日志 | 每次状态变更时追加 `asset_history` 行 |
 | IDOR 防护 | 公共 API 隐藏 `holder_id`；查看需要管理员密钥 |
-| 管理员密钥 | `hash_equals()` 常量时间比较，密钥为空时默认拒绝（fail-closed） |
+| 管理员密钥 | `hash_equals()` 恒定时间比较，密钥为空时默认拒绝（fail-closed） |
 | 用户身份 | `X-User-Id` 请求头；`ctype_digit()` + 长度限制，不使用正则 |
 
 ---
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 认证 | 描述 |
 |---|---|---|---|
@@ -115,7 +115,7 @@ private function isAdmin(ServerRequestInterface $request): bool
 
 ---
 
-## 用户 ID 验证
+## 用户 ID 校验
 
 ```php
 private function resolveUserId(ServerRequestInterface $request): ?int

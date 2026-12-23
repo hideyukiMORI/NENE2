@@ -124,13 +124,13 @@ curl -i http://localhost:8200/examples/ping
 - 在手动工作流证明有用之前自动生成端点文件。
 - 将路由行为隐藏在魔法般的控制器自动发现机制背后。
 - 默认为所有端点更新 MCP 目录。
-- 在路由和 schema 模式稳定之前要求运行时 OpenAPI 验证。
+- 在路由和 schema 模式稳定之前要求运行时 OpenAPI 校验。
 
-## 相关文档
+## 相关内容
 
 - 运行时：`src/Http/RuntimeApplicationFactory.php`
 - OpenAPI：`docs/openapi/openapi.yaml`
 - 运行时契约测试：`tests/OpenApi/RuntimeContractTest.php`
-- 请求验证策略：`docs/development/request-validation.md`
+- 请求校验策略：`docs/development/request-validation.md`
 - 领域层策略：`docs/development/domain-layer.md`
 - MCP 工具策略：`docs/integrations/mcp-tools.md`

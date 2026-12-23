@@ -44,7 +44,7 @@ Quand A→B est `sequel`, le serveur insère atomiquement B→A comme `prequel`.
 | `POST` | `/articles` | Créer un article |
 | `GET` | `/articles/{id}` | Obtenir un article avec les relations intégrées |
 | `POST` | `/articles/{id}/relations` | Ajouter une relation |
-| `GET` | `/articles/{id}/relations` | Lister les relations (filtre `?type=` optionnel) |
+| `GET` | `/articles/{id}/relations` | Lister les relations (filtre `?type=` facultatif) |
 | `DELETE` | `/articles/{id}/relations/{relatedId}?type=` | Supprimer une relation (et son inverse) |
 
 ## Créer un article
@@ -214,7 +214,7 @@ private function removeRelation(int $articleId, int $relatedId, string $type): v
 }
 ```
 
-Envelopper les deux insertions/suppressions dans une transaction — si l'une échoue, aucune n'est commitée.
+Envelopper les deux insertions/suppressions dans une transaction — si l'une échoue, aucune n'est committée.
 
 ---
 
@@ -222,9 +222,9 @@ Envelopper les deux insertions/suppressions dans une transaction — si l'une é
 
 | Anti-pattern | Risque |
 |---|---|
-| Insérer une relation sans vérifier l'existence de l'article | Violation FK ou insertion silencieuse de 0 ligne ; toujours renvoyer 404 pour les IDs inconnus |
+| Insérer une relation sans vérifier l'existence de l'article | Violation FK ou insertion silencieuse de 0 ligne ; toujours retourner 404 pour les ID inconnus |
 | Pas de transaction autour de l'insertion directe + inverse | Un échec partiel laisse des données asymétriques (A→B existe mais B→A n'existe pas) |
 | Pas de `UNIQUE(article_id, related_id, relation_type)` | Les arêtes en doublon gonflent les compteurs de liste |
 | Autoriser les auto-relations | Cycles dans la traversée des relations ; un article ne peut pas être son propre `sequel` |
 | Supposer que tous les types sont symétriques | L'inverse de `sequel` est enregistré comme `sequel` au lieu de `prequel` |
-| Supprimer uniquement l'arête directe | Un inverse orphelin subsiste ; B "voit" toujours A comme un prequel après la suppression de la relation A→B |
+| Supprimer uniquement l'arête directe | Un inverse orphelin subsiste ; B « voit » toujours A comme un prequel après la suppression de la relation A→B |

@@ -7,7 +7,7 @@
 
 ---
 
-## ステータスライフサイクル
+## ステートマシン
 
 ```
 draft ──┬──► scheduled ──► published ──► archived
@@ -35,7 +35,7 @@ CREATE TABLE articles (
     body         TEXT    NOT NULL,
     status       TEXT    NOT NULL DEFAULT 'draft',
     -- 'draft' | 'scheduled' | 'published' | 'archived'
-    publish_at   TEXT,    -- ISO 8601; スケジュール時に設定; それ以外は NULL
+    publish_at   TEXT,    -- ISO 8601。スケジュール時に設定。それ以外は NULL
     published_at TEXT,    -- 実際に公開された時に設定
     created_at   TEXT    NOT NULL,
     updated_at   TEXT    NOT NULL
@@ -48,9 +48,9 @@ CREATE TABLE articles (
 
 | メソッド | パス | 認証 | 説明 |
 |---|---|---|---|
-| `POST` | `/articles` | X-User-Id | ドラフトを作成する |
-| `GET` | `/articles` | オプション | 一覧表示（`?status=published` はパブリック; 他のステータスは認証が必須で、自分の記事のみを返す） |
-| `GET` | `/articles/{id}` | オプション | 記事を取得する（published = パブリック、draft/scheduled = オーナーのみ） |
+| `POST` | `/articles` | X-User-Id | 下書きを作成する |
+| `GET` | `/articles` | オプション | 一覧表示（`?status=published` は公開。他のステータスは認証が必須で、自分の記事のみを返す） |
+| `GET` | `/articles/{id}` | オプション | 記事を取得する（published = 公開、draft/scheduled = 所有者のみ） |
 | `PUT` | `/articles/{id}` | X-User-Id | title/body を更新する（draft または scheduled のみ） |
 | `POST` | `/articles/{id}/schedule` | X-User-Id | `publish_at` を設定 → `scheduled` に移行 |
 | `POST` | `/articles/{id}/unschedule` | X-User-Id | スケジュールをキャンセル → `draft` に戻す |
@@ -122,7 +122,7 @@ cron ジョブから毎分呼び出します。冪等: `publish_at` は公開時
 
 ### IDOR 防止
 
-ドラフトとスケジュール済みの記事にアクセスできるのは**オーナーのみ**です — 存在が漏れないよう 403 ではなく 404 を返します:
+下書きとスケジュール済みの記事にアクセスできるのは**所有者のみ**です — 存在が漏れないよう 403 ではなく 404 を返します:
 
 ```php
 if ($article->authorId !== $actorId) {
@@ -130,7 +130,7 @@ if ($article->authorId !== $actorId) {
 }
 ```
 
-### 管理キー — タイミングセーフな比較
+### 管理キー — タイミング安全な比較
 
 ```php
 if ($apiKey === '' || !hash_equals($expected, $apiKey)) {
@@ -142,16 +142,16 @@ if ($apiKey === '' || !hash_equals($expected, $apiKey)) {
 
 ---
 
-## セキュリティノート
+## セキュリティ上の注意
 
 | リスク | 軽減策 |
 |---|---|
 | 過去日時の `publish_at` の注入 | `strtotime($publishAt) <= strtotime($now)` → 422 |
-| 他ユーザーによる状態変更 | すべての遷移の前にオーナーシップをチェック; 404（403 ではない） |
+| 他ユーザーによる状態変更 | すべての遷移の前に所有権をチェック。404（403 ではない） |
 | ボディ経由の著者 ID インジェクション | `authorId` は `X-User-Id` ヘッダーからのみ取得 |
-| ボディ経由のステータスインジェクション | PUT ボディの `status` フィールドは無視; 遷移は専用アクションエンドポイント経由 |
+| ボディ経由のステータスインジェクション | PUT ボディの `status` フィールドは無視。遷移は専用アクションエンドポイント経由 |
 | 管理キーへのタイミング攻撃 | `!==` の代わりに `hash_equals()` を使用 |
-| 未公開記事の列挙 | パブリック一覧は常に `status = published` でフィルター; 未公開記事の一覧は認証が必要で、自分の記事のみ返す |
+| 未公開記事の列挙 | 公開一覧は常に `status = published` でフィルター。未公開記事の一覧は認証が必要で、自分の記事のみ返す |
 | 公開後の編集 | PUT は draft / scheduled 以外の記事を 422 で拒否 |
 | 二重アーカイブ | 遷移ガードが無効な遷移に 409 を返す |
 
@@ -171,7 +171,7 @@ ADMIN_KEY=<your admin key>
 
 ## 関連ハウツー
 
-- [コンテンツドラフトライフサイクル](./content-draft-lifecycle.md) — スケジューリングなしの draft/published/archived
+- [コンテンツ下書きライフサイクル](./content-draft-lifecycle.md) — スケジューリングなしの draft/published/archived
 - [ジョブキュー](./job-queue.md) — 大量公開トリガーのバックグラウンド処理
 - [ソフトデリート](./soft-delete.md) — アーカイブを補完する手法
 - [監査証跡](./audit-trail.md) — 誰が何をいつ公開したかの記録

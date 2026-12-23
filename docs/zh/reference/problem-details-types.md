@@ -11,7 +11,7 @@ NENE2 的所有错误响应均返回 `application/problem+json`，遵循 [RFC 94
 | `…/invalid-json` | 400 | Invalid JSON | 请求体为空、JSON 语法无效，或不是 JSON 对象 |
 | `…/validation-failed` | 422 | Validation Failed | 请求体无效或缺少必填字段 |
 | `…/unauthorized` | 401 | Unauthorized | 访问受保护端点时 Bearer 令牌或 API 密钥缺失或无效 |
-| `…/too-many-requests` | 429 | Too Many Requests | 超出速率限制（`ThrottleMiddleware`）；包含 `Retry-After` 响应头 |
+| `…/too-many-requests` | 429 | Too Many Requests | 超出限流上限（`ThrottleMiddleware`）；包含 `Retry-After` 响应头 |
 | `…/payload-too-large` | 413 | Payload Too Large | 请求体超过配置的大小限制 |
 | `…/internal-server-error` | 500 | Internal Server Error | 未处理异常；详细信息不会暴露给客户端 |
 
@@ -85,7 +85,7 @@ NENE2 的所有错误响应均返回 `application/problem+json`，遵循 [RFC 94
 ## 添加自定义类型
 
 1. 创建领域异常类（如 `ProductNotFoundException`）。
-2. 实现 `DomainExceptionHandlerInterface`，调用 `ProblemDetailsResponseFactory::create()` 并传入您的类型 slug。
+2. 实现 `DomainExceptionHandlerInterface`，调用 `ProblemDetailsResponseFactory::create()` 并传入你的类型 slug。
 3. 通过 `RuntimeApplicationFactory` 的 `domainExceptionHandlers` 参数注册处理器。
 
 请参考 `NoteNotFoundExceptionHandler` 和 `TagNotFoundExceptionHandler` 的具体实现。

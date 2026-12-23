@@ -125,7 +125,7 @@ Quand `WHERE id = ? AND tenant_id = ?` ne correspond à rien, le repository reto
 
 ## Exclure `tenant_id` des réponses
 
-`tenant_id` est un identifiant d'infrastructure. L'exposer dans les réponses permet aux attaquants d'énumérer tous les IDs de tenant et sert de point de départ pour des attaques ciblées :
+`tenant_id` est un identifiant d'infrastructure. L'exposer dans les réponses permet aux attaquants d'énumérer tous les ID de tenant et sert de point de départ pour des attaques ciblées :
 
 ```php
 // ❌ tenant_id fuit dans la réponse
@@ -168,7 +168,7 @@ private function jsonList(ResponseInterface $response): array
 
 ---
 
-## Design du schéma
+## Schéma
 
 ```sql
 CREATE TABLE IF NOT EXISTS tenants (
@@ -194,7 +194,7 @@ CREATE TABLE IF NOT EXISTS notes (
 );
 ```
 
-Chaque table scopée par tenant porte une clé étrangère `tenant_id NOT NULL`. Cette contrainte est imposée au niveau DB, en plus des filtres au niveau application.
+Chaque table propre à un tenant porte une clé étrangère `tenant_id NOT NULL`. Cette contrainte est imposée au niveau DB, en plus des filtres au niveau application.
 
 ---
 
@@ -259,4 +259,4 @@ Les tests du cas nominal vérifient uniquement que l'accès aux données de votr
 - `docs/howto/jwt-authentication.md` — émission et vérification JWT
 - `docs/howto/rbac.md` — contrôle d'accès basé sur les rôles, au-dessus de JWT
 - `docs/howto/enforce-resource-ownership.md` — vérifications de propriété par utilisateur
-- `docs/field-trials/2026-05-field-trial-112.md` — field trial d'isolation multi-tenant
+- `docs/field-trials/2026-05-field-trial-112.md` — Field Trial d'isolation multi-tenant

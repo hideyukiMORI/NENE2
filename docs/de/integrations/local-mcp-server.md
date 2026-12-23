@@ -4,7 +4,7 @@ Die lokale MCP-Server-Integration soll Agenten dabei helfen, NENE2 über dokumen
 
 Sie ist eine Erleichterung für die Entwicklung, keine Hintertür zur Produktion.
 
-## Position
+## Grundsatz
 
 Ein lokaler MCP-Server kann Lese- und Schreib-Tools bereitstellen, die auf den ausgelieferten OpenAPI-Katalog abgestimmt sind. Schreib-Tools erfordern ein JWT und sind nur verfügbar, wenn `NENE2_LOCAL_JWT_SECRET` gesetzt ist.
 
@@ -83,9 +83,9 @@ Ein lokaler MCP-Server darf:
 
 Ein lokaler MCP-Server sollte seine Tools klein und überprüfbar halten. Benötigt ein Tool Geschäftsverhalten, vorzugsweise zuerst eine Anwendungs-API hinzufügen oder dokumentieren.
 
-## Anmeldedaten
+## Zugangsdaten
 
-Die Konfiguration des lokalen MCP-Servers darf Umgebungsvariablen benennen, aber keine Werte von Anmeldedaten enthalten.
+Die Konfiguration des lokalen MCP-Servers darf Umgebungsvariablen benennen, aber keine Werte von Zugangsdaten enthalten.
 
 Erlaubte Beispiele:
 
@@ -94,9 +94,9 @@ NENE2_LOCAL_API_BASE_URL=http://localhost:8200
 NENE2_LOCAL_MCP_API_KEY=<set outside the repository>
 ```
 
-Für Anmeldedaten gilt `docs/development/authentication-boundary.md`.
+Für Zugangsdaten gilt `docs/development/authentication-boundary.md`.
 
-Lokale Tools, die keine Authentifizierung benötigen, sollten nicht vorgeben, Anmeldedaten zu erfordern. Tools, die Anmeldedaten benötigen, sollten die erforderlichen Scopes dokumentieren, keine rohen Secret-Werte.
+Lokale Tools, die keine Authentifizierung benötigen, sollten nicht vorgeben, Zugangsdaten zu erfordern. Tools, die Zugangsdaten benötigen, sollten die erforderlichen Scopes dokumentieren, keine rohen Secret-Werte.
 
 ## Tool-Form
 
@@ -126,8 +126,8 @@ Wenn ein lokales MCP-Tool eine HTTP-API aufruft:
 - Die konfigurierte lokale API-Basis-URL verwenden
 - `Accept: application/json` für JSON-APIs senden
 - Problem-Details-Fehler beibehalten, statt sie in andere Formate umzuschreiben
-- `X-Request-Id`-Antwort-Header zurückgeben oder loggen, wenn vorhanden
-- Keine Anmeldedaten in die zurückgegebenen Metadaten aufnehmen
+- `X-Request-Id`-Response-Header zurückgeben oder loggen, wenn vorhanden
+- Keine Zugangsdaten in die zurückgegebenen Metadaten aufnehmen
 
 ## Sichere Kommandos
 
@@ -152,7 +152,7 @@ Bevor eine MCP-Integration für die Produktion existiert, Folgendes dokumentiere
 
 - Eigentümer
 - Erlaubte Umgebungen
-- Anmeldedaten und Scopes
+- Zugangsdaten und Scopes
 - Audit-Felder
-- Ratenbegrenzungen oder Missbrauchskontrollen
+- Rate-Limits oder Missbrauchskontrollen
 - Fehler- und Rollback-Verhalten

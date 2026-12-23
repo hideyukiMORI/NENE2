@@ -217,7 +217,7 @@ Les boîtes englobantes inversées (min > max) sont rejetées. Une bbox inversé
 
 ### ATK-11 — DELETE répété d'un lieu inexistant 🚫 BLOCKED
 
-**Attaque** : Envoyer `DELETE /places/99999` 100 fois pour déclencher des erreurs serveur ou inonder les logs.
+**Attaque** : Envoyer `DELETE /places/99999` 100 fois pour déclencher des erreurs serveur ou inonder les journaux.
 **Résultat** : BLOCKED — `if (!$this->repo->delete($id)) return 404`. Idempotent ; jamais 500.
 
 ---
@@ -251,7 +251,7 @@ La validation des coordonnées par `is_numeric()`, les vérifications de plage, 
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|
@@ -260,6 +260,6 @@ La validation des coordonnées par `is_numeric()`, les vérifications de plage, 
 | Pas de limite de rayon maximal | `radius_km=999999999` fait un scan complet de table ; DoS via requête de boîte englobante coûteuse |
 | Omettre le pré-filtre par boîte englobante | Haversine s'exécute sur toutes les lignes ; O(n) pour chaque requête de proximité |
 | Autoriser la boîte englobante inversée | `min_lat > max_lat` retourne silencieusement un résultat vide ou provoque un comportement inattendu |
-| Enregistrer `/{id}` avant `/nearby` et `/bbox` | `GET /places/nearby` capturé par `{id}` → 404 ou mauvais gestionnaire |
+| Enregistrer `/{id}` avant `/nearby` et `/bbox` | `GET /places/nearby` capturé par `{id}` → 404 ou mauvais handler |
 | Stocker les coordonnées comme TEXT | Le `BETWEEN` SQL de la boîte englobante nécessite une comparaison numérique ; la comparaison TEXT est lexicographique |
 | `cos(deg2rad($lat))` sans `max(..., 0.001)` | Division par zéro aux pôles (lat = ±90) |

@@ -24,7 +24,7 @@ if (!password_verify($inputPassword, $user->passwordHash)) {
 `PASSWORD_DEFAULT` reste `bcrypt` en PHP 8.4. Argon2id est coûteux en mémoire et résiste aux attaques GPU/ASIC.
 
 ```php
-// ❌ PASSWORD_DEFAULT = bcrypt — plus vulnérable au brute force GPU
+// ❌ PASSWORD_DEFAULT = bcrypt — plus vulnérable à la force brute sur GPU
 $hash = password_hash($password, PASSWORD_DEFAULT);
 
 // ✅ Argon2id — résistant à la mémoire, recommandé pour les nouveaux projets
@@ -85,12 +85,12 @@ final class UserRepository
 
 ---
 
-## Prévention de l'énumération d'utilisateurs (attaque de timing)
+## Prévention de l'énumération d'utilisateurs (attaque temporelle)
 
-Si vous retournez 401 immédiatement quand l'email n'est pas trouvé, une différence de timing révèle si l'email existe — les réponses "non trouvé" reviennent instantanément, tandis que les réponses "mauvais mot de passe" prennent tout le temps de calcul Argon2id.
+Si vous retournez 401 immédiatement quand l'email n'est pas trouvé, une différence temporelle révèle si l'email existe — les réponses « non trouvé » reviennent instantanément, tandis que les réponses « mauvais mot de passe » prennent tout le temps de calcul Argon2id.
 
 ```php
-// ❌ Fuite de timing — "non trouvé" est mesurably plus rapide
+// ❌ Fuite temporelle — "non trouvé" est mesurably plus rapide
 if ($user === null) {
     return $this->problems->create($request, 'invalid-credentials', ...);
 }
@@ -108,7 +108,7 @@ if (!password_verify($password, $hashToCheck) || $user === null) {
 }
 ```
 
-Le hash factice **doit** être une chaîne au format Argon2id valide commençant par `$argon2id$`. Si ce n'est pas le cas, `password_verify()` court-circuite et retourne `false` immédiatement, recréant la fuite de timing.
+Le hash factice **doit** être une chaîne au format Argon2id valide commençant par `$argon2id$`. Si ce n'est pas le cas, `password_verify()` court-circuite et retourne `false` immédiatement, recréant la fuite temporelle.
 
 ---
 
@@ -155,14 +155,14 @@ return $this->json->create([
 
 ## Conflit de nom `RouteRegistrar::register()`
 
-Le contrat `RouteRegistrar` de NENE2 requiert une méthode publique `register(Router $router)`. Ne **pas** nommer un gestionnaire de route `register()` — PHP rejettera le nom de méthode dupliqué.
+Le contrat `RouteRegistrar` de NENE2 requiert une méthode publique `register(Router $router)`. Ne **pas** nommer un handler de route `register()` — PHP rejettera le nom de méthode dupliqué.
 
 ```php
 // ❌ Erreur fatale : Impossible de redéclarer RouteRegistrar::register()
 $router->post('/register', $this->register(...));
 private function register(...) { ... }
 
-// ✅ Utiliser un nom de gestionnaire distinct
+// ✅ Utiliser un nom de handler distinct
 $router->post('/register', $this->handleRegister(...));
 private function handleRegister(...) { ... }
 ```
@@ -177,4 +177,4 @@ private function handleRegister(...) { ... }
 - [ ] `DatabaseConstraintException` est interceptée pour la détection d'email/nom d'utilisateur dupliqué
 - [ ] Les champs `password_hash` / `password` sont exclus de toutes les réponses API
 - [ ] La connexion retourne 401 (pas 404) pour un email inconnu — ne jamais révéler si l'email existe
-- [ ] Le mot de passe en clair n'est pas écrit dans les logs
+- [ ] Le mot de passe en clair n'est pas écrit dans les journaux

@@ -84,9 +84,9 @@ $id = $this->repository->createReport(...);
 return $this->responseFactory->create($this->formatReport(...), 201);
 ```
 
-`UNIQUE(reporter_id, article_id)` が DB レベルでもこれを保証します。アプリケーションは最初にチェックしてわかりやすいレスポンスを返しますが、UNIQUE 制約がセーフティネットとなります。
+`UNIQUE(reporter_id, article_id)` が DB レベルでもこれを保証します。アプリケーションは最初にチェックして分かりやすいレスポンスを返しますが、UNIQUE 制約がセーフティネットとなります。
 
-## ステータスライフサイクル
+## ステートマシン
 
 ```
 pending ──→ resolved（モデレーターのアクション）

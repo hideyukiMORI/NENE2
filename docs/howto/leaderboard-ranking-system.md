@@ -27,7 +27,7 @@ This guide walks through building a leaderboard where users submit scores, see r
 
 ---
 
-## Database schema
+## Schema
 
 ```sql
 CREATE TABLE leaderboards (

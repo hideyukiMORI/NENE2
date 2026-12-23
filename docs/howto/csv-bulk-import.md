@@ -15,7 +15,7 @@ It covers row-level validation, partial success, error collection, and import hi
 
 ---
 
-## Database Schema
+## Schema
 
 ```sql
 CREATE TABLE import_jobs (
@@ -234,7 +234,7 @@ SQLite has no JSON type, so TEXT is used instead. MySQL also uses TEXT here (its
 
 ---
 
-## Response Examples
+## Example Responses
 
 ### POST /imports (partial success)
 
@@ -292,4 +292,4 @@ The integration tests verify that:
 
 ## Reference Implementation
 
-`../NENE2-FT/importlog/` — FT158 field trial (22 tests + 5 MySQL integration tests)
+`../NENE2-FT/importlog/` — FT158 Field Trial (22 tests + 5 MySQL integration tests)

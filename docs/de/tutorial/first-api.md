@@ -4,7 +4,7 @@ Dieses Tutorial führt Sie von null bis zu einer laufenden JSON-API mit NENE2.
 
 Am Ende haben Sie:
 - eine lokale API, die auf HTTP-Anfragen antwortet
-- einen `/hello`-Endpoint, der JSON zurückgibt
+- einen `/hello`-Endpunkt, der JSON zurückgibt
 - ein Verständnis dafür, wie Anfragen durch das Framework fließen
 
 **Für wen**: Entwickler, die JavaScript oder Python kennen, aber PHP noch nicht verwendet haben. Wenn Sie Express oder FastAPI genutzt haben, lassen sich die Konzepte direkt übertragen.
@@ -71,7 +71,7 @@ EOF
 
 ---
 
-## Schritt 4 — Den Front Controller erstellen
+## Schritt 4 — Den Front-Controller erstellen
 
 Erstellen Sie `public/index.php`:
 
@@ -119,9 +119,9 @@ echo $response->getBody();
 **Was das bewirkt** (die wichtigsten Zeilen):
 
 - `require .../vendor/autoload.php` — macht alle installierten Pakete verfügbar, ähnlich wie `import` in JS
-- `$psr17 = new Psr17Factory()` — erstellt HTTP-Objekt-Factories (vergleichbar mit Request-/Response-Buildern)
+- `$psr17 = new Psr17Factory()` — erstellt HTTP-Objekt-Factorys (vergleichbar mit Request-/Response-Buildern)
 - `RuntimeApplicationFactory` — verdrahtet die komplette Middleware-Pipeline
-- `routeRegistrars` — hier fügen Sie Ihre eigenen Routen hinzu (mehr dazu in den HOWTO-Docs)
+- `routeRegistrars` — hier fügen Sie Ihre eigenen Routen hinzu (mehr dazu in den How-to-Docs)
 - `$router->get('/hello', ...)` — registriert eine GET-Route, wie `app.get('/hello', ...)` in Express
 - `$json->create([...])` — erstellt eine JSON-Antwort aus einem PHP-Array
 
@@ -160,7 +160,7 @@ Sie sollten Folgendes sehen:
 }
 ```
 
-Probieren Sie auch den eingebauten Health-Endpoint:
+Probieren Sie auch den eingebauten Health-Endpunkt:
 
 ```bash
 curl http://localhost:8080/health

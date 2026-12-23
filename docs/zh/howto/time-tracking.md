@@ -1,14 +1,14 @@
 # 操作指南：时间追踪 API
 
-> **FT 参考**：FT246（`NENE2-FT/timelog`）— 时间追踪 API
+> **FT 参考**：FT246（`NENE2-FT/timelog`）——时间追踪 API
 
 本指南演示一个秒表式时间追踪 API：计时条目有 `start_time` 和可为空的 `end_time`（`NULL` = 运行中，非 `NULL` = 已停止），同一时间只能运行一个计时器，时长通过 SQLite 的 `strftime('%s', ...)` 计算，每日汇总按日历日聚合追踪的总秒数。
 
 ---
 
-## 路由
+## 端点
 
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |------|------|------|
 | `POST` | `/timers/start` | 启动新计时器（已有运行中的计时器则失败） |
 | `POST` | `/timers/stop` | 停止当前运行的计时器 |
@@ -103,7 +103,7 @@ public function findRunning(): ?TimeEntry
 }
 ```
 
-`WHERE end_time IS NULL` — 标准 SQL `NULL` 比较（不是 `= NULL`）。`LIMIT 1` 在不变量被破坏时防止返回多行。
+`WHERE end_time IS NULL`——标准 SQL `NULL` 比较（不是 `= NULL`）。`LIMIT 1` 在不变量被破坏时防止返回多行。
 
 ---
 
@@ -140,7 +140,7 @@ SUM(strftime('%s', end_time) - strftime('%s', start_time)) AS total_seconds
 
 `strftime('%s', ...)` 解析 ISO datetime 字符串（包括 `±HH:MM` 偏移量，会归一化为 UTC）并返回整数 epoch 秒数。两者相减得到精确的秒数差，与 PHP 端的 `getTimestamp()` 差值一致。
 
-> **陷阱 — 不要用 `julianday()` 做秒级精度计算。** 一个诱人的公式是 `CAST((julianday(end_time) - julianday(start_time)) * 86400 AS INTEGER)`，但 `julianday` 差值是浮点数，可能略低于整秒，因此 `CAST(... AS INTEGER)` 截断可能会把 60 秒的条目变成 **59 秒**。改用 `strftime('%s', ...)`（整数 epoch 秒）才是精确的。（由 FT246 `timelog` 示例的 PHPUnit 测试发现）
+> **陷阱——不要用 `julianday()` 做秒级精度计算。** 一个诱人的公式是 `CAST((julianday(end_time) - julianday(start_time)) * 86400 AS INTEGER)`，但 `julianday` 差值是浮点数，可能略低于整秒，因此 `CAST(... AS INTEGER)` 截断可能会把 60 秒的条目变成 **59 秒**。改用 `strftime('%s', ...)`（整数 epoch 秒）才是精确的。（由 FT246 `timelog` 示例的 PHPUnit 测试发现）
 
 `SUM(...)` 汇总当天所有已完成的条目。`WHERE end_time IS NOT NULL` 从汇总中过滤掉正在运行的计时器。
 
@@ -213,16 +213,16 @@ if ($entry === null) {
 return $this->json->create(['running' => true, 'entry' => $this->serialize($entry)]);
 ```
 
-`running: false, entry: null` — 无活跃计时器。
-`running: true, entry: {...}` — 活跃计时器，`end_time: null` 且 `duration_seconds: null`。
+`running: false, entry: null`——无活跃计时器。
+`running: true, entry: {...}`——活跃计时器，`end_time: null` 且 `duration_seconds: null`。
 
-这避免了"无运行中计时器"时返回 `404`——`404` 暗示资源不存在，但"运行中计时器"这个概念始终存在（只是为空）。使用 `running: false` 在语义上更清晰。
+这避免了“无运行中计时器”时返回 `404`——`404` 暗示资源不存在，但“运行中计时器”这个概念始终存在（只是为空）。使用 `running: false` 在语义上更清晰。
 
 ---
 
-## 相关指南
+## 相关操作指南
 
-- [`shift-management.md`](shift-management.md) — 带可空结束时间的班次打卡
-- [`scheduled-reminders.md`](scheduled-reminders.md) — 时区感知的 datetime 验证
-- [`aggregate-reporting.md`](aggregate-reporting.md) — `GROUP BY date` 聚合模式
-- [`handle-timezones.md`](handle-timezones.md) — UTC 存储和时区转换
+- [`shift-management.md`](shift-management.md)——带可空结束时间的班次打卡
+- [`scheduled-reminders.md`](scheduled-reminders.md)——时区感知的 datetime 校验
+- [`aggregate-reporting.md`](aggregate-reporting.md)——`GROUP BY date` 聚合模式
+- [`handle-timezones.md`](handle-timezones.md)——UTC 存储和时区转换

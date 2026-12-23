@@ -2,7 +2,7 @@
 
 Benutzern erlauben, Upvotes oder Downvotes für Elemente abzugeben. Jeder Benutzer kann pro Element maximal eine Stimme abgeben. Zweimal in dieselbe Richtung abstimmen hebt die Stimme wieder auf. In die entgegengesetzte Richtung abstimmen wechselt die Stimme.
 
-## Überblick
+## Übersicht
 
 Ein Abstimmungssystem umfasst:
 - **Stimme abgeben**: Upvote oder Downvote für ein Element abgeben
@@ -11,7 +11,7 @@ Ein Abstimmungssystem umfasst:
 - **Score**: Upvotes − Downvotes, mit jeder Antwort auf eine Stimmabgabe zurückgegeben
 - **Aktuelle Stimme**: Aktuelle Stimme eines Benutzers für ein Element abrufen (für UI-Hervorhebung)
 
-## Datenbankschema
+## Schema
 
 ```sql
 CREATE TABLE votes (
@@ -138,7 +138,7 @@ Gibt `null` zurück, wenn der Benutzer nicht abgestimmt hat (oder seine Stimme d
 | Unbekannter Benutzer/Element | Gibt 404 zurück |
 | Toggle-Sicherheit | Prüft aktuelle Stimme vor DELETE/UPDATE |
 
-## Routenübersicht
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |---------|------|--------------|

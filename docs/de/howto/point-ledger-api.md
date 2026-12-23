@@ -41,7 +41,7 @@ Drei CHECK-Constraints als Defense-in-Depth:
 | Methode | Pfad | Auth | Beschreibung |
 |--------|------|------|-------------|
 | `GET` | `/users/{userId}/points` | `X-User-Id` | Aktuellen Saldo abrufen |
-| `GET` | `/users/{userId}/points/history` | `X-User-Id` | Transaktionshistorie abrufen |
+| `GET` | `/users/{userId}/points/history` | `X-User-Id` | Transaktionsverlauf abrufen |
 | `POST` | `/users/{userId}/points/earn` | `X-User-Id` (selbst) | Punkte verdienen |
 | `POST` | `/users/{userId}/points/spend` | `X-User-Id` (selbst) | Punkte ausgeben |
 | `POST` | `/users/{userId}/points/adjust` | `X-User-Id` (admin) | Admin-Anpassung |
@@ -70,7 +70,7 @@ if ($actorId === null) {
 }
 ```
 
-Benutzerübergreifender Zugriff wird dann für Saldo-, Historien-, Earn- und Spend-Anfragen geprüft:
+Benutzerübergreifender Zugriff wird dann für Saldo-, Verlaufs-, Earn- und Spend-Anfragen geprüft:
 
 ```php
 $targetUserId = (int) $this->routeParam($request, 'userId');
@@ -79,7 +79,7 @@ if ($targetUserId !== $actorId && !$this->isAdmin($request)) {
 }
 ```
 
-Admins können den Saldo oder die Historie eines beliebigen Benutzers anzeigen. Nicht-Admins können nur auf ihre eigenen zugreifen.
+Admins können den Saldo oder den Verlauf eines beliebigen Benutzers anzeigen. Nicht-Admins können nur auf ihre eigenen zugreifen.
 
 ## Strenge Integer-Validierung
 
@@ -294,7 +294,7 @@ private function formatTransaction(array $t): array
 
 | ID | Angriff | Ergebnis |
 |----|--------|--------|
-| ATK-01 | Nicht-authentifizierter Saldo-Zugriff | 🚫 BLOCKED |
+| ATK-01 | Nicht authentifizierter Saldo-Zugriff | 🚫 BLOCKED |
 | ATK-02 | Ausspähen des Saldos eines anderen Benutzers | 🚫 BLOCKED |
 | ATK-03 | Punktevergabe an einen anderen Benutzer | 🚫 BLOCKED |
 | ATK-04 | Negativer Betrag beim Verdienen | 🚫 BLOCKED |
@@ -314,13 +314,13 @@ Keine kritischen Befunde. Auth-Kette (401→403), Betragsvalidierung (is_int + >
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
-| Kein `X-User-Id`-Check (Authentifizierung übersprungen) | Nicht-authentifizierter Zugriff auf alle Salden und Transaktionen |
+| Kein `X-User-Id`-Check (Authentifizierung übersprungen) | Nicht authentifizierter Zugriff auf alle Salden und Transaktionen |
 | Benutzerübergreifendes Verdienen ohne Admin-Check | Jeder Benutzer kann dem Konto eines beliebigen anderen Benutzers Punkte gutschreiben |
 | `$amount > 0` ohne `is_int()` | Float `10.5` besteht; Bruchteile von Punkten beeinträchtigen die Integrität des Punktekontos |
 | Keine MAX_EARN-Obergrenze | Angreifer verdient INT_MAX Punkte in einer Anfrage |
-| Kein Überziehungscheck vor Ausgabe | Saldo wird negativ; DB CHECK ist letztes Mittel, nicht primärer Schutz |
+| Kein Überziehungs-Check vor Ausgabe | Saldo wird negativ; DB CHECK ist letztes Mittel, nicht primärer Schutz |
 | Keine `reference_id`-Idempotenz | Netzwerk-Wiederholung verdoppelt Gutschriften oder Abbuchungen |
 | Geteilter `reference_id`-Raum für alle Benutzer | `order-1` von Benutzer A hindert Benutzer B daran, dieselbe Referenz zu verwenden |
 | `getBalance()` via SUM-Aggregation bei großen Tabellen | Vollständiger Tabellen-Scan pro Anfrage; stattdessen die laufende Summe in `balance_after` verwenden |

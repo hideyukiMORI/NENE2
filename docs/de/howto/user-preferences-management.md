@@ -1,13 +1,13 @@
 # Benutzereinstellungen-Verwaltung
 
-Implementierungsanleitung für die Verwaltung von Benutzereinstellungen (Preferences).
+Implementierungsleitfaden für die Verwaltung von Benutzereinstellungen (Preferences).
 Einstellungswerte können für einen vordefinierten Schlüsselsatz mit Typvalidierung gespeichert, aktualisiert und zurückgesetzt werden.
 
-## Überblick
+## Übersicht
 
 - Einstellungsschlüssel werden per Enum verwaltet (unbekannte Schlüssel → 422)
 - Der Typ jedes Werts wird pro Schlüssel validiert
-- Änderung fremder Einstellungen → 403 (Eigentümerschaftsprüfung)
+- Änderung fremder Einstellungen → 403 (Eigentümerprüfung)
 - Nicht gesetzte Schlüssel geben den Standardwert zurück (`is_default: true`)
 - DELETE setzt auf Standardwert zurück
 
@@ -19,7 +19,7 @@ Einstellungswerte können für einen vordefinierten Schlüsselsatz mit Typvalidi
 | `PUT` | `/users/{id}/preferences/{key}` | Einstellungswert aktualisieren (Upsert) |
 | `DELETE` | `/users/{id}/preferences/{key}` | Einstellung zurücksetzen (auf den Standardwert) |
 
-## Datenbankdesign
+## Schema
 
 ```sql
 CREATE TABLE user_preferences (
@@ -109,7 +109,7 @@ public function upsertPreference(int $userId, string $key, string $value, string
 
 In Kombination mit dem UNIQUE(user_id, pref_key)-Constraint wird genau eine Zeile pro Benutzer und Schlüssel garantiert.
 
-## Eigentümerschaftsprüfung (IDOR-Prävention)
+## Eigentümerprüfung (IDOR-Prävention)
 
 ```php
 $actorId = (int) $request->getHeaderLine('X-User-Id');
@@ -150,5 +150,5 @@ Die Rückgabe der gültigen Schlüsselliste macht die API selbsterklärender.
 
 - **Kategorisierung**: `PreferenceCategory`-Enum hinzufügen und nach UI, Benachrichtigungen, Anzeige etc. gruppieren
 - **Benutzertypspezifische Standardwerte**: `defaultValue(UserType $type)` zur Fallunterscheidung
-- **Audit-Log**: `updated_at` + Änderungshistorie-Tabelle zur Verfolgung von Einstellungsänderungen
+- **Audit-Log**: `updated_at` + Änderungsverlaufstabelle zur Verfolgung von Einstellungsänderungen
 - **Batch-Update**: `PATCH /users/{id}/preferences` zur gleichzeitigen Aktualisierung mehrerer Einstellungen

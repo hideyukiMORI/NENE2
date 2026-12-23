@@ -34,12 +34,12 @@ CREATE TABLE imported_records (
 
 ---
 
-## 端点设计
+## 端点
 
 | 方法 | 路径 | 描述 |
 |------|------|------|
 | POST | `/imports` | 导入 CSV（同步处理，支持部分成功） |
-| GET | `/imports` | 导入作业列表 |
+| GET | `/imports` | 导入任务列表 |
 | GET | `/imports/{importId}` | 获取导入结果+记录 |
 
 ### 请求格式
@@ -142,7 +142,7 @@ private function handleCreateImport(ServerRequestInterface $request): ResponseIn
 
 ---
 
-## 设计要点
+## 设计说明
 
 ### PHP 8.4：str_getcsv() 的 $escape 必须指定
 
@@ -164,7 +164,7 @@ $fields = array_map(static fn(?string $f): string => trim((string) ($f ?? '')), 
 
 ### 部分成功模式
 
-在批量导入中，实用的做法不是"全部成功或全部失败"，而是**只导入有效行 + 收集无效行的错误**：
+在批量导入中，实用的做法不是“全部成功或全部失败”，而是**只导入有效行 + 收集无效行的错误**：
 
 ```php
 $parsed = $this->importer->parse($csv);
@@ -280,4 +280,4 @@ MYSQL_HOST=127.0.0.1 MYSQL_PORT=3306 MYSQL_DATABASE=ft_test \
 
 ## 参考实现
 
-`../NENE2-FT/importlog/` — FT158 实地试验（22 个测试 + 5 个 MySQL 集成测试）
+`../NENE2-FT/importlog/`——FT158 Field Trial（22 个测试 + 5 个 MySQL 集成测试）

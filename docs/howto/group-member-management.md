@@ -9,7 +9,7 @@ ft: FT291
 
 # How-to: Group Member Management
 
-> **FT reference**: FT291 (`NENE2-FT/grouplog`) — Group membership: MemberRole enum (owner/admin/member), UNIQUE(group_id, user_id), owner-cannot-be-removed guard, cross-group IDOR prevention, canManageMembers()/canChangeRoles() role hierarchy, V-01 to V-12 all SAFE, 38 tests / 101 assertions PASS.
+> **FT reference**: FT291 (`NENE2-FT/grouplog`) — Group membership: MemberRole enum (owner/admin/member), UNIQUE(group_id, user_id), owner-cannot-be-removed guard, cross-group IDOR prevention, canManageMembers()/canChangeRoles() role hierarchy, V-01 through V-12 all SAFE, 38 tests / 101 assertions PASS.
 
 This guide shows how to build a group management system with role-based membership control — owners, admins, and members with graduated permissions.
 

@@ -2,11 +2,11 @@
 
 > **FT 参考**：FT258（`NENE2-FT/bulklog`）——带部分成功语义和 HTTP 207 Multi-Status 的批量创建/批量删除
 
-演示如何处理某些项目可能成功而其他项目可能失败的批量 API 操作。每个项目独立处理——项目 N 的验证失败不会中止项目 N+1 及之后的处理。响应携带两个数组：`created`（成功）和 `errors`（失败及原因）。任一项目失败时返回 HTTP 207 Multi-Status；全部成功时返回 201 Created。
+演示如何处理某些项目可能成功而其他项目可能失败的批量 API 操作。每个项目独立处理——项目 N 的校验失败不会中止项目 N+1 及之后的处理。响应携带两个数组：`created`（成功）和 `errors`（失败及原因）。任一项目失败时返回 HTTP 207 Multi-Status；全部成功时返回 201 Created。
 
 ---
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 描述 |
 |----------|---------------|-----------------------------------------------|
@@ -60,7 +60,7 @@ final readonly class BulkResult
 
 ---
 
-## 批量创建：逐项验证
+## 批量创建：逐项校验
 
 ```php
 public function bulkCreate(array $inputs, string $now): BulkResult
@@ -100,7 +100,7 @@ public function bulkCreate(array $inputs, string $now): BulkResult
 ```
 
 **关键决策**：
-- 验证失败时 `continue`：失败的项目不中止循环。
+- 校验失败时 `continue`：失败的项目不中止循环。
 - 错误条目中包含 `$index`：客户端知道输入数组中的哪个位置失败了。
 - SKU 唯一性在 INSERT 之前就在 PHP 中检查（`skuExists()`），而不是靠捕获数据库异常来判断。这样可以给出更清晰的应用级错误消息，而不是原始的约束冲突错误。
 - 所有成功的 INSERT 共享相同的 `$now` 时间戳：批次被视为单一时间点。
@@ -129,7 +129,7 @@ public function bulkDelete(array $ids): array
 }
 ```
 
-未找到的 ID 被追踪但不中止操作。响应让调用者审计哪些 ID 实际被删除，哪些已经不存在。这里返回 200（而非 207）是合理的，因为请求中的每个项目要么已被删除，要么原本就不存在——没有"错误"状态。
+未找到的 ID 被追踪但不中止操作。响应让调用者审计哪些 ID 实际被删除，哪些已经不存在。这里返回 200（而非 207）是合理的，因为请求中的每个项目要么已被删除，要么原本就不存在——没有“错误”状态。
 
 ---
 
@@ -256,6 +256,6 @@ private function bulkDelete(ServerRequestInterface $request): ResponseInterface
 
 ## 相关操作指南
 
-- [`transaction-scope-pattern.md`](transaction-scope-pattern.md) ——全有或全无的原子性多次写入
-- [`job-queue-with-retry.md`](job-queue-with-retry.md) ——通过作业队列进行异步批量处理
-- [`mass-assignment-defence.md`](mass-assignment-defence.md) ——为每个项目使用显式 DTO 白名单
+- [`transaction-scope-pattern.md`](transaction-scope-pattern.md)——全有或全无的原子性多次写入
+- [`job-queue-with-retry.md`](job-queue-with-retry.md)——通过任务队列进行异步批量处理
+- [`mass-assignment-defence.md`](mass-assignment-defence.md)——为每个项目使用显式 DTO 白名单

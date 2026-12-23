@@ -17,7 +17,7 @@ Restore returns a record from trash to active. Purge physically removes the reco
 
 ---
 
-## Routes
+## Endpoints
 
 | Method   | Path                   | Description                                  |
 |----------|------------------------|----------------------------------------------|
@@ -93,7 +93,7 @@ public function findById(int $id, bool $includeTrashed = false): ?Note
 ```
 
 The default (`includeTrashed: false`) applies the `deleted_at IS NULL` filter so callers get the
-safe behaviour automatically. Only restore and purge need to see trashed records and pass
+safe behavior automatically. Only restore and purge need to see trashed records and pass
 `includeTrashed: true` explicitly.
 
 **Why not a separate `findByIdIncludingTrashed()` method?**

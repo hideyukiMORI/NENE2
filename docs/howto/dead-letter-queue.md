@@ -37,7 +37,7 @@ enqueue ──▶ pending ──claim──▶ processing
 
 ---
 
-## Routes
+## Endpoints
 
 | Method | Path                                          | Description                          |
 |--------|-----------------------------------------------|--------------------------------------|

@@ -5,30 +5,30 @@ Définissez-les dans `.env` (chargé par phpdotenv) ou exportez-les avant de dé
 
 ## Application
 
-| Variable | Type | Défaut | Description |
+| Variable | Type | Valeur par défaut | Description |
 |---|---|---|---|
-| `APP_ENV` | string | `local` | Environnement d'exécution. Valeurs acceptées : `local`, `test`, `production`. |
+| `APP_ENV` | string | `local` | Runtime. Valeurs acceptées : `local`, `test`, `production`. |
 | `APP_DEBUG` | boolean | `false` | Active la sortie de débogage. Utilisez `true` uniquement en développement. |
-| `APP_NAME` | string | `NENE2` | Nom de l'application utilisé dans les logs. Ne peut pas être vide. |
+| `APP_NAME` | string | `NENE2` | Nom de l'application utilisé dans les journaux. Ne peut pas être vide. |
 | `PROBLEM_DETAILS_BASE_URL` | string | `https://nene2.dev/problems/` | URL de base placée en préfixe des identifiants `type` de Problem Details. Remplacez-la lorsque vous déployez des types de problèmes personnalisés sous votre propre domaine. |
 
 ## Authentification
 
-| Variable | Type | Défaut | Description |
+| Variable | Type | Valeur par défaut | Description |
 |---|---|---|---|
-| `NENE2_MACHINE_API_KEY` | string | *(vide — désactivé)* | Clé API attendue dans l'en-tête `X-NENE2-API-Key` pour les endpoints destinés aux clients machine. Laissez vide pour désactiver entièrement l'accès par clé machine. |
+| `NENE2_MACHINE_API_KEY` | string | *(vide — désactivé)* | Clé d'API attendue dans l'en-tête `X-NENE2-API-Key` pour les endpoints destinés aux clients machine. Laissez vide pour désactiver entièrement l'accès par clé machine. |
 | `NENE2_LOCAL_JWT_SECRET` | string | *(vide — désactivé)* | Secret HS256 (HMAC-SHA256) utilisé par `LocalBearerTokenVerifier`. Active la validation du JWT Bearer pour `GET /examples/protected` et protège les outils d'écriture du serveur MCP local. Laissez vide pour désactiver l'authentification JWT et n'autoriser que l'accès MCP en lecture seule. Lorsqu'il est résolu via `Nene2\Auth\GuardedJwtSecretResolver`, une valeur vide déclenche le comportement fail-closed (refus par défaut), sauf si l'opt-in de secret de développement ci-dessous est activé (cet opt-in est ignoré en production). |
 | `NENE2_ALLOW_DEV_SECRET` | boolean (strict) | `false` | Opt-in de secret de développement lu par `Nene2\Auth\GuardedJwtSecretResolver` (exposé via `AppConfig::$allowDevSecret`). Accepte **uniquement** `1`, `true` ou `yes` (insensible à la casse, espaces de début et de fin ignorés) ; toute autre valeur — y compris une faute de frappe — équivaut à ne pas activer l'opt-in. Lorsque `NENE2_LOCAL_JWT_SECRET` n'est pas défini dans un environnement `local`/`test`, cette variable autorise le secret de développement injecté par le produit. **Ignoré en production** — en production, le comportement est toujours fail-closed (refus par défaut). Voir [ADR 0013](../../adr/0013-guarded-jwt-secret-resolution.md). |
 
 ## Serveur MCP local
 
-| Variable | Type | Défaut | Description |
+| Variable | Type | Valeur par défaut | Description |
 |---|---|---|---|
 | `NENE2_LOCAL_API_BASE_URL` | string | `http://localhost:8200` | URL de base utilisée par le serveur MCP local pour relayer les appels API (ex. `http://app`). Requise lorsque le serveur MCP s'exécute dans Docker Compose. |
 
 ## Base de données
 
-| Variable | Type | Défaut | Description |
+| Variable | Type | Valeur par défaut | Description |
 |---|---|---|---|
 | `DATABASE_URL` | string | *(vide — utilise `DB_*`)* | URL de connexion complète. Si elle n'est pas vide, elle prend le pas sur toutes les variables `DB_*` individuelles. |
 | `DB_ADAPTER` | string | `mysql` | Pilote de base de données. Valeurs acceptées : `sqlite`, `mysql`, `pgsql` (expérimental — voir [Utiliser PostgreSQL](../howto/use-postgresql.md)). |
@@ -52,6 +52,6 @@ DB_NAME=/tmp/myapp.sqlite
 
 Pour SQLite en mémoire (utile dans les tests), utilisez `DB_NAME=:memory:`.
 
-::: warning Ne jamais commiter de secrets
-Ne commitez pas de fichiers `.env` contenant des mots de passe, des clés d'API ou des secrets JWT.
+::: warning Ne jamais committer de secrets
+Ne committez pas de fichiers `.env` contenant des mots de passe, des clés d'API ou des secrets JWT.
 :::

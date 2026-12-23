@@ -1,6 +1,6 @@
-# How-to: API-Nutzungsmessung & Kontingent-Verwaltung
+# How-to: API-Nutzungsmessung & Kontingentverwaltung
 
-> **FT-Referenz**: FT321 (`NENE2-FT/meterlog`) — Verwaltung täglicher Kontingente pro Benutzer, durch Maschinenschlüssel geschützte Nutzungserfassung, Aufschlüsselung pro Endpunkt, IDOR-Schutz, Garantie, dass die verbleibende Menge niemals negativ wird, 24 Tests / 92 Assertions PASS.
+> **FT-Referenz**: FT321 (`NENE2-FT/meterlog`) — Verwaltung täglicher Kontingente pro Benutzer, durch Maschinenschlüssel geschützte Nutzungserfassung, Aufschlüsselung pro Endpunkt, IDOR-Prävention, Garantie, dass die verbleibende Menge niemals negativ wird, 24 Tests / 92 Assertions PASS.
 
 Diese Anleitung zeigt, wie Sie ein Nutzungsmesssystem aufbauen, das API-Aufrufe pro Benutzer und Tag erfasst und konfigurierbare Tageskontingente durchsetzt.
 
@@ -31,7 +31,7 @@ CREATE INDEX idx_usage_user_day ON usage_events(user_id, day_key);
 const DEFAULT_DAILY_LIMIT = 1000;  // angewendet, wenn keine Kontingent-Zeile existiert
 ```
 
-## Auth-Modell
+## Authentifizierungsmodell
 
 ```
 POST /quotas               → X-Admin-Key   (Kontingentkonfiguration)
@@ -222,7 +222,7 @@ GET /usage/1/breakdown?date=not-a-date      → 422
 
 ---
 
-## Was Sie NICHT tun sollten
+## Was man NICHT tun sollte
 
 | Anti-Pattern | Risiko |
 |---|---|

@@ -1,4 +1,4 @@
-# How-To: Dokument-Template-Engine
+# How-to: Dokument-Template-Engine
 
 Demonstriert Template-CRUD mit `{{Variable}}`-Substitution und admin-gesicherten Schreibvorgängen.
 Field Trial: FT197 (`../NENE2-FT/templatelog/`).
@@ -8,4 +8,4 @@ Field Trial: FT197 (`../NENE2-FT/templatelog/`).
 - List-Endpunkt schließt `body` aus, um den Payload zu reduzieren
 - `POST /templates/{id}/render` akzeptiert ein `vars`-Objekt und ersetzt `{{schlüssel}}`-Platzhalter
 - Unbekannte Variablen bleiben unverändert (kein Fehler)
-- Admin-Key sichert Create/Update/Delete; Rendern ist öffentlich
+- Admin-Schlüssel sichert Create/Update/Delete; Rendern ist öffentlich

@@ -1,14 +1,14 @@
 ---
-title: "How-To: One-Time Secret API & ATK-01~12 Cracker Attack Test"
+title: "How-To: One-Time Secret API & ATK-01 through ATK-12 Cracker Attack Test"
 category: security
 tags: [one-time-secret, token, atomic-consumption, brute-force-protection]
 difficulty: advanced
 related: [numeric-verification-code, otp-authentication, secret-vault]
 ---
 
-# How-To: One-Time Secret API & ATK-01~12 Cracker Attack Test
+# How-To: One-Time Secret API & ATK-01 through ATK-12 Cracker Attack Test
 
-> **NENE2 Field Trial 184** — Cracker Attack Test Cycle (ATK-01 to ATK-12).
+> **NENE2 Field Trial 184** — Cracker Attack Test Cycle (ATK-01 through ATK-12).
 > The token IS the credential. Atomic consumption prevents race conditions.
 
 ---
@@ -27,7 +27,7 @@ Security requirements:
 
 ---
 
-## API
+## Endpoints
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
@@ -38,7 +38,7 @@ Security requirements:
 
 ---
 
-## ATK-01~12 Results
+## ATK-01 through ATK-12 Results
 
 | ID | Attack Vector | Defense | Result |
 |---|---|---|---|

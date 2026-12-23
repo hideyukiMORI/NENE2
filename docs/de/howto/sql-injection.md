@@ -23,10 +23,10 @@ $rows = $this->db->fetchAll(
 Klassische Payloads (`' OR '1'='1`, `'; DROP TABLE products; --`, `UNION SELECT ...`) werden zu
 wörtlichen Suchzeichenketten, weil PDO sie nie in SQL interpoliert.
 
-## Die ORDER BY-Fußangel — Whitelist erforderlich
+## Die ORDER-BY-Fußangel — Allowlist erforderlich
 
 **PDO kann Spaltennamen oder SQL-Strukturelemente nicht parametrisieren.** `ORDER BY ?` funktioniert
-nicht — es bindet einen wörtlichen Zeichenkettenwert, keine Spaltenreferenz.
+nicht — es bindet einen wörtlichen String-Wert, keine Spaltenreferenz.
 
 Wenn ein Entwickler Benutzereingaben direkt in `ORDER BY` einfügt, entsteht ein Injection-Vektor:
 
@@ -37,7 +37,7 @@ $rows = $this->db->fetchAll("SELECT * FROM products ORDER BY {$sort} ASC");
 // ?sort=id;+DROP+TABLE+products;+-- führt den DROP aus
 ```
 
-**Immer gegen eine explizite Whitelist validieren, bevor Spaltennamen interpoliert werden:**
+**Immer gegen eine explizite Allowlist validieren, bevor Spaltennamen interpoliert werden:**
 
 ```php
 private const array ALLOWED_SORT_FIELDS = ['id', 'name', 'price', 'created_at'];
@@ -60,7 +60,7 @@ public function list(string $sortField, string $sortDir): array
 
 Dasselbe Prinzip gilt für jedes SQL-Strukturelement: Tabellennamen, Spaltennamen in `GROUP BY`,
 `HAVING`, `INSERT INTO ... (col1, col2)` — keines davon kann als PDO-Parameter gebunden werden.
-Vor der Interpolation gegen eine Whitelist validieren.
+Vor der Interpolation gegen eine Allowlist validieren.
 
 ## IN-Klausel mit variabler Länge
 
@@ -81,7 +81,7 @@ $rows         = $this->db->fetchAll(
 |---|---|
 | Filterwert (`WHERE col = ?`) | `?`-Platzhalter in `$parameters` |
 | LIKE-Wert | `'%' \|\| ? \|\| '%'` — Wert in `$parameters` |
-| ORDER BY-Spalte | Whitelist mit `in_array` + erst nach bestandener Prüfung interpolieren |
-| ORDER BY-Richtung | Auf wörtliches `'ASC'` oder `'DESC'` normalisieren |
+| ORDER-BY-Spalte | Allowlist mit `in_array` + erst nach bestandener Prüfung interpolieren |
+| ORDER-BY-Richtung | Auf wörtliches `'ASC'` oder `'DESC'` normalisieren |
 | IN-Liste | `?`-Platzhalter aus `count()` aufbauen, Array als Parameter übergeben |
-| Tabellen-/Spaltenname | Nur Whitelist — niemals rohe Benutzereingaben interpolieren |
+| Tabellen-/Spaltenname | Nur Allowlist — niemals rohe Benutzereingaben interpolieren |

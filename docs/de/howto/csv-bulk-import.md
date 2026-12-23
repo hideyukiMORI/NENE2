@@ -1,13 +1,13 @@
-# Implementierungsleitfaden für eine CSV-Massenimport-API
+# Implementierungsleitfaden für eine CSV-Bulk-Import-API
 
-## Überblick
+## Übersicht
 
-Dieser Leitfaden erklärt, wie mit NENE2 eine CSV-Massenimport-API implementiert wird.
+Dieser Leitfaden erklärt, wie mit NENE2 eine CSV-Bulk-Import-API implementiert wird.
 Zeilenweise Validierung, Teilerfolg, Fehlersammlung und Importverlaufsverwaltung werden als REST-API bereitgestellt.
 
 ---
 
-## DB-Schema
+## Schema
 
 ```sql
 CREATE TABLE import_jobs (
@@ -35,7 +35,7 @@ CREATE TABLE imported_records (
 
 ---
 
-## Endpunkt-Design
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |---------|------|--------------|
@@ -143,7 +143,7 @@ private function handleCreateImport(ServerRequestInterface $request): ResponseIn
 
 ---
 
-## Design-Kernpunkte
+## Designhinweise
 
 ### PHP 8.4: str_getcsv() $escape-Pflicht
 
@@ -166,7 +166,7 @@ $fields = array_map(static fn(?string $f): string => trim((string) ($f ?? '')), 
 
 ### Teilerfolg-Muster
 
-Bei Massenimporten ist es praktisch, **nur gültige Zeilen zu importieren und Fehler ungültiger Zeilen zu sammeln**, statt "alles oder nichts":
+Bei Bulk-Importen ist es praktisch, **nur gültige Zeilen zu importieren und Fehler ungültiger Zeilen zu sammeln**, statt "alles oder nichts":
 
 ```php
 $parsed = $this->importer->parse($csv);
@@ -274,7 +274,7 @@ MYSQL_HOST=127.0.0.1 MYSQL_PORT=3306 MYSQL_DATABASE=ft_test \
 ```
 
 In Integrationstests prüfen:
-- Beim Massenimport von 100 Zeilen werden alle Zeilen korrekt per INSERT eingefügt
+- Beim Bulk-Import von 100 Zeilen werden alle Zeilen korrekt per INSERT eingefügt
 - Teilerfolg: Nur gültige Zeilen werden in der DB gespeichert
 - Doppelte E-Mails im Batch werden erkannt und ausgeschlossen
 

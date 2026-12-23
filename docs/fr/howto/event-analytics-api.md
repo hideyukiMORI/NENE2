@@ -7,7 +7,7 @@ Démontre une API d'ingestion et d'agrégation d'événements où les événemen
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin                   | Description                                              |
 |---------|--------------------------|----------------------------------------------------------|
@@ -151,15 +151,15 @@ Des valeurs par défaut larges (`2000-01-01` à `2100-01-01`) garantissent que l
 
 ---
 
-## VULN — Évaluation des vulnérabilités (FT243)
+## Évaluation des vulnérabilités (FT243)
 
 ### V-01 — Pas d'authentification : n'importe qui peut enregistrer des événements
 
-**Risque** : N'importe quel appelant peut soumettre des événements avec des `event_type` et `user_id` arbitraires. Il n'y a aucune vérification de clé API, de session ou de token.
+**Risque** : N'importe quel appelant peut soumettre des événements avec des `event_type` et `user_id` arbitraires. Il n'y a aucune vérification de clé d'API, de session ou de token.
 
 **Impact** : Un attaquant peut polluer le jeu de données analytiques avec des millions de faux événements, biaiser les statistiques, et usurper n'importe quel ID utilisateur.
 
-**Verdict** : **EXPOSED** — ajouter une authentification par clé API ou JWT pour l'endpoint d'écriture. Les statistiques en lecture seule peuvent rester publiques, mais l'ingestion doit être authentifiée.
+**Verdict** : **EXPOSED** — ajouter une authentification par clé d'API ou JWT pour l'endpoint d'écriture. Les statistiques en lecture seule peuvent rester publiques, mais l'ingestion doit être authentifiée.
 
 ---
 
@@ -227,7 +227,7 @@ Devient : `json_extract(properties, '$.x"] OR 1=1 --')` — SQLite interprète l
 
 **Impact** : Une cardinalité non bornée dans `GROUP BY event_type` peut causer une pression mémoire. Des chaînes très longues gonflent aussi le stockage.
 
-**Verdict** : **EXPOSED** — ajouter une vérification de longueur maximale (ex. 100 caractères) et optionnellement une liste blanche de types d'événements.
+**Verdict** : **EXPOSED** — ajouter une vérification de longueur maximale (ex. 100 caractères) et éventuellement une liste blanche de types d'événements.
 
 ---
 
@@ -265,13 +265,13 @@ GET /stats/per-day?from=2000-01-01%27+OR+%271%27%3D%271&to=2100-01-01
 
 **Impact** : Un seul client peut soumettre des millions d'événements par seconde, submergeant la base de données et le stockage.
 
-**Verdict** : **EXPOSED** — appliquer `ThrottleMiddleware` ou une limitation de débit par IP / par clé API sur l'endpoint d'écriture.
+**Verdict** : **EXPOSED** — appliquer `ThrottleMiddleware` ou une limitation de débit par IP / par clé d'API sur l'endpoint d'écriture.
 
 ---
 
 ### V-10 — Exposition des statistiques : `COUNT(DISTINCT user_id)` divulgue le nombre d'utilisateurs
 
-**Risque** : `GET /stats/unique-users` retourne le nombre d'IDs utilisateur distincts par jour.
+**Risque** : `GET /stats/unique-users` retourne le nombre d'ID utilisateur distincts par jour.
 
 **Impact** : Sans authentification, cela divulgue le nombre d'utilisateurs actifs quotidiens — une métrique métier sensible.
 
@@ -295,7 +295,7 @@ GET /stats/per-day?from=2000-01-01%27+OR+%271%27%3D%271&to=2100-01-01
 | V-10 | Le compteur d'utilisateurs uniques divulgue les métriques DAU | EXPOSED |
 
 **Corrections critiques avant la production** :
-1. **V-01 / V-02 / V-10** — Ajouter l'authentification (clé API ou JWT) aux endpoints d'écriture et de statistiques
+1. **V-01 / V-02 / V-10** — Ajouter l'authentification (clé d'API ou JWT) aux endpoints d'écriture et de statistiques
 2. **V-03** — Dériver `user_id` de l'identité vérifiée, pas du corps de la requête
 3. **V-04** — Valider que `occurred_at` tombe dans une fenêtre de temps acceptable
 4. **V-05** — Ajouter la validation `preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $key)`

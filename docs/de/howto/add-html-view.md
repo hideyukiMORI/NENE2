@@ -146,7 +146,7 @@ public function create(
     string $template,           // Pfad relativ zu templateRoot
     array  $data    = [],       // Variablen, die dem Template bereitstehen
     int    $status  = 200,      // HTTP-Statuscode
-    array  $headers = [],       // zusätzliche Antwort-Header
+    array  $headers = [],       // zusätzliche Response-Header
 ): ResponseInterface
 ```
 
@@ -168,9 +168,9 @@ $router->get('/notes', new NoteListHandler($container->get(HtmlResponseFactory::
 
 - die Template-Datei nicht existiert,
 - der Template-Pfad leer ist,
-- der Template-Pfad `..` enthält (Verzeichnis-Traversal wird blockiert).
+- der Template-Pfad `..` enthält (Path-Traversal wird blockiert).
 
-Registrieren Sie einen Domain-Exception-Handler, der eine sinnvolle HTTP-Antwort zurückgibt:
+Registrieren Sie einen Domänen-Exception-Handler, der eine sinnvolle HTTP-Antwort zurückgibt:
 
 ```php
 use Nene2\Error\DomainExceptionHandlerInterface;
@@ -260,14 +260,14 @@ public function testHomeReturnsHtml(): void
 
 ---
 
-## Design-Hinweise
+## Designhinweise
 
 - Templates laufen in einem Closure-Scope — sie haben keinen Zugriff auf `$this` oder Klasseninterna.
   Variablen werden über `extract()` mit `EXTR_SKIP` injiziert (vorhandene Variablen werden nicht
   überschrieben).
 - `HtmlEscaper` verwendet `ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5` — sowohl `"` als auch `'` werden
   maskiert, und ungültige UTF-8-Sequenzen werden stillschweigend ersetzt statt verworfen.
-- Verzeichnis-Traversal (`../`) wird bereits bei der Pfadauflösung blockiert; vor der Prüfung findet
+- Path-Traversal (`../`) wird bereits bei der Pfadauflösung blockiert; vor der Prüfung findet
   kein Dateisystemzugriff statt.
 
 Die Stabilitätsgarantie für `Nene2\View\*` finden Sie in [ADR 0009](../../adr/0009-v1.0-public-api-scope.md).

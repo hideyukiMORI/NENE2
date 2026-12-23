@@ -59,7 +59,7 @@ if ($rawSort !== null) {
     }
 
     // Vérification de liste blanche — strict, sensible à la casse.
-    // PSR-7 décode déjà les query strings une fois (%65 → e), donc les noms de colonnes
+    // PSR-7 décode déjà les chaînes de requête une fois (%65 → e), donc les noms de colonnes
     // valides encodés simplement sont acceptés. Les valeurs doublement encodées (%2565 → %65 dans $rawSort)
     // ne sont PAS décodées une seconde fois, donc elles échouent la liste blanche et sont rejetées.
     if (!in_array($rawSort, MyRepository::SORT_COLUMNS, true)) {
@@ -147,7 +147,7 @@ public function list(string $sortCol, string $sortDir, ?ArticleStatus $status, i
 
 ## Points clés
 
-1. **Pas de `rawurldecode()` après PSR-7** : `getQueryParams()` de PSR-7 décode déjà la query string
+1. **Pas de `rawurldecode()` après PSR-7** : `getQueryParams()` de PSR-7 décode déjà la chaîne de requête
    une fois. Appeler `rawurldecode()` à nouveau permettrait aux valeurs doublement encodées de passer
    la vérification de liste blanche.
 

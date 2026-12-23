@@ -11,7 +11,7 @@ Jede JSON-Antwort folgt den Schemas in `docs/openapi/openapi.yaml`.
 | `GET` | `/examples/ping` | Keine | `200` `{ message }` |
 | `GET` | `/` | Keine | `200` `{ name, description, status }` JSON-Smoke-Antwort |
 
-## Notes (Notizen)
+## Notes
 
 | Methode | Pfad | Auth | Erfolg | Fehler |
 |---|---|---|---|---|
@@ -21,7 +21,7 @@ Jede JSON-Antwort folgt den Schemas in `docs/openapi/openapi.yaml`.
 | `PUT` | `/examples/notes/{id}` | Keine | `200` | `400`, `404`, `413`, `422` |
 | `DELETE` | `/examples/notes/{id}` | Keine | `204` | `404` |
 
-## Tags (Schlagwörter)
+## Tags
 
 | Methode | Pfad | Auth | Erfolg | Fehler |
 |---|---|---|---|---|
@@ -31,7 +31,7 @@ Jede JSON-Antwort folgt den Schemas in `docs/openapi/openapi.yaml`.
 | `PUT` | `/examples/tags/{id}` | Keine | `200` | `400`, `404`, `422` |
 | `DELETE` | `/examples/tags/{id}` | Keine | `204` | `404` |
 
-## Geschützt (Machine-Client)
+## Geschützt (Maschinen-Client)
 
 | Methode | Pfad | Auth | Erfolg | Fehler |
 |---|---|---|---|---|

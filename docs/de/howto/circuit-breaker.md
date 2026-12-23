@@ -1,6 +1,6 @@
-# How-to: Circuit Breaker
+# How-to: Circuit-Breaker
 
-> **FT-Referenz**: FT298 (`NENE2-FT/circuitlog`) — Circuit-Breaker-Muster: Zustandsautomat mit den drei Zuständen closed/open/half_open, konfigurierbarer Fehlerschwellenwert, timeout-basierter automatischer Übergang zu half_open, 503 Service Unavailable bei offenem Circuit, rein lesende `isCallAllowed()`-Prüfung, 15 Tests / 28 Assertions PASS.
+> **FT-Referenz**: FT298 (`NENE2-FT/circuitlog`) — Circuit-Breaker-Muster: Zustandsautomat mit den drei Zuständen closed/open/half_open, konfigurierbarer Fehlerschwellenwert, timeoutbasierter automatischer Übergang zu half_open, 503 Service Unavailable bei offenem Circuit, rein lesende `isCallAllowed()`-Prüfung, 15 Tests / 28 Assertions PASS.
 
 Das Circuit-Breaker-Muster verhindert Kaskadenausfälle beim Aufruf externer Dienste. Statt dass sich langsame oder fehlgeschlagene Aufrufe aufstauen, öffnet sich der Circuit und lehnt Aufrufe sofort ab, bis sich die Abhängigkeit erholt hat.
 
@@ -115,19 +115,19 @@ return $problems->create($request, 'service-unavailable', 'Circuit is open.', 50
 ]);
 ```
 
-Clients und Load Balancer, die `503` respektieren, können das Routing zu dieser Instanz einstellen, solange der Circuit offen ist.
+Clients und Load-Balancer, die `503` respektieren, können das Routing zu dieser Instanz einstellen, solange der Circuit offen ist.
 
-## Design-Entscheidungen
+## Designentscheidungen
 
 **Warum DB-gestützter Zustand statt In-Memory?** Ein In-Memory-Zustand geht beim Neustart verloren und wird nicht zwischen PHP-FPM-Workern geteilt. Ein DB-Zustand ist über alle Worker hinweg konsistent und übersteht Neustarts, auf Kosten einer zusätzlichen DB-Abfrage pro geschütztem Aufruf. Für Pfade mit hohem Durchsatz kommt Redis mit atomaren Inkrement-Operationen in Betracht.
 
 **Warum lazy Half-Open-Übergang?** Proaktive Hintergrundübergänge erfordern einen Scheduler oder Daemon. Lazy Übergänge sind einfacher, benötigen keinen Scheduler und sind für die meisten Web-APIs ausreichend, bei denen das Request-Volumen sicherstellt, dass die Prüfung zeitnah ausgeführt wird.
 
-**Warum wird `failure_count` bei jedem Erfolg zurückgesetzt?** Dadurch zählt der Circuit Breaker nur "aufeinanderfolgende Fehler". Eine Alternative ist "Fehlerrate über ein gleitendes Fenster" (z. B. > 50 % Fehler in den letzten 60 Sekunden). Das gleitende Fenster ist genauer für Dienste mit niedrigem, aber stetigem Traffic; das Zählen aufeinanderfolgender Fehler ist einfacher und reicht für Dienste aus, die entweder voll funktionsfähig oder ausgefallen sind.
+**Warum wird `failure_count` bei jedem Erfolg zurückgesetzt?** Dadurch zählt der Circuit-Breaker nur "aufeinanderfolgende Fehler". Eine Alternative ist "Fehlerrate über ein gleitendes Fenster" (z. B. > 50 % Fehler in den letzten 60 Sekunden). Das gleitende Fenster ist genauer für Dienste mit niedrigem, aber stetigem Traffic; das Zählen aufeinanderfolgender Fehler ist einfacher und reicht für Dienste aus, die entweder voll funktionsfähig oder ausgefallen sind.
 
 ---
 
-## Was Sie NICHT tun sollten
+## Was man NICHT tun sollte
 
 | Anti-Pattern | Risiko |
 |---|---|

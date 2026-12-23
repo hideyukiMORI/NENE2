@@ -6,7 +6,7 @@ Stocker un arbre de catégories (ou toute autre hiérarchie) dans une seule tabl
 
 ---
 
-## Quand utiliser ce pattern
+## Quand l'utiliser
 
 | À utiliser quand… | Envisager des alternatives quand… |
 |---|---|
@@ -68,7 +68,7 @@ $rows = $this->db->fetchAll(
 ### Ancêtres
 
 ```php
-// Chemin "/1/3/7/" → ids des ancêtres [1, 3]
+// Chemin "/1/3/7/" → ID des ancêtres [1, 3]
 $parts = array_filter(explode('/', $node->path));
 $ancestorIds = array_filter(
     array_map('intval', $parts),
@@ -183,8 +183,8 @@ Le chemin matérialisé est le meilleur compromis pour les arbres de profondeur 
 
 ---
 
-## Voir aussi
+## Guides associés
 
 - [Ajouter un endpoint avec base de données](./add-database-endpoint.md)
 - [Ajouter la pagination](./add-pagination.md)
-- [Suppression douce](./soft-delete.md)
+- [Suppression logique](./soft-delete.md)

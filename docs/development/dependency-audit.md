@@ -129,7 +129,7 @@ a patched line. Check `npm view <direct dependency> dependencies.<package>`, not
 ```
 
 Related failure modes seen in the fleet, all of the same shape — the entry was written well and
-stopped being true afterwards:
+stopped being true afterward:
 
 - an exception whose stated remedy version was later pulled *into* the vulnerable range;
 - an exception arguing "there is no fix in the 7.x line" that a backport invalidated days later.

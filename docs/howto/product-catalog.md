@@ -1,16 +1,16 @@
 ---
-title: "How-to: Product Catalog API (ATK-01~12)"
+title: "How-to: Product Catalog API (ATK-01 through ATK-12)"
 category: product
 tags: [catalog, soft-delete, search, admin-auth, attack-hardening]
 difficulty: intermediate
 related: [product-review-system, shopping-cart-api, soft-delete]
 ---
 
-# How-to: Product Catalog API (ATK-01~12)
+# How-to: Product Catalog API (ATK-01 through ATK-12)
 
 This guide demonstrates a product catalog API with admin-only write operations, keyword search, and soft delete — covering cracker attack vectors ATK-01 through ATK-10.
 
-## Pattern Overview
+## Overview
 
 - Catalog reads are public; writes (create, delete) require admin access (`X-Admin-Key`).
 - SKUs are uppercase alphanumeric with hyphens (`/\A[A-Z0-9\-]{1,32}\z/`).
@@ -125,7 +125,7 @@ $this->pdo->prepare('UPDATE products SET active = 0 WHERE id = :id')->execute(['
 
 All reads include `WHERE active = 1`. Deleted products become invisible without physical removal.
 
-## Routes
+## Endpoints
 
 ```
 POST   /products      Create product (admin only)
@@ -134,7 +134,7 @@ GET    /products/{id} Get product (public)
 DELETE /products/{id} Soft-delete product (admin only)
 ```
 
-## See Also
+## Related
 
 - FT212 source: `../NENE2-FT/productlog/`
 - Related: `docs/howto/inventory-management.md` (FT203, SKU-based stock)

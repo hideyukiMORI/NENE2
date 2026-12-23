@@ -7,7 +7,7 @@ Er bietet feldübergreifende Suche mit LIKE, Relevanz-Scoring und Präfix-Vervol
 
 ---
 
-## DB-Schema
+## Schema
 
 ```sql
 CREATE TABLE products (
@@ -22,7 +22,7 @@ CREATE TABLE products (
 
 ---
 
-## Endpunkt-Design
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |---|---|---|
@@ -38,7 +38,7 @@ CREATE TABLE products (
 | `q` | ✓ | — | Suchanfrage (2–100 Zeichen) |
 | `category` | — | — | Kategoriefilter |
 | `limit` | — | 10 | Max. 50 |
-| `offset` | — | 0 | Pagination |
+| `offset` | — | 0 | Paginierung |
 
 **GET /autocomplete**
 
@@ -160,7 +160,7 @@ private function handleSearch(ServerRequestInterface $request): ResponseInterfac
 
 ---
 
-## Design-Schwerpunkte
+## Designhinweise
 
 ### Sonderzeichen in LIKE maskieren
 
@@ -240,7 +240,7 @@ LIKE reicht für Prototypen und kleine Datenmengen. Ab mehreren Hunderttausend Z
 
 ---
 
-## Antwort-Beispiele
+## Beispielantworten
 
 ### GET /search?q=apple&category=Electronics
 
@@ -299,4 +299,4 @@ LIKE reicht für Prototypen und kleine Datenmengen. Ab mehreren Hunderttausend Z
 
 ## Referenzimplementierung
 
-`../NENE2-FT/searchlog/` — FT157 Feldversuch (22 Tests)
+`../NENE2-FT/searchlog/` — FT157 Field Trial (22 Tests)

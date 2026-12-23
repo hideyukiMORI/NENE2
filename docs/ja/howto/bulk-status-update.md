@@ -1,24 +1,24 @@
-# ハウツー: バルクステータス更新 API
+# ハウツー: 一括ステータス更新 API
 
-> **FT リファレンス**: FT85 (`NENE2-FT/bulkupdatelog`) — バルクステータス更新 API
+> **FT リファレンス**: FT85 (`NENE2-FT/bulkupdatelog`) — 一括ステータス更新 API
 > **VULN**: FT231 — セキュリティ / 脆弱性アセスメント（V-01 から V-10）
 
-バルクステータス変更の 2 つのパターンを示します: アイテムごとの更新（各アイテムが独自のターゲットステータスを持つ）と一律バルク更新（すべてのアイテムが同じステータスになる）。どちらも部分成功をサポートします。レスポンスではどの ID が成功したかを報告し、アイテムごとのエンドポイントではどの ID が失敗したかも報告します。
+一括ステータス変更の 2 つのパターンを示します: アイテムごとの更新（各アイテムが独自のターゲットステータスを持つ）と一律一括更新（すべてのアイテムが同じステータスになる）。どちらも部分成功をサポートします。レスポンスではどの ID が成功したかを報告し、アイテムごとのエンドポイントではどの ID が失敗したかも報告します。
 
 ---
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |---------|------------------|-----------------------------------------------------|
 | `POST` | `/tasks` | タスクを作成する |
 | `GET` | `/tasks` | すべてのタスクを一覧表示する |
-| `PATCH` | `/tasks/status` | アイテムごとのバルクステータス更新（異なるターゲットステータス） |
+| `PATCH` | `/tasks/status` | アイテムごとの一括ステータス更新（異なるターゲットステータス） |
 | `PATCH` | `/tasks/done` | 指定した ID のタスクをまとめて完了にする（単一ターゲットステータス） |
 
 ---
 
-## アイテムごとのバルク更新（`PATCH /tasks/status`）
+## アイテムごとの一括更新（`PATCH /tasks/status`）
 
 各更新アイテムが独自のターゲットステータスを指定します:
 
@@ -88,7 +88,7 @@ public function bulkUpdateStatus(array $items, string $now): BulkUpdateResult
 
 ---
 
-## 一律バルク更新（`PATCH /tasks/done`）
+## 一律一括更新（`PATCH /tasks/done`）
 
 すべての ID が単一の `UPDATE ... WHERE id IN (?)` で同じターゲットステータスに移行します:
 
@@ -103,7 +103,7 @@ if ($ids === []) {
 }
 ```
 
-非整数値は `array_filter(..., is_int(...))` でサイレントに除外されます。フィルタリング後に結果が空の場合、422 が返されます。
+非整数値は `array_filter(..., is_int(...))` で黙って除外されます。フィルタリング後に結果が空の場合、422 が返されます。
 
 ```php
 public function bulkSetStatus(array $ids, TaskStatus $status, string $now): array
@@ -143,7 +143,7 @@ enum TaskStatus: string
 }
 ```
 
-`TaskStatus::tryFrom($string)` は未知のステータス値に `null` を返し、バルクハンドラーはこれをアイテムごとの失敗にマップします。スキーマは DB レベルの最後の防御として `CHECK(status IN (...))` を追加します。
+`TaskStatus::tryFrom($string)` は未知のステータス値に `null` を返し、一括ハンドラーはこれをアイテムごとの失敗にマップします。スキーマは DB レベルの最後の防御として `CHECK(status IN (...))` を追加します。
 
 ---
 
@@ -162,19 +162,19 @@ CREATE TABLE tasks (
 
 ---
 
-## VULN — セキュリティアセスメント（FT231）
+## 脆弱性アセスメント（FT231）
 
 ### V-01 — すべてのエンドポイントに認証なし
 
-**攻撃**: 資格情報なしですべてのタスクをバルクキャンセルする。
+**攻撃**: 認証情報なしですべてのタスクを一括キャンセルする。
 
 ```json
 {"updates": [{"id": 1, "status": "cancelled"}, {"id": 2, "status": "cancelled"}]}
 ```
 
-**観測結果**: `200 OK` — トークン不要。
+**観察結果**: `200 OK` — トークン不要。
 
-**判定**: **EXPOSED**（FT85 デモでは意図的な設計）。本番では認証と認可を追加してください。バルク変更をタスクの所有者または管理者ロールに制限してください。
+**判定**: **EXPOSED**（FT85 デモでは意図的な設計）。本番では認証と認可を追加してください。一括変更をタスクの所有者または管理者ロールに制限してください。
 
 ---
 
@@ -186,7 +186,7 @@ CREATE TABLE tasks (
 {"updates": [{"id": i, "status": "done"} for i in range(100_000)]}
 ```
 
-**観測結果**: ループで処理されます — 各アイテムが 1 つの `UPDATE` クエリを実行します。100,000 アイテムの場合、バッチサイズの上限がないまま、100,000 個の個別の SQL ステートメントがループで立て続けに実行されます。
+**観察結果**: ループで処理されます — 各アイテムが 1 つの `UPDATE` クエリを実行します。100,000 アイテムの場合、バッチサイズの上限がないまま、100,000 個の個別の SQL ステートメントがループで立て続けに実行されます。
 
 **判定**: **EXPOSED** — バッチサイズの上限を設けてください:
 ```php
@@ -206,7 +206,7 @@ if (count($updates) > $maxBatchSize) {
 {"ids": ["1; DROP TABLE tasks; --", 1, 2]}
 ```
 
-**観測結果**: 文字列 `"1; DROP TABLE tasks; --"` は `array_filter()` の `is_int()` フィルターで除外されます。整数のみが `IN` 句に到達します。`implode` + `array_fill` パターンは正しい数の `?` プレースホルダーを生成します — ユーザーデータを文字列連結することはありません。
+**観察結果**: 文字列 `"1; DROP TABLE tasks; --"` は `array_filter()` の `is_int()` フィルターで除外されます。整数のみが `IN` 句に到達します。`implode` + `array_fill` パターンは正しい数の `?` プレースホルダーを生成します — ユーザーデータを文字列連結することはありません。
 
 **判定**: **BLOCKED** — `is_int()` フィルターとパラメーター化された `IN` 句がインジェクションを防止します。
 
@@ -220,7 +220,7 @@ if (count($updates) > $maxBatchSize) {
 {"updates": [{"id": "1", "status": "done"}, {"id": null, "status": "done"}]}
 ```
 
-**観測結果**: 両アイテムとも `'error' => 'id must be an integer'` で `$failed` に追加されます。`is_int()` は文字列と `null` を拒否します。
+**観察結果**: 両アイテムとも `'error' => 'id must be an integer'` で `$failed` に追加されます。`is_int()` は文字列と `null` を拒否します。
 
 **判定**: **BLOCKED** — アイテムごとの厳密な `is_int()` 型チェック。
 
@@ -234,7 +234,7 @@ if (count($updates) > $maxBatchSize) {
 {"updates": [{"id": 1, "status": "hacked"}]}
 ```
 
-**観測結果**: アイテムが `'error' => 'invalid status value'` で `$failed` に追加されます。`TaskStatus::tryFrom("hacked")` は `null` を返します。
+**観察結果**: アイテムが `'error' => 'invalid status value'` で `$failed` に追加されます。`TaskStatus::tryFrom("hacked")` は `null` を返します。
 
 **判定**: **BLOCKED** — backed enum の `tryFrom()` が未知の値を拒否します。
 
@@ -249,7 +249,7 @@ if (count($updates) > $maxBatchSize) {
 {"ids": []}
 ```
 
-**観測結果**: 両方とも `422 Unprocessable Entity` とエラーメッセージを返します。
+**観察結果**: 両方とも `422 Unprocessable Entity` とエラーメッセージを返します。
 
 **判定**: **BLOCKED** — 処理前の空配列チェック。
 
@@ -263,7 +263,7 @@ if (count($updates) > $maxBatchSize) {
 {"updates": [{"id": 1, "status": "done"}, {"id": 1, "status": "cancelled"}]}
 ```
 
-**観測結果**: 両方の更新が成功します。2 番目の UPDATE が最初のものを上書きします — タスクは最終的に `cancelled` になります。重複排除は行われません。
+**観察結果**: 両方の更新が成功します。2 番目の UPDATE が最初のものを上書きします — タスクは最終的に `cancelled` になります。重複排除は行われません。
 
 **判定**: **ACCEPTED BY DESIGN** — シンプルなタスク管理であれば、「最後の書き込みが勝つ」セマンティクスで問題ありません。競合を拒否すべき場合は、処理前に `updates` 内の `id` 値の重複をチェックし、重複があればエラーを返してください。
 
@@ -277,13 +277,13 @@ if (count($updates) > $maxBatchSize) {
 {"ids": [0, -1]}
 ```
 
-**観測結果**: `is_int(0)` = true、`is_int(-1)` = true — 両方ともフィルターを通過します。UPDATE は `WHERE id IN (0, -1)` で実行され、どの行にも一致しません。レスポンス: `{"requested": 2, "updated": 0, "ids": []}`。
+**観察結果**: `is_int(0)` = true、`is_int(-1)` = true — 両方ともフィルターを通過します。UPDATE は `WHERE id IN (0, -1)` で実行され、どの行にも一致しません。レスポンス: `{"requested": 2, "updated": 0, "ids": []}`。
 
 **判定**: **BLOCKED**（事実上。影響を受けた行はありません）。存在しない ID にはエラーは返されません — これは部分成功パターンに沿った動作です。負の ID を 422 で拒否すべき場合は正の整数かどうかを確認するガードを追加してください。
 
 ---
 
-### V-09 — バルク更新が存在しないタスクをサイレントにスキップ
+### V-09 — 一括更新が存在しないタスクを黙ってスキップ
 
 **攻撃**: データベースに存在しない ID を含める。
 
@@ -291,23 +291,23 @@ if (count($updates) > $maxBatchSize) {
 {"ids": [99999, 100000]}
 ```
 
-**観測結果**: `{"requested": 2, "updated": 0, "ids": []}` — エラーは返らず、タスクが存在しないことも示されません。
+**観察結果**: `{"requested": 2, "updated": 0, "ids": []}` — エラーは返らず、タスクが存在しないことも示されません。
 
 **判定**: **ACCEPTED BY DESIGN** — 部分成功モデル。この動作を API 仕様に文書化してください。呼び出し元が「タスクがない」と「タスクがすでにターゲット状態にある」を区別する必要がある場合、レスポンスに `not_found` リストを含めてください。
 
 ---
 
-### V-10 — 同じ ID に対する同時バルク更新
+### V-10 — 同じ ID に対する同時一括更新
 
 **攻撃**: 同じ ID セットに対して 2 つの同時 `PATCH /tasks/done` リクエストを送信する。
 
-**観測結果**: 両方の UPDATE ステートメントが DB で実行されます。SQLite のデータベースレベルの書き込みロックにより、一方の UPDATE が先に完了し、その後もう一方の UPDATE が、すでに `done` になった行に対して実行されます。両方のレスポンスが同じ `ids` を返します（行はまだ `status = done` で存在するため）。
+**観察結果**: 両方の UPDATE ステートメントが DB で実行されます。SQLite のデータベースレベルの書き込みロックにより、一方の UPDATE が先に完了し、その後もう一方の UPDATE が、すでに `done` になった行に対して実行されます。両方のレスポンスが同じ `ids` を返します（行はまだ `status = done` で存在するため）。
 
 **判定**: **BLOCKED** — 冪等な書き込み。両方のリクエストが同じ結果を生成します（すべての ID が `done` に設定）。呼び出し元ごとにターゲットステータスが異なるステータス更新では、同時書き込みは「最後の書き込みが勝つ」方式になります。
 
 ---
 
-## VULN まとめ
+## VULN サマリー
 
 | # | 攻撃ベクター | 判定 |
 |---|---------------|---------|
@@ -319,8 +319,8 @@ if (count($updates) > $maxBatchSize) {
 | V-06 | 空の配列 | BLOCKED |
 | V-07 | バッチ内の重複 ID | ACCEPTED BY DESIGN |
 | V-08 | 負/ゼロの ID | BLOCKED |
-| V-09 | 存在しないタスクがサイレントにスキップされる | ACCEPTED BY DESIGN |
-| V-10 | 同時バルク更新 | BLOCKED |
+| V-09 | 存在しないタスクが黙ってスキップされる | ACCEPTED BY DESIGN |
+| V-10 | 同時一括更新 | BLOCKED |
 
 **本番投入前に修正すべき実際の脆弱性**:
 1. **V-01** — 認証と認可を追加する
@@ -330,6 +330,6 @@ if (count($updates) > $maxBatchSize) {
 
 ## 関連ハウツー
 
-- [`implement-bulk-endpoint.md`](implement-bulk-endpoint.md) — アイテムごとにエラーを返すバルク作成
+- [`implement-bulk-endpoint.md`](implement-bulk-endpoint.md) — アイテムごとにエラーを返す一括作成
 - [`batch-api-partial-success.md`](batch-api-partial-success.md) — 部分成功パターン
 - [`approval-workflow.md`](approval-workflow.md) — enum ガード付きのステータス遷移

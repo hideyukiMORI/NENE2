@@ -23,7 +23,7 @@ CREATE TABLE ratings (
 
 ## 端点
 
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |--------|------|-------------|
 | `PUT`  | `/items/{itemId}/ratings/{raterId}` | 创建或更新评分（upsert） |
 | `GET`  | `/items/{itemId}/ratings` | 列出条目的所有评分 |
@@ -136,76 +136,76 @@ GET /items/product-1/ratings/summary
 ### V-01 — 评分冒充（raterId 的 IDOR）⚠️ EXPOSED
 
 **风险**：任何客户端都可以使用任意 `raterId` 路径段提交或删除评分。
-**发现**：EXPOSED——URL 中的 `raterId` 没有与已认证的操作者身份进行核对。攻击者可以用 `raterId: "competitor"` 提交 1 星评价或删除其他用户的评价。缓解措施：认证评分者（session、JWT 或 `X-User-Id` 头）并拒绝已认证身份与路径 `raterId` 不匹配的请求。
+**结论**：EXPOSED——URL 中的 `raterId` 没有与已认证的操作者身份进行核对。攻击者可以用 `raterId: "competitor"` 提交 1 星评价或删除其他用户的评价。缓解措施：认证评分者（会话、JWT 或 `X-User-Id` 头）并拒绝已认证身份与路径 `raterId` 不匹配的请求。
 
 ---
 
 ### V-02 — 分数范围绕过 ✅ SAFE
 
 **风险**：攻击者提交 `score: 0` 或 `score: 6` 以产生无效数据或扭曲平均值。
-**发现**：✅ SAFE——在任何 DB 写入之前，都会校验 score 是否在 `[1, 5]` 范围内。超出范围的值返回 422。DB 层的 `CHECK (score BETWEEN 1 AND 5)` 提供二级防护。
+**结论**：✅ SAFE——在任何 DB 写入之前，都会校验 score 是否在 `[1, 5]` 范围内。超出范围的值返回 422。DB 层的 `CHECK (score BETWEEN 1 AND 5)` 提供二级防护。
 
 ---
 
 ### V-03 — 通过大量虚假评分污染平均值 ⚠️ EXPOSED
 
 **风险**：攻击者注册数千个用户 ID 并提交 1 星评分，使产品平均分下降。
-**发现**：EXPOSED——评分端点没有强制执行限流或账户验证。缓解措施：评分前要求账户注册达到一定时长或通过邮箱验证；应用按 IP 和按用户的限流；检测统计异常（低分的突然激增）。
+**结论**：EXPOSED——评分端点没有强制执行限流或账户验证。缓解措施：评分前要求账户注册达到一定时长或通过邮箱验证；应用按 IP 和按用户的限流；检测统计异常（低分的突然激增）。
 
 ---
 
 ### V-04 — 通过评价文本的 XSS ✅ SAFE
 
 **风险**：攻击者在 `review` 中存储 `<script>alert(1)</script>`，从而在将评价作为 HTML 渲染的客户端上执行 JavaScript。
-**发现**：✅ SAFE——API 返回 `application/json`。JSON 编码默认不会转义 HTML 特殊字符（`<`、`>`、`&`）。只要客户端将 JSON 值解析并渲染为文本（而非 `innerHTML`），就能防止存储型 XSS。建议在服务器端进行 HTML 编码作为额外防护层。
+**结论**：✅ SAFE——API 返回 `application/json`。JSON 编码默认不会转义 HTML 特殊字符（`<`、`>`、`&`）。只要客户端将 JSON 值解析并渲染为文本（而非 `innerHTML`），就能防止存储型 XSS。建议在服务器端进行 HTML 编码作为额外防护层。
 
 ---
 
 ### V-05 — 通过 itemId / raterId 的 SQL 注入 ✅ SAFE
 
 **风险**：攻击者发送 `item_id = "x' OR '1'='1"` 或 `rater_id = "'; DROP TABLE ratings--"` 来操纵查询。
-**发现**：✅ SAFE——所有查询使用参数化语句（`?` 占位符）。路径段作为绑定值传递，从不插值到 SQL 字符串中。
+**结论**：✅ SAFE——所有查询使用参数化语句（`?` 占位符）。路径段作为绑定值传递，从不插值到 SQL 字符串中。
 
 ---
 
 ### V-06 — 无限制评价文本（存储滥用）⚠️ EXPOSED
 
 **风险**：攻击者提交 100 MB 的评价字符串以耗尽数据库/内存资源。
-**发现**：EXPOSED——`review` 没有强制执行 `max_length` 检查。缓解措施：添加 `MAX_REVIEW_LENGTH` 常量（例如 2000 个字符），超出时返回 422。请求大小中间件提供二级防护。
+**结论**：EXPOSED——`review` 没有强制执行 `max_length` 检查。缓解措施：添加 `MAX_REVIEW_LENGTH` 常量（例如 2000 个字符），超出时返回 422。请求大小中间件提供二级防护。
 
 ---
 
 ### V-07 — 汇总平均值整数截断 ✅ SAFE
 
 **风险**：计算整数评分的平均值（5+4=9，9/2=4.5）在某些 DB 引擎上可能丢失小数部分。
-**发现**：✅ SAFE——SQLite 中的 `AVG()` 返回浮点数。PHP 在编码前将结果转换为 `float`。不使用 `(int)(5+3)/2` 风格的截断。
+**结论**：✅ SAFE——SQLite 中的 `AVG()` 返回浮点数。PHP 在编码前将结果转换为 `float`。不使用 `(int)(5+3)/2` 风格的截断。
 
 ---
 
 ### V-08 — 分布键缺失（客户端崩溃）✅ SAFE
 
 **风险**：如果 `distribution` 省略评分数量为零的键，访问 `distribution[1]` 的客户端会得到 `undefined`，并可能因此崩溃。
-**发现**：✅ SAFE——API 始终返回所有五个键（`1`–`5`），初始化为 `0`。客户端不需要防御性的 null 检查。
+**结论**：✅ SAFE——API 始终返回所有五个键（`1`–`5`），初始化为 `0`。客户端不需要防御性的 null 检查。
 
 ---
 
 ### V-09 — 跨条目数据泄露 ✅ SAFE
 
 **风险**：`GET /items/product-1/ratings` 返回 `product-2` 的评分。
-**发现**：✅ SAFE——所有查询包含 `WHERE item_id = ?`。隔离测试明确验证了 `product-2` 的评分不出现在 `product-1` 的列表中。
+**结论**：✅ SAFE——所有查询包含 `WHERE item_id = ?`。隔离测试明确验证了 `product-2` 的评分不出现在 `product-1` 的列表中。
 
 ---
 
 ### V-10 — 浮点 score 绕过整数校验 ✅ SAFE
 
 **风险**：攻击者发送 `score: 4.9`（四舍五入为 5）或 `score: 5.1`（四舍五入为 5 或 6）以绕过范围检查。
-**发现**：✅ SAFE——score 作为严格整数进行校验。JSON 浮点数在任何范围检查之前就通不过类型校验，返回 422。
+**结论**：✅ SAFE——score 作为严格整数进行校验。JSON 浮点数在任何范围检查之前就通不过类型校验，返回 422。
 
 ---
 
 ### VULN 汇总
 
-| ID | 漏洞 | 发现 |
+| ID | 漏洞 | 结论 |
 |----|---------------|---------|
 | V-01 | 评分冒充（raterId 的 IDOR） | ⚠️ EXPOSED |
 | V-02 | 分数范围绕过 | ✅ SAFE |
@@ -218,11 +218,11 @@ GET /items/product-1/ratings/summary
 | V-09 | 跨条目数据泄露 | ✅ SAFE |
 | V-10 | 浮点 score 绕过整数校验 | ✅ SAFE |
 
-**7 SAFE，3 EXPOSED** — 关键：认证 `raterId`；添加 `review` 长度上限；针对大量虚假评分应用限流。
+**7 SAFE，3 EXPOSED**——关键：认证 `raterId`；添加 `review` 长度上限；针对大量虚假评分应用限流。
 
 ---
 
-## 不应做的事
+## 反模式
 
 | 反模式 | 风险 |
 |---|---|

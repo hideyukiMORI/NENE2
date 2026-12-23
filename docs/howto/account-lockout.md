@@ -18,7 +18,7 @@ Protect login endpoints against brute-force attacks by locking an account after 
 
 Account lockout tracks failed login attempts per email address and sets a `locked_until` timestamp when the failure threshold is reached. The lock is enforced on every login attempt — even a correct password is rejected while the account is locked. The lock expires automatically after a cooldown period.
 
-## Database Schema
+## Schema
 
 ```sql
 CREATE TABLE users (
@@ -219,7 +219,7 @@ Mitigations (not implemented here, but available):
 
 For most applications, the trade-off favors brute-force protection. The lockout expires automatically after 15 minutes.
 
-## Route Summary
+## Endpoints
 
 | Method | Path | Description |
 |---|---|---|

@@ -1,13 +1,13 @@
 # Content-Planung — Zeitbasiertes Veröffentlichen mit Lebenszyklus-Zuständen
 
-Die Veröffentlichung von Inhalten zu einem zukünftigen Zeitpunkt planen — mit einer `publish_at`-Spalte, einer Zustandsmaschine (`draft → scheduled → published → archived`) und einem **Publish-Due-Trigger**-Endpunkt, den ein Cron-Job aufruft, um fällige Artikel zu veröffentlichen.
+Die Veröffentlichung von Inhalten zu einem zukünftigen Zeitpunkt planen — mit einer `publish_at`-Spalte, einem Zustandsautomaten (`draft → scheduled → published → archived`) und einem **Publish-Due-Trigger**-Endpunkt, den ein Cron-Job aufruft, um fällige Artikel zu veröffentlichen.
 
 **Referenzimplementierung:** `FT172 pubschedulelog` in
 [hideyukiMORI/NENE2-examples](https://github.com/hideyukiMORI/NENE2-examples)
 
 ---
 
-## Status-Lebenszyklus
+## Zustandsautomat
 
 ```
 draft ──┬──► scheduled ──► published ──► archived
@@ -165,13 +165,13 @@ ADMIN_KEY=<your admin key>
 * * * * * www-data curl -s -X POST https://api.example.com/articles/publish-due -H "X-Admin-Key: $ADMIN_KEY"
 ```
 
-Bei höherem Aufkommen auf eine Job-Warteschlange umsteigen (siehe [job-queue.md](./job-queue.md)) und den Warteschlangen-Worker `publishDue()` aufrufen lassen.
+Bei höherem Aufkommen auf eine Job-Queue umsteigen (siehe [job-queue.md](./job-queue.md)) und den Queue-Worker `publishDue()` aufrufen lassen.
 
 ---
 
-## Siehe auch
+## Verwandte Anleitungen
 
-- [Content Draft Lifecycle](./content-draft-lifecycle.md) — Entwurf/veröffentlicht/archiviert ohne Planung
-- [Job Queue](./job-queue.md) — Hintergrundverarbeitung für hochvolumige Publish-Trigger
+- [Content-Entwurfs-Lebenszyklus](./content-draft-lifecycle.md) — Entwurf/veröffentlicht/archiviert ohne Planung
+- [Job-Queue](./job-queue.md) — Hintergrundverarbeitung für hochvolumige Publish-Trigger
 - [Soft Delete](./soft-delete.md) — Ergänzung zur Archivierung
-- [Audit Trail](./audit-trail.md) — Aufzeichnen, wer was wann veröffentlicht hat
+- [Audit-Trail](./audit-trail.md) — Aufzeichnen, wer was wann veröffentlicht hat

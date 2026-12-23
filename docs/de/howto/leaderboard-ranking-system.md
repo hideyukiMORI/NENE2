@@ -1,14 +1,14 @@
-# Anleitung: Bestenliste (Ranking-System) mit NENE2 aufbauen
+# How-to: Bestenliste (Ranking-System) mit NENE2 aufbauen
 
 Diese Anleitung zeigt Schritt für Schritt, wie eine Bestenliste aufgebaut wird, bei der Benutzer Punkte einreichen, Rankings einsehen und ihren eigenen Rang überprüfen können. Pro Benutzer und Bestenliste wird nur der Bestwert gespeichert.
 
 **Field Trial**: FT141  
 **NENE2-Version**: ^1.5  
-**Behandelte Themen**: Bestwert-UPDATE-Muster, Rangberechnung mit COUNT(*), Eigentumsprüfung für Punktzahlen, Query-Parameter-Begrenzung, Schwachstellenbewertung
+**Behandelte Themen**: Bestwert-UPDATE-Muster, Rangberechnung mit COUNT(*), Eigentümerprüfung für Punktzahlen, Query-Parameter-Begrenzung, Schwachstellenbewertung
 
 ---
 
-## Was gebaut wird
+## Was wir bauen
 
 - `POST /leaderboards` — Bestenliste erstellen
 - `POST /leaderboards/{id}/scores` — Punktzahl einreichen (wird nur gespeichert, wenn sie ein neuer persönlicher Bestwert ist)
@@ -18,7 +18,7 @@ Diese Anleitung zeigt Schritt für Schritt, wie eine Bestenliste aufgebaut wird,
 
 ---
 
-## Datenbankschema
+## Schema
 
 ```sql
 CREATE TABLE leaderboards (
@@ -101,7 +101,7 @@ Wenn 0 Benutzer eine höhere Punktzahl haben, ist der Rang 1. Wenn 5 Benutzer ei
 
 ---
 
-## Score-Eigentumscheck (IDOR-Prävention)
+## Eigentümerprüfung für Punktzahlen (IDOR-Prävention)
 
 ```php
 if ($actorId !== $userId) {
@@ -135,7 +135,7 @@ Für Werte außerhalb des gültigen Bereichs wird der Standardwert verwendet; da
 | VULN-B | Punktzahl für einen anderen Benutzer einreichen | 200 (erlaubt) | Pass |
 | VULN-C | SQL-Injection im Bestenlisten-Namen | 201 (wörtlich gespeichert) | Pass |
 | VULN-D | Fehlendes X-User-Id bei /rankings/me | 400 | Pass |
-| VULN-E | Nicht-numerisches X-User-Id | nicht 200 | Pass |
+| VULN-E | Nicht numerisches X-User-Id | nicht 200 | Pass |
 | VULN-F | Negative Bestenlisten-ID | nicht 200 | Pass |
 | VULN-G | PHP_INT_MAX als Punktzahl | 200 (gültiger int) | Pass |
 | VULN-H | Float-Punktzahl (Typverwechslung) | 422 | Pass |
@@ -154,6 +154,6 @@ Alle 12 Schwachstellentests bestehen. Keine Schwachstellen gefunden.
 |---------|-----|
 | Alle eingereichten Punktzahlen speichern statt nur den Bestwert | `findScore()`-Prüfung vor INSERT; UPDATE wenn höher |
 | Verwendung von RANK(), das in älteren SQLite-Versionen möglicherweise nicht existiert | `COUNT(*) WHERE score > ?` liefert äquivalenten Rang |
-| IDOR bei Score-DELETE | `$actorId !== $userId` prüfen → 403 |
+| IDOR bei Punktzahl-DELETE | `$actorId !== $userId` prüfen → 403 |
 | Unbegrenzter Limit-Parameter verursacht Tabellenscan | `limit` auf Bereich 1–100 begrenzen |
 | Float/String-Punktzahl wird ohne `is_int()`-Prüfung akzeptiert | `!is_int($score)` lehnt Floats und Strings ab, die beim JSON-Decoding in PHP 8 entstehen |

@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS feedback (
 );
 ```
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Auth | Beschreibung |
 |--------|------|------|-------------|
@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS feedback (
 | `GET` | `/feedback` | Admin | Alle Feedbacks auflisten |
 | `GET` | `/feedback/stats` | Keine | Aggregierte Statistiken |
 
-## Duplikat-Verhinderung
+## Duplikat-Prävention
 
 `UNIQUE (user_id, target)` erzwingt auf DB-Ebene höchstens einen Feedback-Eintrag pro Benutzer und Ziel. Zuvor läuft eine Prüfung auf Anwendungsebene:
 

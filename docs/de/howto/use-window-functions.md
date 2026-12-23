@@ -6,7 +6,7 @@ SQLite unterstützt Fensterfunktionen seit **3.25.0** (2018). NENE2 nutzt die mi
 
 Sie führen sie über `DatabaseQueryExecutorInterface::fetchAll()` aus wie jede andere Leseabfrage — eine spezielle Framework-Unterstützung muss nicht eingerichtet werden.
 
-**Voraussetzung**: Sie haben ein Repository, das auf `DatabaseQueryExecutorInterface` basiert. Siehe [Datenbankgestützten Endpunkt hinzufügen](add-database-endpoint.md).
+**Voraussetzung**: Sie haben ein Repository, das auf `DatabaseQueryExecutorInterface` basiert. Siehe [Datenbankendpunkt hinzufügen](add-database-endpoint.md).
 
 ---
 
@@ -171,15 +171,15 @@ public function topRankedByGame(string $game): array
 }
 ```
 
-PDO kann Spaltenwerte je nach Treiber und Spaltentyp als Zeichenketten zurückgeben; casten Sie sie daher innerhalb des Mappers (`(int)`, `(float)`) — das Fensterfunktions-Ergebnis (`rank`, `running_total`) ist keine Ausnahme.
+PDO kann Spaltenwerte je nach Treiber und Spaltentyp als Strings zurückgeben; casten Sie sie daher innerhalb des Mappers (`(int)`, `(float)`) — das Fensterfunktions-Ergebnis (`rank`, `running_total`) ist keine Ausnahme.
 
 ---
 
 ## Tücken
 
-- **`WHERE` kann Fenster-Aliase nicht sehen** — in einer äußeren Abfrage/CTE filtern (§5).
-- **Standardrahmen ist `RANGE`, nicht `ROWS`** — bei laufenden Summen explizit `ROWS UNBOUNDED PRECEDING` verwenden (§3).
-- **`LAG`/`LEAD` geben `NULL` an den Rändern zurück** — einen Standardwert übergeben oder auf einen typisierten Wert abbilden (§4).
+- **`WHERE` kann Fenster-Aliase nicht sehen** — in einer äußeren Abfrage/CTE filtern (5).
+- **Standardrahmen ist `RANGE`, nicht `ROWS`** — bei laufenden Summen explizit `ROWS UNBOUNDED PRECEDING` verwenden (3).
+- **`LAG`/`LEAD` geben `NULL` an den Rändern zurück** — einen Standardwert übergeben oder auf einen typisierten Wert abbilden (4).
 - **Portabilität** — die obige Syntax ist Standard und läuft auf SQLite 3.25+, MySQL 8.0+ und PostgreSQL. Wenn Sie ein älteres MySQL (5.7) unterstützen müssen, sind Fensterfunktionen nicht verfügbar; greifen Sie auf einen Self-Join zurück oder berechnen Sie in PHP.
 - **Die `ORDER BY`-Spalten indexieren** — `PARTITION BY` / `ORDER BY` eines Fensters profitieren von denselben Indizes wie eine normale Sortierung.
 
@@ -189,4 +189,4 @@ PDO kann Spaltenwerte je nach Treiber und Spaltentyp als Zeichenketten zurückge
 
 - [Datenbanktransaktionen verwenden](use-transactions.md) — atomare mehrstufige Schreibvorgänge
 - [Bestenlisten-Rangbildung](leaderboard-ranking.md) — ein Produktrezept, das auf Rangbildung aufbaut
-- [Datenbankgestützten Endpunkt hinzufügen](add-database-endpoint.md) — Verdrahtung von Repository und Executor
+- [Datenbankendpunkt hinzufügen](add-database-endpoint.md) — Verdrahtung von Repository und Executor

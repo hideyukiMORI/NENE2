@@ -273,10 +273,10 @@ exclusives. Choisissez celle qui correspond à votre modèle d'accès :
 | Stratégie | Paramètre | À utiliser quand |
 |---|---|---|
 | Liste de blocage (la plus courante) | `$excludedPaths` | Toutes les routes exigent l'auth **sauf** une courte liste de routes publiques |
-| Liste d'autorisation | `$protectedPaths` | Seul un ensemble fixe et connu de routes exige l'auth |
-| Liste d'autorisation par préfixe | `$protectedPathPrefixes` | Tout un sous-arbre de chemins exige l'auth (p. ex. `/me/`, `/admin/`) |
+| Liste blanche | `$protectedPaths` | Seul un ensemble fixe et connu de routes exige l'auth |
+| Liste blanche par préfixe | `$protectedPathPrefixes` | Tout un sous-arbre de chemins exige l'auth (ex. `/me/`, `/admin/`) |
 
-**Exemple de liste d'autorisation par préfixe** — protéger tous les chemins sous `/me/` sans les
+**Exemple de liste blanche par préfixe** — protéger tous les chemins sous `/me/` sans les
 énumérer un par un :
 
 ```php
@@ -317,7 +317,7 @@ $router->get('/tasks', function (ServerRequestInterface $request) use ($listTask
 
 ## Étape 6 — Retourner 403 pour les ressources d'autres utilisateurs
 
-Les vérifications de propriété relèvent du use case, pas du middleware :
+Les vérifications de propriété relèvent du cas d'usage, pas du middleware :
 
 ```php
 final class GetTaskUseCase
@@ -336,7 +336,7 @@ final class GetTaskUseCase
 }
 ```
 
-Associez `AccessDeniedException` au code 403 avec un gestionnaire d'exception de domaine :
+Associez `AccessDeniedException` au code 403 avec un gestionnaire d'exceptions de domaine :
 
 ```php
 use Nene2\Error\DomainExceptionHandlerInterface;

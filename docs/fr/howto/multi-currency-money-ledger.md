@@ -6,7 +6,7 @@ Ce guide présente une API de grand livre crédit/débit qui stocke les montants
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
@@ -49,7 +49,7 @@ $total = 10 + 20;     // int(30) — toujours exact
 
 Les montants monétaires stockés comme `FLOAT` accumulent des erreurs d'arrondi au fil des additions et ne peuvent pas être comparés de façon fiable avec `===`. Les unités mineures entières (centimes pour USD/EUR, yen pour JPY) sont toujours exactes. La conversion d'affichage (`$cents / 100.0`) n'a lieu qu'à la sérialisation, pas dans la logique métier.
 
-**Mise en garde** : `JPY` et les devises similaires sans décimale stockent les unités entières comme "centimes" (c.-à-d., ¥1000 = 1000 centimes). `formatDecimal()` dans ce FT utilise toujours 2 décimales ; une implémentation en production devrait rechercher le nombre de décimales de la devise.
+**Mise en garde** : `JPY` et les devises similaires sans décimale stockent les unités entières comme « centimes » (c.-à-d., ¥1000 = 1000 centimes). `formatDecimal()` dans ce FT utilise toujours 2 décimales ; une implémentation en production devrait rechercher le nombre de décimales de la devise.
 
 ---
 
@@ -188,7 +188,7 @@ Solde EUR : 500.00 − 200.00 = 300.00 EUR. Solde USD : 1500.00 − 750.00 = 750
 
 ---
 
-## Comparaison de designs
+## Comparaison des conceptions
 
 | Approche de stockage | Précision | Compromis |
 |---|---|---|
@@ -197,7 +197,7 @@ Solde EUR : 500.00 − 200.00 = 300.00 EUR. Solde USD : 1500.00 − 750.00 = 750
 | `FLOAT`/`REAL` | Imprécis | Ne jamais utiliser pour l'argent — les erreurs d'arrondi s'accumulent |
 | `TEXT` ("10.50") | N/A | Le tri et la somme nécessitent un cast ; pas d'arithmétique en SQL |
 
-Stocker les centimes en `INTEGER` est l'approche sûre la plus simple pour les APIs basées sur SQLite. Pour MySQL/PostgreSQL, `DECIMAL(19,4)` est plus conventionnel.
+Stocker les centimes en `INTEGER` est l'approche sûre la plus simple pour les API basées sur SQLite. Pour MySQL/PostgreSQL, `DECIMAL(19,4)` est plus conventionnel.
 
 ---
 

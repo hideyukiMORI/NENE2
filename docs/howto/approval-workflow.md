@@ -17,7 +17,7 @@ backed enum using an `allowedTransitions()` method.
 
 ---
 
-## Workflow states
+## State machine
 
 ```
 Draft ──submit──▶ Submitted ──review──▶ UnderReview
@@ -79,7 +79,7 @@ Adding a new allowed transition means updating only `allowedTransitions()`.
 
 ---
 
-## Routes
+## Endpoints
 
 | Method | Path                          | Description                            |
 |--------|-------------------------------|----------------------------------------|

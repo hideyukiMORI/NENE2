@@ -11,7 +11,7 @@
 - ラインアイテム（SKU + 数量 + 単価）付きの注文作成
 - アイテムからの合計金額の自動計算
 - ステータスライフサイクル: `pending → confirmed → shipped → delivered`。`cancelled` には `delivered` より前のどの状態からも遷移可能
-- ユーザースコープの IDOR 保護（注文の存在を隠すために 403 ではなく 404 を返す）
+- ユーザースコープの IDOR 防止（注文の存在を隠すために 403 ではなく 404 を返す）
 - 他のユーザーのリソースを操作するための管理者オーバーライド
 - 競合検出付きのアトミックなキャンセル（`cancelled` または `delivered` の注文はキャンセル不可）
 
@@ -43,8 +43,8 @@ CREATE INDEX IF NOT EXISTS idx_orders_user ON orders (user_id, id DESC);
 | メソッド | パス | 説明 |
 |--------|------|-------------|
 | `POST` | `/orders` | アイテム付きで注文を作成する |
-| `GET` | `/orders/{id}` | アイテム付きで注文を取得する（オーナーまたは管理者） |
-| `POST` | `/orders/{id}/cancel` | 注文をキャンセルする（オーナーまたは管理者） |
+| `GET` | `/orders/{id}` | アイテム付きで注文を取得する（所有者または管理者） |
+| `POST` | `/orders/{id}/cancel` | 注文をキャンセルする（所有者または管理者） |
 | `GET` | `/users/{userId}/orders` | ユーザーの注文を一覧表示する（本人または管理者） |
 
 ## アイテムバリデーション
@@ -79,12 +79,12 @@ public function create(int $userId, string $note, array $items): array
 /** @return 'not_found'|'not_cancellable'|'ok' */
 public function cancel(int $id, int $userId, bool $isAdmin): string
 {
-    // 別のユーザーには 'not_found' を返す（IDOR 保護）
+    // 別のユーザーには 'not_found' を返す（IDOR 防止）
     // cancelled/delivered の注文には 'not_cancellable' を返す
 }
 ```
 
-## IDOR 保護
+## IDOR 防止
 
 ユーザースコープのエンドポイントは、ユーザーが他のユーザーのリソースにアクセスした場合に `404`（`403` ではなく）を返します:
 
@@ -114,14 +114,14 @@ return match ($result) {
 
 ## セキュリティパターン
 
-- **管理者フェイルクローズド**: `hash_equals()` の前に `if ($this->adminKey === '') return false;`
+- **管理者フェイルクローズ**: `hash_equals()` の前に `if ($this->adminKey === '') return false;`
 - **`ctype_digit()`**: パスとヘッダーの ID に対する ReDoS セーフな整数バリデーション
 - **`is_int()`**: 厳密な型チェック — JSON として渡された float（例: `1.5`）を拒否
 - **最大アイテムガード**: 大きすぎるペイロードを防ぐため、1 注文あたり 50 アイテムに制限
 
 ---
 
-## してはいけないこと
+## やってはいけないこと
 
 | アンチパターン | リスク |
 |---|---|

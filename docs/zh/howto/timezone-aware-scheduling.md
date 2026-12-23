@@ -1,6 +1,6 @@
 # 操作指南：时区感知的事件调度
 
-> **FT 参考**：FT286（`NENE2-FT/schedulelog`）— 时区感知调度：UTC 存储 + 本地时间转换，通过 `DateTimeZone::listIdentifiers()` 进行 IANA 时区验证，`InvalidTimezoneException`，动态 `?timezone` 查询参数，19 tests / 39 assertions 全部 PASS。
+> **FT 参考**：FT286（`NENE2-FT/schedulelog`）——时区感知调度：UTC 存储 + 本地时间转换，通过 `DateTimeZone::listIdentifiers()` 进行 IANA 时区校验，`InvalidTimezoneException`，动态 `?timezone` 查询参数，19 个测试 / 39 个断言 PASS。
 
 本指南展示如何构建一个将时间存储为 UTC 并以客户端请求的任何时区呈现的事件调度 API。
 
@@ -28,15 +28,15 @@ CREATE TABLE IF NOT EXISTS events (
 
 ## 端点
 
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |------|------|------|
 | `POST` | `/events` | 创建事件（时区 + 本地开始时间 → UTC） |
 | `GET` | `/events` | 列出事件（可选 `?timezone=America/New_York`） |
 | `GET` | `/events/{id}` | 获取事件（可选 `?timezone=`） |
 
-## IANA 时区验证
+## IANA 时区校验
 
-PHP 的 `DateTimeZone` 构造函数会静默接受某些无效标识符。需要显式验证：
+PHP 的 `DateTimeZone` 构造函数会静默接受某些无效标识符。需要显式校验：
 
 ```php
 final class TimezoneConverter
@@ -50,7 +50,7 @@ final class TimezoneConverter
         }
 
         // PHP 在某些版本中接受无效缩写（如 "EST"）——
-        // 需要明确对照标准 IANA 列表进行验证。
+        // 需要明确对照标准 IANA 列表进行校验。
         $valid = \DateTimeZone::listIdentifiers();
         if (!in_array($ianaTimezone, $valid, true)) {
             throw new InvalidTimezoneException("Unknown timezone: $ianaTimezone");
@@ -144,13 +144,13 @@ UTC：     2026-01-20T15:00:00Z
 
 ---
 
-## 不应做的事
+## 反模式
 
 | 反模式 | 风险 |
 |---|---|
 | 不带时区列存储本地时间 | 无法在事后转换为 UTC；夏令时变更后历史数据会产生歧义 |
 | 接受 `EST`、`PST`、`GMT+5` 作为时区 | 缩写有歧义；有些对应多个 IANA 时区；`DateTimeZone::listIdentifiers()` 拒绝这些 |
-| 使用 `new DateTimeZone($tz)` 而不检查 `listIdentifiers()` | PHP 会静默接受某些无效或已废弃的标识符；标准验证能捕获它们 |
+| 使用 `new DateTimeZone($tz)` 而不检查 `listIdentifiers()` | PHP 会静默接受某些无效或已弃用的标识符；标准校验能捕获它们 |
 | 存储 UTC 偏移量（`+09:00`）而非 IANA 名称 | 仅靠偏移量无法处理夏令时；`Asia/Tokyo` 始终是 +9，但 `America/New_York` 会变化 |
 | 按 `start_local` 排序事件 | 本地时间的字典序排序忽略时区差异；始终按 `start_utc` 排序 |
 | 每次查询都转换时区 | 对大型数据集而言代价高昂；考虑缓存或预计算常用视图时区 |

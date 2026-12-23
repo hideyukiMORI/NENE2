@@ -1,4 +1,4 @@
-# Anleitung: Unicode-bewusste Text-API
+# How-to: Unicode-bewusste Text-API
 
 > **FT-Referenz**: FT345 (`NENE2-FT/unicodelog`) — Profil-API mit Unicode-sicherer Validierung: mb_strlen für Zeichenzählung, Null-Byte-Ablehnung, Unterstützung mehrerer Schriftsysteme (Japanisch, Emoji, ZWJ-Sequenzen, Arabisch, gemischt), JSON_UNESCAPED_UNICODE-Behandlung, 22 Tests PASS.
 
@@ -121,7 +121,7 @@ $familyEmoji = "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}";
 
 ## Null-Byte-Ablehnung
 
-Null-Bytes (`\x00`) in Textfeldern sind ein Injektionsvektor — sie können Strings in C-basierten Bibliotheken abschneiden und in manchen Parsern die Validierung umgehen.
+Null-Bytes (`\x00`) in Textfeldern sind ein Injection-Vektor — sie können Strings in C-basierten Bibliotheken abschneiden und in manchen Parsern die Validierung umgehen.
 
 ```php
 POST /profiles  {"name": "Alice\x00Bob", "bio": "test", "tags": []}
@@ -185,9 +185,9 @@ foreach ($rawTags as $i => $tag) {
 $tagsJson = json_encode($tags, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 ```
 
-## JSON-Antwort-Kodierung
+## JSON-Response-Kodierung
 
-NENE2s `JsonResponseFactory` verwendet `json_encode()` mit `JSON_UNESCAPED_UNICODE`. Das bedeutet, dass der rohe Antwort-Body Nicht-ASCII-Zeichen als literales UTF-8 enthält, nicht als `\uXXXX`-Escape-Sequenzen — die dekodierten Werte sind in beiden Fällen identisch.
+NENE2s `JsonResponseFactory` verwendet `json_encode()` mit `JSON_UNESCAPED_UNICODE`. Das bedeutet, dass der rohe Response-Body Nicht-ASCII-Zeichen als literales UTF-8 enthält, nicht als `\uXXXX`-Escape-Sequenzen — die dekodierten Werte sind in beiden Fällen identisch.
 
 ```php
 // Roh-Antwort-Body:
@@ -203,7 +203,7 @@ Clients, die Standard-JSON-Parser verwenden, sehen die korrekten Unicode-Werte. 
 
 ## Schwachstellenbewertung
 
-### V-01 — Null-Byte-Injektion ✅ SAFE
+### V-01 — Null-Byte-Injection ✅ SAFE
 
 **Risiko**: Null-Bytes (`\x00`) können die C-String-Verarbeitung in manchen PHP-Erweiterungen abschneiden, Validierung umgehen oder unerwartetes Verhalten bei nachgelagerten Konsumenten erzeugen.
 **Befund**: SAFE — Explizite `str_contains($value, "\x00")`-Prüfung lehnt alle Null-Bytes in `name`, `bio` und jedem Tag vor der Speicherung ab. Gibt 422 zurück.
@@ -217,7 +217,7 @@ Clients, die Standard-JSON-Parser verwenden, sehen die korrekten Unicode-Werte. 
 
 ---
 
-### V-03 — Tag-Array-Injektion ✅ SAFE
+### V-03 — Tag-Array-Injection ✅ SAFE
 
 **Risiko**: Angreifer sendet Nicht-String-Werte im Tags-Array (Integer, Objekte, Arrays), um Typverwechslung in nachgelagertem Code auszunutzen.
 **Befund**: SAFE — Jedes Tag-Element wird typgeprüft (`is_string()`). Nicht-String-Werte geben 422 zurück. Tag-Anzahl ist ebenfalls auf 10 begrenzt.
@@ -226,8 +226,8 @@ Clients, die Standard-JSON-Parser verwenden, sehen die korrekten Unicode-Werte. 
 
 ### V-04 — SQL-Injection via Unicode-Payload ✅ SAFE
 
-**Risiko**: Angreifer sendet SQL-Schlüsselwörter oder Injektions-Strings als Unicode-Namen/Bio/Tags, in der Hoffnung, dass Encoding-Normalisierung oder Dekodierung den String in etwas Gefährliches verwandelt.
-**Befund**: SAFE — Alle Abfragen verwenden PDO-Prepared-Statements. Der Teststring `"'; DROP TABLE profiles; --"` wird unverändert gespeichert, nicht als SQL interpretiert. Die Tabelle existiert weiterhin, und Anfragen liefern nach einem solchen Schreibvorgang weiterhin 200.
+**Risiko**: Angreifer sendet SQL-Schlüsselwörter oder Injection-Strings als Unicode-Namen/Bio/Tags, in der Hoffnung, dass Encoding-Normalisierung oder Dekodierung den String in etwas Gefährliches verwandelt.
+**Befund**: SAFE — Alle Abfragen verwenden PDO-Prepared-Statements. Der Test-String `"'; DROP TABLE profiles; --"` wird unverändert gespeichert, nicht als SQL interpretiert. Die Tabelle existiert weiterhin, und Anfragen liefern nach einem solchen Schreibvorgang weiterhin 200.
 
 ---
 
@@ -245,7 +245,7 @@ Clients, die Standard-JSON-Parser verwenden, sehen die korrekten Unicode-Werte. 
 
 ---
 
-### V-07 — JSON-Antwort-Kodierungs-Leck ✅ SAFE
+### V-07 — JSON-Response-Kodierungs-Leck ✅ SAFE
 
 **Risiko**: Wenn der JSON-Encoder Nicht-ASCII-Bytes unverändert und ohne ordnungsgemäße Content-Type-Charset-Deklaration ausgibt, könnten manche Clients die Kodierung falsch interpretieren.
 **Befund**: SAFE — Antwort hat `Content-Type: application/json; charset=utf-8`, daher ist die literale UTF-8-Ausgabe eindeutig. Clients mit Standard-Parsern erhalten immer korrekte Unicode-Werte.
@@ -259,7 +259,7 @@ Clients, die Standard-JSON-Parser verwenden, sehen die korrekten Unicode-Werte. 
 
 ---
 
-### V-09 — Right-to-Left-Override (RTLO)-Injektion ✅ SAFE
+### V-09 — Right-to-Left-Override (RTLO)-Injection ✅ SAFE
 
 **Risiko**: Angreifer bettet Unicode-Steuerzeichen (U+202E, U+200F) in einen Namen ein, um den angezeigten Text umzukehren und Benutzer der UI zu täuschen.
 **Befund**: SAFE — Die API speichert Text unverändert; die Bereinigung für die Anzeige liegt in der Verantwortung des Frontends. Validierung lehnt Null-Bytes, aber keine anderen Unicode-Steuerzeichen ab. Für Admin-UIs U+202E, U+200F, U+2066–U+2069 (Zeichen zur Richtungssteuerung) vor dem Rendern entfernen oder escapen.
@@ -277,15 +277,15 @@ Clients, die Standard-JSON-Parser verwenden, sehen die korrekten Unicode-Werte. 
 
 | ID | Schwachstelle | Befund |
 |----|---------------|--------|
-| V-01 | Null-Byte-Injektion | ✅ SAFE |
+| V-01 | Null-Byte-Injection | ✅ SAFE |
 | V-02 | Byte-Count-Überlauf via Multi-Byte-Zeichen | ✅ SAFE |
-| V-03 | Tag-Array-Typ-Injektion | ✅ SAFE |
+| V-03 | Tag-Array-Typ-Injection | ✅ SAFE |
 | V-04 | SQL-Injection via Unicode-Payload | ✅ SAFE |
 | V-05 | Homograph / visuell identischer Name | ⚠️ EXPOSED |
 | V-06 | Überdimensioniertes Tags-Array DoS | ✅ SAFE |
-| V-07 | JSON-Antwort-Kodierungs-Leck | ✅ SAFE |
+| V-07 | JSON-Response-Kodierungs-Leck | ✅ SAFE |
 | V-08 | ZWJ-Sequenz-Längen-Umgehung | ✅ SAFE |
-| V-09 | RTLO-Richtungs-Override-Injektion | ✅ SAFE |
+| V-09 | RTLO-Richtungs-Override-Injection | ✅ SAFE |
 | V-10 | Unicode-Normalisierungs-Kollision | ✅ SAFE |
 
 **9 SAFE, 1 EXPOSED** — V-05 (Homograph-Angriff) ist eine bekannte Einschränkung. Bei Namensfeldern mit hohen Vertrauensanforderungen lässt sich das Risiko durch `Normalizer::normalize()` + Confusable-Erkennung mindern.
@@ -294,11 +294,11 @@ Clients, die Standard-JSON-Parser verwenden, sehen die korrekten Unicode-Werte. 
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | `strlen($name) > 50` für Zeichenlimit | Lehnt eine gültige japanische Eingabe mit 50 Zeichen ab (150 Bytes); würde man das Limit zum Ausgleich auf 150 Bytes anheben, wären 150 ASCII-Zeichen zulässig |
 | Keine Null-Byte-Prüfung | `"Alice\x00Bob"` kann in C-String-Kontexten als `"Alice"` gespeichert werden; umgeht Eindeutigkeits-Prüfungen |
 | `preg_match('/^\w+$/', $name)` für Unicode-Namen | `\w` ist nur ASCII in PHP ohne das `u`-Flag; lehnt alle Nicht-ASCII-Eingaben ab |
 | Annehmen, dass eine ZWJ-Sequenz als ein Zeichen zählt | `mb_strlen` zählt jede ZWJ-Sequenz als mehrere Codepoints; das ist erwartetes Verhalten |
-| Tags als kommagetrennte Zeichenkette speichern | Lässt sich nicht zuverlässig aufteilen, wenn Tag-Werte Kommas enthalten; JSON-Array verwenden |
+| Tags als kommagetrennter String speichern | Lässt sich nicht zuverlässig aufteilen, wenn Tag-Werte Kommas enthalten; JSON-Array verwenden |
 | Tags als JSON-String statt Array zurückgeben | Clients müssen doppelt dekodieren; gespeichertes JSON immer vor der Antwort dekodieren |

@@ -146,7 +146,7 @@ Das Audit-Log hat keine Lösch- oder Aktualisierungsroute. Einträge sind dauerh
 
 ---
 
-### V-05 — Rollenerhöhung: beliebiger X-Role-Header ✅ SAFE
+### V-05 — Rechteausweitung: beliebiger X-Role-Header ✅ SAFE
 
 **Risiko**: `X-Role: superuser` oder `X-Role: ADMIN` senden, um die Maskierung zu umgehen.
 **Befund**: SAFE — nur der genaue String `'admin'` gewährt Rohzugriff: `if ($role === 'admin')`. Jeder andere Wert führt zur maskierten Antwort.
@@ -156,7 +156,7 @@ Das Audit-Log hat keine Lösch- oder Aktualisierungsroute. Einträge sind dauerh
 ### V-06 — Admin ohne X-Accessor-Header ✅ SAFE
 
 **Risiko**: Admin greift auf Rohdaten ohne X-Accessor zu, um den Audit-Trail zu umgehen.
-**Befund**: SAFE — `if ($accessor === '') return 403`. Admin-Zugriff erfordert einen nicht-leeren Accessor-Identifier.
+**Befund**: SAFE — `if ($accessor === '') return 403`. Admin-Zugriff erfordert einen nicht leeren Accessor-Identifier.
 
 ---
 
@@ -177,7 +177,7 @@ Das Audit-Log hat keine Lösch- oder Aktualisierungsroute. Einträge sind dauerh
 ### V-09 — Extrem lange Eingabe führt nicht zum Absturz ✅ SAFE
 
 **Risiko**: Ein Name mit 10.000 Zeichen verursacht DB-Fehler oder Speichererschöpfung.
-**Befund**: SAFE — SQLite TEXT hat kein Längenlimit; die Anwendung speichert und maskiert ohne Absturz. In der Produktion ein Längenlimit hinzufügen (z.B. 500 Zeichen).
+**Befund**: SAFE — SQLite TEXT hat kein Längenlimit; die Anwendung speichert und maskiert ohne Absturz. In der Produktion ein Längenlimit hinzufügen (z. B. 500 Zeichen).
 
 ---
 
@@ -210,7 +210,7 @@ Das Audit-Log hat keine Lösch- oder Aktualisierungsroute. Einträge sind dauerh
 | V-02 | SQL-Injection im Namen | ✅ SAFE |
 | V-03 | SQL-Injection in E-Mail | ✅ SAFE |
 | V-04 | IDOR: Nicht-Admin liest Roh-PII | ✅ SAFE |
-| V-05 | Rollenerhöhung via X-Role-Header | ✅ SAFE |
+| V-05 | Rechteausweitung via X-Role-Header | ✅ SAFE |
 | V-06 | Admin ohne X-Accessor | ✅ SAFE |
 | V-07 | Audit-Log für Nicht-Admins zugänglich | ✅ SAFE |
 | V-08 | Verhalten bei nicht existierendem Kunden | ✅ SAFE |
@@ -226,7 +226,7 @@ Standardmäßige Maskierung, obligatorischer Accessor-Audit, strenge Rollenprüf
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | Roh-PII standardmäßig zurückgeben | Jeder authentifizierte Benutzer liest vollständige E-Mail/Telefon/Name |
 | Groß-/Kleinschreibungsunabhängige Rollenprüfung (`strtolower`) ohne explizite Allowlist | `ADMIN`, `Admin`, `aDmIn` würden alle durchgehen; nur den exakten erwarteten String akzeptieren |

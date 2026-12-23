@@ -1,8 +1,8 @@
 # 操作指南：带 SSRF 防护的 URL 短链服务
 
-> **FT 参考**：FT337（`NENE2-FT/shortlog`）— 带 SSRF 阻断的 URL 短链服务（私有 IP、回环、链路本地、危险 scheme），slug 验证、批量赋值防护、ISO 8601 日期验证、ReDoS 安全的 limit 解析，50+ tests 全部 PASS。
+> **FT 参考**：FT337（`NENE2-FT/shortlog`）——带 SSRF 阻断的 URL 短链服务（私有 IP、回环、链路本地、危险 scheme），slug 校验、批量赋值防护、ISO 8601 日期校验、ReDoS 安全的 limit 解析，50+ 个测试 PASS。
 
-本指南展示如何构建一个只接受安全公开 URL 的 URL 短链服务，同时验证 slug、防止批量赋值，并防范服务器端请求伪造（SSRF）。
+本指南展示如何构建一个只接受安全公开 URL 的 URL 短链服务，同时校验 slug、防止批量赋值，并防范服务器端请求伪造（SSRF）。
 
 ## 数据库结构
 
@@ -20,7 +20,7 @@ CREATE TABLE links (
 
 ## 端点
 
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |------|------|------|
 | `POST` | `/links` | 创建短链 |
 | `GET` | `/links` | 列出自己的链接 |
@@ -65,7 +65,7 @@ POST /links  {"slug": "my-link"}  // 已存在
 → 409
 ```
 
-## Slug 验证
+## Slug 校验
 
 ```
 有效：小写字母、数字、连字符、下划线
@@ -83,7 +83,7 @@ POST /links  {"slug": "my slug"}      → 422  // 不允许空格
 POST /links  {"slug": 42}             → 422  // 类型必须是字符串（VULN-B）
 ```
 
-## URL 验证
+## URL 校验
 
 ```php
 POST /links  {"original_url": ""}              → 422  // 空
@@ -199,7 +199,7 @@ POST /links
 
 只接受请求体中的 `original_url`、`slug` 和 `expires_at`。永远不要从请求体读取 `click_count`、`created_at` 或 `user_id`。
 
-## ISO 8601 日期验证
+## ISO 8601 日期校验
 
 ```php
 // 无效的日历日期
@@ -211,7 +211,7 @@ POST /links  {"expires_at": "2030-06-01T00:00:00+25:00"}  → 422  // +25:00 偏
 POST /links  {"expires_at": "2030-06-01T00:00:00+09:00"}  → 201  ✅
 ```
 
-验证模式：使用 `DateTimeImmutable::createFromFormat()` 解析并验证往返一致性：
+校验模式：使用 `DateTimeImmutable::createFromFormat()` 解析并校验往返一致性：
 
 ```php
 $dt = DateTimeImmutable::createFromFormat(DATE_RFC3339, $value);
@@ -220,7 +220,7 @@ if ($dt === false) return false;
 return $dt->format(DATE_RFC3339) === $value;
 ```
 
-## ReDoS 安全的 Limit 验证
+## ReDoS 安全的 Limit 校验
 
 ```php
 // ctype_digit 为 O(n) — 不受 ReDoS 影响
@@ -243,7 +243,7 @@ X-User-Id: 2
 
 ---
 
-## 不应做的事
+## 反模式
 
 | 反模式 | 风险 |
 |---|---|
@@ -252,6 +252,6 @@ X-User-Id: 2
 | 允许 `javascript:` scheme | 在任何跟随该重定向的浏览器中通过短链实现 XSS |
 | 允许 `file://` scheme | 如果短链服务在创建时抓取该 URL，就会读取 `/etc/passwd` |
 | 从请求体接受 `click_count` | 攻击者虚增点击指标 |
-| 无 slug 长度/字符集限制 | `slug = "' OR 1=1--"` 会通过验证并进入 SQL |
-| 使用正则 `/^\d+$/` 进行 limit 验证 | 接受任意长度的数字字符串，在 `(int)` 转换时溢出 |
+| 无 slug 长度/字符集限制 | `slug = "' OR 1=1--"` 会通过校验并进入 SQL |
+| 使用正则 `/^\d+$/` 进行 limit 校验 | 接受任意长度的数字字符串，在 `(int)` 转换时溢出 |
 | 从请求体接受 `created_at` | 时间篡改破坏审计跟踪 |

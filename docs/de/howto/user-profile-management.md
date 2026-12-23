@@ -2,7 +2,7 @@
 
 Für Benutzer sichtbare Profildaten speichern und aktualisieren: Anzeigename, Bio und Avatar-URL. Die Profilerstellung erfolgt getrennt von der Benutzererstellung — Benutzer existieren zuerst, dann wird ein Profil einmalig erstellt und danach direkt aktualisiert.
 
-## Überblick
+## Übersicht
 
 Eine Profilverwaltungs-API umfasst:
 - **Benutzer erstellen** — E-Mail-basierte Benutzerregistrierung (ein Profil pro Benutzer)
@@ -10,7 +10,7 @@ Eine Profilverwaltungs-API umfasst:
 - **Profil abrufen** — Aktuelle Profildaten abrufen
 - **Profil aktualisieren** — Profilfelder ersetzen (Eigentümerschaft wird durchgesetzt)
 
-## Datenbankschema
+## Schema
 
 ```sql
 CREATE TABLE users (
@@ -84,7 +84,7 @@ final readonly class UserProfile
 
 `mb_strlen()` statt `strlen()` für die korrekte Verarbeitung von Mehrbyte-Zeichen (UTF-8) verwenden.
 
-## Eigentümerschaftsprüfung
+## Eigentümerprüfung
 
 Der `PUT /users/{userId}/profile`-Endpunkt verwendet einen `X-User-Id`-Header zur Identifikation des anfragenden Akteurs. In der Produktion durch einen JWT-Claim ersetzen:
 
@@ -126,7 +126,7 @@ Dies verhindert, dass ein zweiter `POST /users/{userId}/profile` ein vorhandenes
 | Eigentümerschaft | `X-User-Id`-Header (in Produktion durch JWT-Claim ersetzen) |
 | Ein Profil pro Benutzer | `UNIQUE (user_id)` DB-Constraint + 409-Prüfung im Handler |
 
-## Routenübersicht
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |---------|------|--------------|

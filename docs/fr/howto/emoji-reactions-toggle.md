@@ -2,11 +2,11 @@
 
 > **Référence FT** : FT263 (`NENE2-FT/reactionlog`) — Réactions emoji : bascule (ajout/suppression), compteurs groupés, liste de réactions par utilisateur
 
-Démontre une API de réactions où chaque utilisateur peut réagir à n'importe quelle cible (post, commentaire, etc.) avec n'importe quel emoji ou type de réaction. Un seul endpoint `PUT` bascule la réaction : il l'ajoute si elle est absente et la supprime si elle est déjà présente. Les compteurs groupés par type de réaction sont retournés dans une requête de résumé. Une contrainte `UNIQUE` composite impose une seule réaction par utilisateur et par type sur chaque cible, et `DatabaseConstraintException` gère les conditions de concurrence entre bascules simultanées.
+Démontre une API de réactions où chaque utilisateur peut réagir à n'importe quelle cible (post, commentaire, etc.) avec n'importe quel emoji ou type de réaction. Un seul endpoint `PUT` bascule la réaction : il l'ajoute si elle est absente et la supprime si elle est déjà présente. Les compteurs groupés par type de réaction sont retournés dans une requête de résumé. Une contrainte `UNIQUE` composite impose une seule réaction par utilisateur et par type sur chaque cible, et `DatabaseConstraintException` gère les conditions de course entre bascules simultanées.
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode   | Chemin                                               | Description                              |
 |-----------|------------------------------------------------------|------------------------------------------|
@@ -73,7 +73,7 @@ public function toggle(string $targetId, string $targetType, string $reactionTyp
 1. `SELECT` pour vérifier si la réaction existe.
 2. Si trouvée : `DELETE` → retourner `false` (supprimée).
 3. Si non trouvée : `INSERT` → retourner `true` (ajoutée).
-4. Si l'`INSERT` échoue avec une violation UNIQUE (`DatabaseConstraintException`) : une requête concurrente a inséré la même ligne entre notre `SELECT` et notre `INSERT`. Traiter cela comme "supprimé" (la bascule concurrente a gagné) → retourner `false`.
+4. Si l'`INSERT` échoue avec une violation UNIQUE (`DatabaseConstraintException`) : une requête concurrente a inséré la même ligne entre notre `SELECT` et notre `INSERT`. Traiter cela comme « supprimé » (la bascule concurrente a gagné) → retourner `false`.
 
 **Pourquoi `SELECT` puis `INSERT` ?** Une alternative consiste à utiliser `INSERT OR IGNORE` et à vérifier `changes() == 0` pour détecter le cas où la ligne existait déjà. L'approche `SELECT` explicite rend l'intention plus claire et produit une valeur de retour plus propre (ajouté vs supprimé) sans nécessiter de requête ultérieure.
 
@@ -186,10 +186,10 @@ L'endpoint retourne 404 si aucune réaction correspondante n'a été trouvée (`
 
 La contrainte `UNIQUE(target_id, target_type, reaction_type, user_id)` :
 - **Rôle principal** : empêche les réactions en double au niveau DB.
-- **Avantage secondaire** : intercepte les conditions de concurrence qui échappent à la vérification `SELECT`.
+- **Avantage secondaire** : intercepte les conditions de course qui échappent à la vérification `SELECT`.
 - **Logique applicative** : `toggle()` capture `DatabaseConstraintException` et le traite comme une suppression.
 
-Sans la contrainte, une condition de course entre deux requêtes `PUT` concurrentes du même utilisateur insérerait deux lignes identiques. La contrainte et le gestionnaire d'exception maintiennent l'invariant (une ligne par utilisateur et par type de réaction) même en cas de concurrence.
+Sans la contrainte, une condition de course entre deux requêtes `PUT` concurrentes du même utilisateur insérerait deux lignes identiques. La contrainte et le gestionnaire d'exceptions maintiennent l'invariant (une ligne par utilisateur et par type de réaction) même en cas de concurrence.
 
 ---
 
@@ -201,7 +201,7 @@ Sans la contrainte, une condition de course entre deux requêtes `PUT` concurren
 | Identité de réaction | Clé composite à 4 colonnes | Aucune table séparée de types de réaction n'est nécessaire |
 | `target_type` | Paramètre de chemin | Permet à un endpoint de servir plusieurs types d'entités |
 | `user_id` dans le corps de requête | Champ requis | Évite d'avoir besoin d'un middleware d'auth pour ce FT |
-| `user_id` dans le résumé | Paramètre de requête | Optionnel — le résumé est public ; le détail par utilisateur est opt-in |
+| `user_id` dans le résumé | Paramètre de requête | Facultatif — le résumé est public ; le détail par utilisateur est opt-in |
 
 ---
 

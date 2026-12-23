@@ -38,7 +38,7 @@ Wenn ein API-Aufruf fehlschlägt, erhält der Agent eine Problem-Details-Antwort
 Der MCP-Server ruft dieselben Routen auf wie ein Browser, eine Testsuite oder ein curl-Befehl. Das bedeutet:
 
 - OpenAPI-Tests validieren das über MCP erreichbare Verhalten.
-- Das Request-Logging erfasst MCP-Operationen neben den Requests von Menschen.
+- Das Request-Logging erfasst MCP-Operationen neben den Anfragen von Menschen.
 - Für die MCP-Pfade sind keine separaten Datenbanktests nötig.
 
 ## Warum gerade MCP?
@@ -60,7 +60,7 @@ Jedes MCP-Tool von NENE2 hat eine explizite Sicherheitsstufe:
 
 Mit `read`-Tools zu beginnen und `write`-Tools nur bei ausdrücklich festgelegtem Umfang hinzuzufügen, verringert das Risiko unbeabsichtigter Zustandsänderungen durch einen Agenten.
 
-## Weiterführende Informationen
+## Verwandte Themen
 
 - `docs/integrations/mcp-tools.md` — Richtlinie zum Tool-Katalog
 - `docs/integrations/local-mcp-server.md` — den lokalen Server betreiben

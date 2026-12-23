@@ -7,7 +7,7 @@
 
 ---
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 描述 |
 |------|------|------|
@@ -151,7 +151,7 @@ private function parseDateRange(ServerRequestInterface $request): array
 
 ---
 
-## VULN——漏洞评估（FT243）
+## 漏洞评估（FT243）
 
 ### V-01 — 无认证：任何人都可以记录事件
 
@@ -173,7 +173,7 @@ private function parseDateRange(ServerRequestInterface $request): array
 
 ---
 
-### V-03 — `user_id` 由用户提供：无身份验证
+### V-03 — `user_id` 由用户提供：无认证
 
 **风险**：`user_id` 直接从请求体获取，不要求调用者证明其拥有该身份。
 
@@ -211,7 +211,7 @@ GET /events/by-property?key=x%22%5D+OR+1%3D1+--&value=y
 ```
 变为：`json_extract(properties, '$.x"] OR 1=1 --')`——SQLite 将路径参数解释为传递给 `json_extract` 的字符串字面量，而非 SQL。该路径不作为 SQL 执行——它由 SQLite 的 JSON 函数作为字符串处理。无效路径返回 `NULL`，因此查询不返回任何行而非所有行。
 
-**观察**：`json_extract()` 将整个第二个参数视为路径表达式。格式错误的路径（`$.x"] OR 1=1 --`）对每一行返回 `NULL`——没有 SQL 注入。但该行为依赖于 SQLite 的 JSON 实现——纵深防御方法是用 `preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $key)` 验证 `$propertyKey`。
+**观察**：`json_extract()` 将整个第二个参数视为路径表达式。格式错误的路径（`$.x"] OR 1=1 --`）对每一行返回 `NULL`——没有 SQL 注入。但该行为依赖于 SQLite 的 JSON 实现——纵深防御方法是用 `preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $key)` 校验 `$propertyKey`。
 
 **结论**：**PARTIALLY BLOCKED**——SQLite 的 `json_extract()` 会将路径参数隔离在沙盒中。添加显式键校验（`[a-zA-Z_][a-zA-Z0-9_]*`）以实现纵深防御。
 
@@ -259,13 +259,13 @@ GET /stats/per-day?from=2000-01-01%27+OR+%271%27%3D%271&to=2100-01-01
 
 ---
 
-### V-09 — 事件洪水：POST /events 无速率限制
+### V-09 — 事件洪水：POST /events 没有限流
 
-**风险**：采集端点没有速率限制。
+**风险**：采集端点没有限流。
 
 **影响**：单个客户端每秒可以提交数百万个事件，使数据库和存储不堪重负。
 
-**结论**：**EXPOSED**——在写入端点应用 `ThrottleMiddleware` 或每 IP / 每 API 密钥的速率限制。
+**结论**：**EXPOSED**——在写入端点应用 `ThrottleMiddleware` 或每 IP / 每 API 密钥的限流。
 
 ---
 
@@ -279,7 +279,7 @@ GET /stats/per-day?from=2000-01-01%27+OR+%271%27%3D%271&to=2100-01-01
 
 ---
 
-## VULN 总结
+## VULN 汇总
 
 | # | 漏洞 | 结论 |
 |---|------|------|
@@ -291,7 +291,7 @@ GET /stats/per-day?from=2000-01-01%27+OR+%271%27%3D%271&to=2100-01-01
 | V-06 | `event_type` 无白名单/长度限制 | EXPOSED |
 | V-07 | 通过日期范围参数的 SQL 注入 | BLOCKED |
 | V-08 | `properties` JSON blob 无大小限制 | EXPOSED |
-| V-09 | POST /events 无速率限制 | EXPOSED |
+| V-09 | POST /events 没有限流 | EXPOSED |
 | V-10 | 唯一用户数泄露 DAU 指标 | EXPOSED |
 
 **生产前必须修复**：
@@ -301,13 +301,13 @@ GET /stats/per-day?from=2000-01-01%27+OR+%271%27%3D%271&to=2100-01-01
 4. **V-05**——添加 `preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $key)` 校验
 5. **V-06**——添加 `event_type` 最大长度检查（例如 100 个字符）
 6. **V-08**——添加 `properties` 大小限制（例如 64 KB）
-7. **V-09**——在 POST /events 上应用速率限制
+7. **V-09**——在 POST /events 上应用限流
 
 ---
 
 ## 相关操作指南
 
-- [`event-sourcing.md`](event-sourcing.md) ——不可变事件日志模式
-- [`api-usage-metering.md`](api-usage-metering.md) ——带配额执行的计量 API
-- [`quota-management.md`](quota-management.md) ——带 QuotaWindow 的每资源配额
-- [`cursor-pagination.md`](cursor-pagination.md) ——高容量事件信息流的高效分页
+- [`event-sourcing.md`](event-sourcing.md)——不可变事件日志模式
+- [`api-usage-metering.md`](api-usage-metering.md)——带配额执行的计量 API
+- [`quota-management.md`](quota-management.md)——带 QuotaWindow 的每资源配额
+- [`cursor-pagination.md`](cursor-pagination.md)——高容量事件信息流的高效分页

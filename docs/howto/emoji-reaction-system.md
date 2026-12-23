@@ -25,7 +25,7 @@ This guide walks through building a system that lets users react to posts with e
 
 ---
 
-## Database schema
+## Schema
 
 ```sql
 CREATE TABLE reactions (

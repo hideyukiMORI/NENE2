@@ -1,6 +1,6 @@
 # 操作指南：状态机工作流 API
 
-> **FT 参考**：FT349（`NENE2-FT/workflowlog`）— 带硬编码转换映射的状态机工作流实例、响应中的 `allowed_next`、转换历史日志、终态约束、列表中的状态过滤，13 tests 全部 PASS。
+> **FT 参考**：FT349（`NENE2-FT/workflowlog`）——带硬编码转换映射的状态机工作流实例、响应中的 `allowed_next`、转换历史日志、终态约束、列表中的状态过滤，13 个测试 PASS。
 
 本指南展示如何使用状态机构建工作流引擎：定义允许的状态转换，创建工作流实例，驱动实例在各状态间流转（并记录操作者），并记录完整的转换历史。
 
@@ -47,7 +47,7 @@ draft ──┬──► submitted ──┬──► approved ──► fulfill
 
 ## 端点
 
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |------|------|------|
 | `POST` | `/workflows/{workflow}/instances` | 创建工作流实例 |
 | `GET` | `/workflows/{workflow}/instances` | 列出实例 |
@@ -250,7 +250,7 @@ public function transition(int $id, string $toState, string $actor): ?WorkflowIn
 
 ---
 
-## 不应做的事
+## 反模式
 
 | 反模式 | 风险 |
 |---|---|
@@ -258,5 +258,5 @@ public function transition(int $id, string $toState, string $actor): ?WorkflowIn
 | 允许传入任意 `to_state` 而不做白名单检查 | 攻击者可以将状态设置为任意值，绕过工作流逻辑 |
 | 跳过转换日志记录 | 没有审计跟踪；无法重建工作流历史或调试卡住的实例 |
 | 为终态返回非空的 `allowed_next` | 误导调用者；终态的 `allowed_next` 始终为空 |
-| 对无效转换返回 404 | 404 会掩盖"实例未找到"和"转换不允许"之间的区别；后者应使用 409 |
+| 对无效转换返回 404 | 404 会掩盖“实例未找到”和“转换不允许”之间的区别；后者应使用 409 |
 | instances 表中无 `workflow` 字段 | 无法区分不同工作流类型的实例；无法跨工作流查询 |

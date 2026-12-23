@@ -1,13 +1,13 @@
 # How-to : API Event Sourcing & CQRS
 
-> **Référence FT** : `NENE2-FT/eventstore` — Journal d'événements append-only avec numéros de séquence par agrégat, types d'événements sur liste blanche, projection de modèle de lecture reconstruite depuis les événements, suivi de solde, 17 tests PASS.
+> **Référence FT** : `NENE2-FT/eventstore` — Journal d'événements en ajout seul avec numéros de séquence par agrégat, types d'événements sur liste blanche, projection de modèle de lecture reconstruite depuis les événements, suivi de solde, 17 tests PASS.
 
 Ce guide montre comment implémenter l'event sourcing : stocker chaque changement d'état comme un événement immuable, calculer l'état courant depuis le journal d'événements, et exposer une projection de modèle de lecture.
 
 ## Schéma
 
 ```sql
--- Journal d'événements append-only — ne jamais UPDATE ou DELETE des lignes
+-- Journal d'événements en ajout seul — ne jamais UPDATE ou DELETE des lignes
 CREATE TABLE domain_events (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,
     aggregate_id   TEXT    NOT NULL,  -- ex. "acc-001"
@@ -43,7 +43,7 @@ const ALLOWED_EVENTS = [
 ];
 ```
 
-Les types d'événements inconnus retournent 422. N'ajouter que des événements qui ont des gestionnaires explicites dans la logique de projection.
+Les types d'événements inconnus retournent 422. N'ajouter que des événements qui ont des handlers explicites dans la logique de projection.
 
 ## Endpoints
 
@@ -232,13 +232,13 @@ private function applyProjection(
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|
 | UPDATE ou DELETE des lignes dans `domain_events` | Détruit la piste d'audit ; les projections deviennent incohérentes avec l'historique |
 | Pas de `UNIQUE(aggregate_id, sequence)` | Les événements dupliqués corrompent la projection lors du rejeu |
 | Stocker le solde calculé dans `domain_events` | L'état dérivé appartient à la projection, pas au journal d'événements |
-| Autoriser des types d'événements arbitraires | La logique de projection n'a pas de gestionnaire → no-op silencieux ou crash |
+| Autoriser des types d'événements arbitraires | La logique de projection n'a pas de handler → no-op silencieux ou crash |
 | Ajouter un événement sans mettre à jour la projection dans la même transaction | Fenêtre d'incohérence entre le journal d'événements et le modèle de lecture |
 | Pas de compteur de séquence par agrégat | Impossible de détecter les lacunes de rejeu ou les conflits entre écritures concurrentes |

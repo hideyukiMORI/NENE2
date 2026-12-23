@@ -2,7 +2,7 @@
 
 **FT179 — isolationlog**
 
-本指南介绍如何在多租户 API 中防止跨租户数据泄露：使用限定范围的 SQL 查询、基于头部的身份标识以及请求体注入防护。
+本指南介绍如何在多租户 API 中防止跨租户数据泄露：使用限定范围的 SQL 查询、基于请求头的身份标识以及请求体注入防护。
 
 ---
 
@@ -57,10 +57,10 @@ DELETE FROM notes WHERE id = ? AND tenant_id = ?
 
 ---
 
-## 基于头部的租户身份
+## 基于请求头的租户身份
 
-使用 `X-Tenant-Id` + `X-User-Id` 头部作为租户范围端点的标识。
-使用 `V::userId()`（ctype_digit + 溢出防护 + > 0）验证两者：
+使用 `X-Tenant-Id` + `X-User-Id` 请求头作为租户范围端点的标识。
+使用 `V::userId()`（ctype_digit + 溢出防护 + > 0）校验两者：
 
 ```php
 private function resolveTenantUser(ServerRequestInterface $request): array
@@ -92,10 +92,10 @@ X-Tenant-Id: 1
 { "content": "Injection", "tenant_id": 99 }
 ```
 
-**永远不要从请求体读取 `tenant_id`。** 始终使用服务器验证的头部值：
+**永远不要从请求体读取 `tenant_id`。** 始终使用服务器校验的请求头值：
 
 ```php
-// ATK-04：永远不读取 body['tenant_id'] — 始终使用来自头部的 $tenantId
+// ATK-04：永远不读取 body['tenant_id'] — 始终使用来自请求头的 $tenantId
 $note = $this->notes->create($tenantId, $userId, $content, date('c'));
 //                            ^^^^^^^^^
 //                            来自 V::userId(X-Tenant-Id)，而非 $body
@@ -117,22 +117,22 @@ if (!$this->tenants->exists($tenantId)) {
 
 ---
 
-## 攻击检查清单（ATK-01 到 ATK-12）
+## 攻击检查清单（ATK-01 至 ATK-12）
 
-| # | 测试 | 预期结果 |
+| # | 测试 | 预期 |
 |---|------|----------|
-| ATK-01 | 无认证头部 | 401 |
-| ATK-02 | 跨租户 GET（IDOR） | 404 — 笔记存在但不属于此租户 |
-| ATK-03 | X-Tenant-Id: `"1"`、`1.5`、`+1`、`1 OR 1=1` | 401 — V::userId 拒绝 |
-| ATK-04 | POST 请求体包含 `tenant_id: 99` | 201 — 请求体 tenant_id 被忽略 |
-| ATK-05 | 跨租户 DELETE | 404 — 笔记未被删除 |
+| ATK-01 | 无认证请求头 | 401 |
+| ATK-02 | 跨租户 GET（IDOR） | 404——笔记存在但不属于此租户 |
+| ATK-03 | X-Tenant-Id: `"1"`、`1.5`、`+1`、`1 OR 1=1` | 401——V::userId 拒绝 |
+| ATK-04 | POST 请求体包含 `tenant_id: 99` | 201——请求体 tenant_id 被忽略 |
+| ATK-05 | 跨租户 DELETE | 404——笔记未被删除 |
 | ATK-06 | X-Tenant-Id: `0`、`-1` | 401 |
 | ATK-07 | X-Tenant-Id: 20 位溢出 | 401 |
 | ATK-08 | 无 X-Admin-Key 创建租户 | 401 |
 | ATK-09 | 错误的 X-Admin-Key | 401 |
 | ATK-10 | 为不存在的租户 ID 创建笔记 | 422 |
 | ATK-11 | 列表：T1 只看到 T1 的笔记，看不到 T2 的 | 通过 SQL WHERE tenant_id 强制执行 |
-| ATK-12 | `?limit=-1`、`?limit=10.5`、20 位 limit | 422 — V::queryInt 防护 |
+| ATK-12 | `?limit=-1`、`?limit=10.5`、20 位 limit | 422——V::queryInt 防护 |
 
 ---
 
@@ -140,7 +140,7 @@ if (!$this->tenants->exists($tenantId)) {
 
 对于跨租户访问尝试，应返回 **404** 而非 403 Forbidden。
 
-- `403` 泄露存在性："资源存在但你无法访问它"
-- `404` 不透露任何信息："此租户没有这样的资源"
+- `403` 泄露存在性：“资源存在但你无法访问它”
+- `404` 不透露任何信息：“此租户没有这样的资源”
 
 这可以防止攻击者枚举其他租户的资源。

@@ -11,7 +11,7 @@ CREATE TABLE webhooks (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     url        TEXT    NOT NULL,
     secret     TEXT    NOT NULL DEFAULT '',
-    events     TEXT    NOT NULL DEFAULT '[]',  -- JSON 配列; 空 = すべてのイベント
+    events     TEXT    NOT NULL DEFAULT '[]',  -- JSON 配列。空 = すべてのイベント
     is_active  INTEGER NOT NULL DEFAULT 1,
     created_at TEXT    NOT NULL
 );
@@ -274,7 +274,7 @@ POST /deliveries/9999/retry
 
 ### ATK-09 — events 配列のオーバーフローによるメモリ枯渇 ✅ SAFE
 
-**攻撃**: 攻撃者が `{"events": [... 10,000 イベントタイプ ...]}` を送信して JSON 解析または保存中にメモリを枯渇させようとする。
+**攻撃**: 攻撃者が `{"events": [... 10,000 イベントタイプ ...]}` を送信して JSON パースまたは保存中にメモリを枯渇させようとする。
 **結果**: SAFE — リクエストサイズ制限ミドルウェア（デフォルト 1 MB）が大きすぎるボディを拒否する。アプリケーションレベルの配列長バリデーション（例: `max: 50 events`）が第 2 のガードを提供する。
 
 ---

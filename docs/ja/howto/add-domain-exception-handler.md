@@ -40,7 +40,7 @@ final readonly class OrderNotFoundExceptionHandler implements DomainExceptionHan
     {
         return $this->probs->create(
             request: $request,        // ← 必須: レスポンスの 'instance' を設定するために使用
-            type: 'not-found',        // ← スラグのみ — ファクトリーがベース URL を先頭に付加する
+            type: 'not-found',        // ← スラッグのみ — ファクトリーがベース URL を先頭に付加する
             title: 'Not Found',
             status: 404,
             detail: $exception->getMessage(),
@@ -49,17 +49,17 @@ final readonly class OrderNotFoundExceptionHandler implements DomainExceptionHan
 }
 ```
 
-### よくある間違い
+### よくある落とし穴
 
 **`$request` の欠落** — `ProblemDetailsResponseFactory::create()` には PSR-7 リクエストが最初の引数として必要です。省略すると実行時に `ArgumentCountError` が発生します。
 
-**`type` に完全な URL を使用** — `type` にはスラグ（例: `'not-found'`）を指定します。完全な URI は指定しません。ファクトリーが自動的に `https://nene2.dev/problems/`（または設定されたベース URL）を先頭に付加します。完全な URL を渡すと `https://nene2.dev/problems/https://nene2.dev/problems/not-found` のように二重のパスが生成されます。
+**`type` に完全な URL を使用** — `type` にはスラッグ（例: `'not-found'`）を指定します。完全な URI は指定しません。ファクトリーが自動的に `https://nene2.dev/problems/`（または設定されたベース URL）を先頭に付加します。完全な URL を渡すと `https://nene2.dev/problems/https://nene2.dev/problems/not-found` のように二重のパスが生成されます。
 
 **正しいシグネチャ:**
 ```php
 $this->probs->create(
     request: $request,   // ServerRequestInterface
-    type: 'not-found',   // スラグ
+    type: 'not-found',   // スラッグ
     title: 'Not Found',  // 人が読めるタイトル
     status: 404,         // HTTP ステータスコード
     detail: '...',       // オプションの詳細文字列

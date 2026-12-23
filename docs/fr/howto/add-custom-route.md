@@ -33,7 +33,7 @@ $app = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
-Dans Express, ce serait `app.get('/items', (req, res) => res.json(...))`. Le modèle est identique — route, handler, réponse.
+Dans Express, ce serait `app.get('/items', (req, res) => res.json(...))`. Le pattern est identique — route, handler, réponse.
 
 ---
 
@@ -56,7 +56,7 @@ $router->get('/items/{id}', static function (ServerRequestInterface $req) use ($
 > **Erreur fréquente** : `$req->getAttribute('id')` retourne toujours `null`.
 > Utilisez toujours `$req->getAttribute(Router::PARAMETERS_ATTRIBUTE, [])['id']` à la place.
 
-Dans Express, c'est `req.params.id`. Dans FastAPI, c'est un argument de fonction typé. Dans NENE2, c'est une lecture explicite de tableau — plus verbeuse, mais impossible à confondre avec les paramètres de query string.
+Dans Express, c'est `req.params.id`. Dans FastAPI, c'est un argument de fonction typé. Dans NENE2, c'est une lecture explicite de tableau — plus verbeuse, mais impossible à confondre avec les paramètres de chaîne de requête.
 
 ### Paramètres multiples
 
@@ -72,9 +72,9 @@ $router->get('/users/{userId}/posts/{postId}', static function (ServerRequestInt
 
 ---
 
-## Ajouter un paramètre de query string
+## Ajouter un paramètre de chaîne de requête
 
-Les paramètres de query string sont lus dans le tableau issu de l'analyse de la query string, et non dans le pattern de route.
+Les paramètres de chaîne de requête sont lus dans le tableau issu de l'analyse de la chaîne de requête, et non dans le motif de route.
 
 ```php
 $router->get('/items', static function (ServerRequestInterface $req) use ($json) {
@@ -178,10 +178,10 @@ $router->post('/items/{id}/restore', static function (ServerRequestInterface $re
 > comporte un segment statique supplémentaire après `{id}`, ce qui les rend non ambiguës quel que
 > soit l'ordre d'enregistrement.
 
-### Endpoints d'action avec un corps optionnel
+### Endpoints d'action avec un corps facultatif
 
-Certaines actions acceptent un corps JSON optionnel (par exemple une action `reject` avec un
-`reason` optionnel). `JsonRequestBodyParser::parse()` lève une exception qui produit une réponse 400 si le corps est vide —
+Certaines actions acceptent un corps JSON facultatif (par exemple une action `reject` avec un
+`reason` facultatif). `JsonRequestBodyParser::parse()` lève une exception qui produit une réponse 400 si le corps est vide —
 vérifiez donc que le corps n'est pas vide avant d'appeler le parseur :
 
 ```php
@@ -226,7 +226,7 @@ jamais, car les routes du framework sont vérifiées en premier.
 |---|---|---|
 | `/` | GET | Endpoint de smoke test du framework (nom, description, statut) |
 | `/health` | GET | Health check |
-| `/machine/health` | GET | Health check pour clients machine (clé API requise) |
+| `/machine/health` | GET | Health check pour clients machine (clé d'API requise) |
 | `/examples/ping` | GET | Exemple de ping |
 | `/examples/protected` | GET | Exemple d'endpoint protégé (quand JWT est configuré) |
 
@@ -235,9 +235,9 @@ Si votre application a besoin d'une page d'accueil, utilisez un chemin différen
 
 ---
 
-## Renvoyer 204 No Content (endpoints DELETE)
+## Retourner 204 No Content (endpoints DELETE)
 
-Utilisez `JsonResponseFactory::createEmpty()` pour renvoyer une réponse 204 sans corps :
+Utilisez `JsonResponseFactory::createEmpty()` pour retourner une réponse 204 sans corps :
 
 ```php
 private function delete(ServerRequestInterface $request): ResponseInterface
@@ -250,7 +250,7 @@ private function delete(ServerRequestInterface $request): ResponseInterface
 ```
 
 > **Pourquoi pas `create([], 204)` ?** Passer un tableau vide produit un corps JSON `{}`.
-> `createEmpty()` renvoie une réponse réellement sans corps, ce qui est correct pour 204 No Content.
+> `createEmpty()` retourne une réponse réellement sans corps, ce qui est correct pour 204 No Content.
 
 ---
 

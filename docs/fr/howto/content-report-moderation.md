@@ -20,7 +20,7 @@ Explique le RBAC (contrôle d'accès basé sur les rôles), la prévention IDOR,
 | `PUT` | `/reports/{id}/resolve` | Résoudre un signalement (modérateur uniquement) |
 | `PUT` | `/reports/{id}/dismiss` | Rejeter un signalement (modérateur uniquement) |
 
-## Conception de la base de données
+## Schéma
 
 ```sql
 CREATE TABLE users (
@@ -79,7 +79,7 @@ if ($actor === null || $actor['role'] !== 'moderator') {
 }
 ```
 
-Les endpoints réservés aux modérateurs valident le rôle en début de gestionnaire.
+Les endpoints réservés aux modérateurs valident le rôle en début de handler.
 
 ## Prévention IDOR
 

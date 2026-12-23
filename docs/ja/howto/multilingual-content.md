@@ -1,20 +1,20 @@
 # ハウツー: 多言語コンテンツ API
 
 > **FT リファレンス**: FT232 (`NENE2-FT/i18nlog`) — 多言語コンテンツ API
-> **ATK**: FT232 — クラッカー思考攻撃テスト（ATK-01 〜 ATK-12）
+> **ATK**: FT232 — クラッカー視点の攻撃テスト（ATK-01〜ATK-12）
 
-コンテンツを、ロケールをキーとする翻訳として、記事レコードとは別に保存する多言語記事 API を実証します。BCP 47 ロケールバリデーション、翻訳のアップサートセマンティクス、コンテンツネゴシエーションのためのロケールフォールバック、記事ごとの公開/下書き状態をサポートします。
+コンテンツを、ロケールをキーとする翻訳として、記事レコードとは別に保存する多言語記事 API を実証します。BCP 47 ロケールバリデーション、翻訳の upsert セマンティクス、コンテンツネゴシエーションのためのロケールフォールバック、記事ごとの公開/下書き状態をサポートします。
 
 ---
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |--------|------|-------------|
 | `POST` | `/articles` | 記事を作成する（下書きまたは公開） |
 | `GET` | `/articles` | 公開済み記事を一覧表示する（オプション `?locale=`） |
 | `GET` | `/articles/{id}` | 単一記事を取得する（オプション `?locale=`） |
-| `PUT` | `/articles/{id}/translations/{locale}` | 翻訳を作成または更新する（アップサート） |
+| `PUT` | `/articles/{id}/translations/{locale}` | 翻訳を作成または更新する（upsert） |
 
 ---
 
@@ -67,7 +67,7 @@ preg_match('/^[a-z]{2}(-[A-Z]{2})?$/', $locale)
 
 ---
 
-## 翻訳のアップサート
+## 翻訳の upsert
 
 `PUT /articles/{id}/translations/{locale}` は翻訳が存在しない場合は作成し、存在する場合は更新します — 最後の書き込みが勝つセマンティクスで冪等です:
 
@@ -181,7 +181,7 @@ CREATE TABLE IF NOT EXISTS article_translations (
 
 ---
 
-## ATK — クラッカー思考攻撃テスト（FT232）
+## ATK アセスメント — クラッカー視点の攻撃テスト（FT232）
 
 ### ATK-01 — すべてのエンドポイントで認証なし
 
@@ -352,7 +352,7 @@ curl -s -X PUT http://localhost:8200/articles/99999/translations/en \
 
 ---
 
-### ATK-11 — 不明な `?locale=` がサイレントにフォールバックする
+### ATK-11 — 不明な `?locale=` が黙ってフォールバックする
 
 **攻撃**: 翻訳が保存されていないロケールで記事をリクエストする。
 
@@ -377,10 +377,10 @@ GET /articles/0x10
 ```
 
 **観察結果**:
-- `GET /articles/abc` → ルーターが `{id}` パラメーターにマッチ; `(int) 'abc'` = `0`。`findById(0)` は `null` を返す → `404 Not Found`。
+- `GET /articles/abc` → ルーターが `{id}` パラメーターにマッチ。`(int) 'abc'` = `0`。`findById(0)` は `null` を返す → `404 Not Found`。
 - `GET /articles/1.5` → `(int) '1.5'` = `1`。記事 1 が存在すれば返される。これはサイレントな切り捨てであり、エラーではない。
 
-**判定**: PARTIALLY BLOCKED — 非数値の文字列は 0 に解決されて 404 を返します。浮動小数点数はサイレントに切り捨てられます。厳格なバリデーションのためには以下を追加してください:
+**判定**: PARTIALLY BLOCKED — 非数値の文字列は 0 に解決されて 404 を返します。浮動小数点数は黙って切り捨てられます。厳格なバリデーションのためには以下を追加してください:
 ```php
 if (!ctype_digit((string) ($params['id'] ?? ''))) {
     return $this->problems->create($request, 'validation-failed', 'Validation Failed', 422, null, [
@@ -405,7 +405,7 @@ if (!ctype_digit((string) ($params['id'] ?? ''))) {
 | ATK-08 | BCP 47 ケース/セパレーターのバイパス | 🚫 BLOCKED |
 | ATK-09 | 存在しない記事の翻訳 | 🚫 BLOCKED |
 | ATK-10 | 認証なしの公開 | ⚠️ EXPOSED |
-| ATK-11 | 不明な `?locale=` がサイレントにフォールバック | ACCEPTED BY DESIGN |
+| ATK-11 | 不明な `?locale=` が黙ってフォールバック | ACCEPTED BY DESIGN |
 | ATK-12 | 非数値の記事 ID | PARTIALLY BLOCKED |
 
 **本番前に修正すべき実際の脆弱性**:
@@ -415,7 +415,7 @@ if (!ctype_digit((string) ($params['id'] ?? ''))) {
 
 ---
 
-## 関連 howto
+## 関連ハウツー
 
 - [`approval-workflow.md`](approval-workflow.md) — 公開前のコンテンツレビューのためのステートマシン
 - [`bulk-status-update.md`](bulk-status-update.md) — 部分的な成功を伴う一括更新パターン

@@ -1,8 +1,8 @@
-# How-to: Benachrichtigungs-Warteschlangen-API
+# How-to: Benachrichtigungs-Queue-API
 
-Diese Anleitung demonstriert eine Benachrichtigungs-Warteschlange, bei der Admins zielgerichtete Benachrichtigungen an Benutzer senden, die diese auflisten, lesen und löschen können.
+Diese Anleitung demonstriert eine Benachrichtigungs-Queue, bei der Admins zielgerichtete Benachrichtigungen an Benutzer senden, die diese auflisten, lesen und löschen können.
 
-## Übersicht des Musters
+## Übersicht
 
 - Admins senden Benachrichtigungen an bestimmte Benutzer über `POST /notifications` (nur Admin).
 - Benutzer empfangen und verwalten ihre eigenen Benachrichtigungen über `GET`, `POST /read`, `DELETE`.
@@ -90,7 +90,7 @@ private function send(ServerRequestInterface $req): ResponseInterface
 
 Die Ziel-`user_id` wird im Request-Body angegeben und mit `is_int() && >= 1` validiert.
 
-## Validierungszusammenfassung
+## Validierungsregeln
 
 | Feld | Regel |
 |---|---|
@@ -98,9 +98,9 @@ Die Ziel-`user_id` wird im Request-Body angegeben und mit `is_int() && >= 1` val
 | `type` Body | Eines von: info, warning, error, success |
 | `title` Body | Nicht leer, max. 200 Zeichen |
 | `X-User-Id`-Header | Erforderlich für Lesen/Löschen; `ctype_digit`, >0 |
-| `X-Admin-Key`-Header | Erforderlich für Senden; Fail-Closed, wenn leer |
+| `X-Admin-Key`-Header | Erforderlich für Senden; Fail-closed, wenn leer |
 
-## Routen
+## Endpunkte
 
 ```
 POST   /notifications                  Benachrichtigung senden (nur Admin)
@@ -109,7 +109,7 @@ POST   /notifications/{id}/read        Als gelesen markieren (nur Eigentümer)
 DELETE /notifications/{id}             Benachrichtigung löschen (Eigentümer oder Admin)
 ```
 
-## Weitere Informationen
+## Verwandte Themen
 
 - FT214-Quelle: `../NENE2-FT/notiflog/`
-- Verwandt: `docs/howto/session-token-management.md` (FT208, Admin-Key-Muster)
+- Verwandt: `docs/howto/session-token-management.md` (FT208, Admin-Schlüssel-Muster)

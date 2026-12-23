@@ -2,7 +2,7 @@
 
 > **FT-Referenz**: FT283 (`NENE2-FT/invitelog`) — Einladungscode-System: 32-Zeichen-Hex-Token (128-Bit-Entropie), ISO 8601-Datums-/Zeit-Validierung, pending→used-Status-Lebenszyklus, Statuszuordnung per match-Expression, IDOR-geschützte Einladungsliste, 23 Tests / 47 Assertions PASS.
 
-Diese Anleitung zeigt, wie ein sicheres Einladungssystem aufgebaut wird, das Einmaltokens generiert, die bei der Einlösung Zugriff gewähren.
+Diese Anleitung zeigt, wie ein sicheres Einladungssystem aufgebaut wird, das Einmal-Tokens generiert, die bei der Einlösung Zugriff gewähren.
 
 ## Anwendungsfall
 
@@ -63,9 +63,9 @@ if (!preg_match(self::ISO_DATE_PATTERN, $expiresAt)) {
 }
 ```
 
-Der Regex validiert nur das Format. Die Zeitzonenbehandlung (UTC vs. lokal) liegt in der Verantwortung der Anwendung — die Verwendung einer einheitlichen Zeitzone (z.B. UTC) vermeidet Grenzfälle.
+Der Regex validiert nur das Format. Die Zeitzonenbehandlung (UTC vs. lokal) liegt in der Verantwortung der Anwendung — die Verwendung einer einheitlichen Zeitzone (z. B. UTC) vermeidet Grenzfälle.
 
-## Status-Lebenszyklus
+## Zustandsautomat
 
 ```
 pending → used (einseitig, irreversibel)
@@ -150,7 +150,7 @@ private function uid(ServerRequestInterface $req): ?int
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | Kurze/sequenzielle Token verwenden (4-stellige PIN) | In Millisekunden per Brute-Force knackbar; mindestens 128 Bit Zufall verwenden |
 | Token ohne `UNIQUE`-Constraint speichern | Bei doppelten Token ist nicht eindeutig, welche Einladung eingelöst wird |
@@ -160,4 +160,4 @@ private function uid(ServerRequestInterface $req): ?int
 | Einlösung ohne Transaktion | Gleichzeitige Anfragen können beide `pending` sehen und beide erfolgreich sein — Doppeleinlösung |
 | Soft Delete (`deleted_at`) statt Status-Spalte | Status-Spalte ist selbstdokumentierend; `pending`/`used` ist klarer als null/nicht-null |
 | Beliebige Strings als `expires_at` akzeptieren | Anfällig für SQL-Injection, wenn nicht parametrisiert; parametrisierte Abfrage + Formatvalidierung verwenden |
-| Status bei abgelaufenem Token auf `pending` zurücksetzen | Ermöglicht die Wiederverwendung bereits abgelaufener Token |
+| Status bei abgelaufenem Token auf `pending` zurücksetzen | Ermöglicht die Wiederverwendung bereits abgelaufener Tokens |

@@ -1,8 +1,8 @@
 # 操作指南：资源预约/时间段预订 API
 
-本指南展示如何使用 NENE2 构建带防重叠功能的时间段预订系统。模式由 **reservationlog** 实地试验（FT216）验证。
+本指南展示如何使用 NENE2 构建带防重叠功能的时间段预订系统。模式由 **reservationlog** Field Trial（FT216）验证。
 
-## 功能
+## 功能特性
 
 - 创建命名资源（会议室、设备等）——仅管理员
 - 预订时间段并自动检测重叠
@@ -38,7 +38,7 @@ CREATE INDEX IF NOT EXISTS idx_bookings_resource_time
 
 ## 端点
 
-| 方法 | 路径 | 认证 | 说明 |
+| 方法 | 路径 | 认证 | 描述 |
 |--------|------|------|-------------|
 | `POST` | `/resources` | 管理员 | 创建资源 |
 | `GET` | `/resources/{id}/bookings` | 管理员 | 列出资源的所有预订 |
@@ -141,7 +141,7 @@ public function cancel(int $id, int $userId): string
 
 ## VULN + ATK 评估（FT216）
 
-此 FT 通过了完整的 VULN-A 到 VULN-L 和 ATK-01 到 ATK-12 评估：
+此 FT 通过了完整的 VULN-A 至 VULN-L 和 ATK-01 至 ATK-12 评估：
 
 - **VULN-B**：无批量赋值——资源/预订字段被显式绑定
 - **VULN-C**：非所有者取消时返回 403；资源/预订查找使用类型化 ID

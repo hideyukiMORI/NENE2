@@ -56,7 +56,7 @@ transaction. **This executor is different from the one you inject at constructio
 > rows written inside the callback may not be visible to them.
 >
 > Code with this mistake compiles, and tests may pass — the bug only surfaces under concurrent
-> writes or when you rely on rollback behaviour.
+> writes or when you rely on rollback behavior.
 
 Because the callback provides its own executor, you must **instantiate repository classes
 inside the callback** using the executor the callback provides.
@@ -188,7 +188,7 @@ combinations are rejected by the factory.
 
 ---
 
-## Verifying rollback behaviour
+## Verifying rollback behavior
 
 A use case that wraps multiple writes is only correct if the rollback path
 **actually undoes** preceding writes. A test that only exercises the success

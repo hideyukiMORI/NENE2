@@ -1,12 +1,12 @@
-# Event Sourcing (Grundlagen)
+# Event-Sourcing (Grundlagen)
 
-Zustand als unveränderliche Sequenz von Domain-Events persistieren. Aktuellen Zustand durch Wiedergabe des Event-Streams ableiten.
+Zustand als unveränderliche Sequenz von Domänen-Events persistieren. Aktuellen Zustand durch Wiedergabe des Event-Streams ableiten.
 
-## Überblick
+## Übersicht
 
-Event Sourcing speichert **was passiert ist** (Events) statt **was ist** (aktueller Zustand). Der Kontostand wird nicht gespeichert; er wird durch Wiedergabe aller Einzahlungs- und Abhebungs-Events berechnet. Events sind unveränderlich — sie werden weder aktualisiert noch gelöscht.
+Event-Sourcing speichert **was passiert ist** (Events) statt **was ist** (aktueller Zustand). Der Kontostand wird nicht gespeichert; er wird durch Wiedergabe aller Einzahlungs- und Abhebungs-Events berechnet. Events sind unveränderlich — sie werden weder aktualisiert noch gelöscht.
 
-## Datenbankschema
+## Schema
 
 ```sql
 CREATE TABLE accounts (
@@ -25,7 +25,7 @@ CREATE TABLE events (
 );
 ```
 
-`accounts` ist der Aggregate-Root. `events` ist das Append-Only-Event-Log. Es gibt keine `balance`-Spalte — sie wird immer aus Events berechnet.
+`accounts` ist der Aggregate-Root. `events` ist das Append-only-Event-Log. Es gibt keine `balance`-Spalte — sie wird immer aus Events berechnet.
 
 ## Event-Typen
 
@@ -131,7 +131,7 @@ SELECT * FROM events WHERE aggregate_id = ? ORDER BY id ASC
 | Payload-Injection | Payload immer `['amount' => int]`; keine benutzerkontrollierten Schlüssel |
 | Event-Typ-Injection | Event-Typ immer aus Konstanten; kein benutzerkontrollierter event_type |
 
-## Routen-Übersicht
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |---|---|---|

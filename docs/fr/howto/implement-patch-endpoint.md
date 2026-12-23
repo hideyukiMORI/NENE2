@@ -9,12 +9,12 @@ Cela nécessite de distinguer trois états pour chaque champ :
 | Clé présente, valeur non nulle | Mettre à jour avec la nouvelle valeur |
 | Clé présente, valeur `null` | Effacer le champ (mettre à null) |
 
-`isset()` ne peut pas distinguer "absent" de "null explicite" — la fonction retourne `false` dans les deux cas.
+`isset()` ne peut pas distinguer « absent » de « null explicite » — la fonction retourne `false` dans les deux cas.
 Utiliser `array_key_exists()` à la place.
 
 ---
 
-## 1. Parser le corps et extraire seulement les champs présents
+## 1. Analyser le corps et extraire seulement les champs présents
 
 ```php
 $body   = JsonRequestBodyParser::parse($request);   // array<string, mixed>
@@ -32,7 +32,7 @@ Passer `$fields` à la méthode `update()` du repository. Si `$fields` est vide,
 
 ---
 
-## 2. Enregistrement de la route
+## 2. Enregistrement des routes
 
 ```php
 $router->patch(
@@ -143,7 +143,7 @@ public function update(int $id, ?int $amount, ?string $category, ?string $date, 
 }
 ```
 
-> **Pourquoi `array_key_exists` et pas `isset` ?** `isset($body['field'])` retourne `false` à la fois pour une clé manquante et une clé présente avec la valeur `null`. Pour PATCH, cette distinction est importante : "non envoyé" signifie "garder la valeur existante", tandis que `null` peut signifier "effacer ce champ". Toujours utiliser `array_key_exists` pour la détection des champs PATCH.
+> **Pourquoi `array_key_exists` et pas `isset` ?** `isset($body['field'])` retourne `false` à la fois pour une clé manquante et une clé présente avec la valeur `null`. Pour PATCH, cette distinction est importante : « non envoyé » signifie « garder la valeur existante », tandis que `null` peut signifier « effacer ce champ ». Toujours utiliser `array_key_exists` pour la détection des champs PATCH.
 
 ---
 
@@ -176,4 +176,4 @@ public function update(int $id, array $fields): ?Entry
 ## 6. Guides associés
 
 - [`add-pagination.md`](add-pagination.md) — GET avec `PaginationQueryParser`
-- [`add-domain-exception-handler.md`](add-domain-exception-handler.md) — gestionnaire 404 pour les ressources manquantes
+- [`add-domain-exception-handler.md`](add-domain-exception-handler.md) — handler 404 pour les ressources manquantes

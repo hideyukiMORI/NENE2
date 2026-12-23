@@ -22,8 +22,8 @@ The next work should gather practical evidence:
 
 ## Scope
 
-- create a field-trial report template (`#160`)
-- run or document the first field trial against `v0.1.1` (`#164`)
+- create a Field Trial report template (`#160`)
+- run or document the first Field Trial against `v0.1.1` (`#164`)
 - record a local MCP client connection and tool call without secrets
 - record endpoint, OpenAPI, test, and handoff friction
 - link the public sandbox from core NENE2 docs (`#166`)
@@ -31,20 +31,20 @@ The next work should gather practical evidence:
 
 ## Acceptance Criteria
 
-- Field-trial direction is documented. `#158`
+- Field Trial direction is documented. `#158`
 - `docs/todo/current.md` points at this milestone and lists concrete next candidates. `#158`
-- A field-trial report template exists.
-- A first field-trial report records at least one MCP tool call through the documented API boundary.
+- A Field Trial report template exists.
+- A first Field Trial report records at least one MCP tool call through the documented API boundary.
 - Follow-up Issues are created from observed friction rather than speculative feature ideas.
 
 ## Candidate Issues
 
-- Record the first LLM field-trial direction and next milestone. `#158`
-- Add a field-trial report template. `#160`
-- Run the first `v0.1.1` client-style field trial. `#164`
+- Record the first LLM Field Trial direction and next milestone. `#158`
+- Add a Field Trial report template. `#160`
+- Run the first `v0.1.1` client-style Field Trial. `#164`
 - Link the public reference sandbox from core NENE2 docs. `#166`
-- Convert field-trial friction into focused follow-up Issues (`#167`, `#168`).
-- Decide whether any repeated field-trial step justifies a helper script or generator.
+- Convert Field Trial friction into focused follow-up Issues (`#167`, `#168`).
+- Decide whether any repeated Field Trial step justifies a helper script or generator.
 
 ## Non-Goals
 
@@ -53,12 +53,12 @@ The next work should gather practical evidence:
 - Packagist publication.
 - Release automation.
 - Write/admin/destructive MCP tools.
-- Large framework features before field-trial evidence exists.
+- Large framework features before Field Trial evidence exists.
 
 ## Related Work
 
 - Public reference sandbox: [`hideyukiMORI/sakura-exhibition-nene2-field-trial`](https://github.com/hideyukiMORI/sakura-exhibition-nene2-field-trial) (`v0.1.1`-based demo; disclaimers in upstream `README.md`).
-- Field-trial direction: `docs/integrations/llm-field-trial.md`
+- Field Trial direction: `docs/integrations/llm-field-trial.md`
 - Client project start guide: `docs/development/client-project-start.md`
 - Endpoint scaffold workflow: `docs/development/endpoint-scaffold.md`
 - Local MCP client configuration: `docs/integrations/local-mcp-client-configuration.md`

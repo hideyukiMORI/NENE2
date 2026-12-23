@@ -193,7 +193,7 @@ list responses.
 
 ---
 
-## Schema design
+## Schema
 
 ```sql
 CREATE TABLE IF NOT EXISTS tenants (
@@ -224,7 +224,7 @@ enforced at the DB level in addition to the application-level filters.
 
 ---
 
-## Code-review checklist
+## Code review checklist
 
 When reviewing multi-tenant code, verify:
 
@@ -282,9 +282,9 @@ tests are the only way to catch isolation failures.
 
 ---
 
-## See also
+## Related
 
 - `docs/howto/jwt-authentication.md` — JWT issuance and verification
 - `docs/howto/rbac.md` — Role-based access control on top of JWT
 - `docs/howto/enforce-resource-ownership.md` — Per-user ownership checks
-- `docs/field-trials/2026-05-field-trial-112.md` — Multi-tenant isolation field trial
+- `docs/field-trials/2026-05-field-trial-112.md` — Multi-tenant isolation Field Trial

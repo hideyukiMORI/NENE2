@@ -107,7 +107,7 @@ public function boundingBox(float $lat, float $lng, float $radiusKm): array
 ```
 
 两阶段搜索：
-1. SQL `WHERE lat BETWEEN min AND max AND lng BETWEEN min AND max` — 快速预过滤（对于大表，请在坐标列上添加索引）。
+1. SQL `WHERE lat BETWEEN min AND max AND lng BETWEEN min AND max`——快速预过滤（对于大表，请在坐标列上添加索引）。
 2. PHP Haversine 精确距离检查——过滤掉边界框的角落部分。
 
 `clampRadius()` 将半径限制在 20,000 km（地球周长的一半）以内，因此任意大的半径都不会导致崩溃。
@@ -143,89 +143,89 @@ if ($vals['min_lng'] > $vals['max_lng']) {
 
 ---
 
-## ATK 评估——破解者思维攻击测试
+## ATK 评估——攻击者思维攻击测试
 
 ### ATK-01 — name 字段 SQL 注入 🚫 BLOCKED
 
 **攻击**：提交 `"name": "'; DROP TABLE places; --"`。
-**结果**：BLOCKED — 参数化查询原样存储字符串。其中的 SQL 不会被执行。
+**结果**：BLOCKED——参数化查询原样存储字符串。其中的 SQL 不会被执行。
 
 ---
 
 ### ATK-02 — radius_km 参数 SQL 注入 🚫 BLOCKED
 
 **攻击**：发送 `?radius_km=1; DROP TABLE places`。
-**结果**：BLOCKED — `!is_numeric($q['radius_km'])` 拒绝非数字字符串 → 422。
+**结果**：BLOCKED——`!is_numeric($q['radius_km'])` 拒绝非数字字符串 → 422。
 
 ---
 
 ### ATK-03 — 纬度溢出（+91） 🚫 BLOCKED
 
 **攻击**：发送 `{ "latitude": 91 }` 绕过坐标范围检查。
-**结果**：BLOCKED — `$lat > 90.0` → ValidationException → 422。
+**结果**：BLOCKED——`$lat > 90.0` → ValidationException → 422。
 
 ---
 
 ### ATK-04 — 纬度下溢（-91） 🚫 BLOCKED
 
 **攻击**：发送 `{ "latitude": -91 }`。
-**结果**：BLOCKED — `$lat < -90.0` → 422。
+**结果**：BLOCKED——`$lat < -90.0` → 422。
 
 ---
 
 ### ATK-05 — 经度溢出（+181） 🚫 BLOCKED
 
 **攻击**：发送 `{ "longitude": 181 }`。
-**结果**：BLOCKED — `$lng > 180.0` → 422。
+**结果**：BLOCKED——`$lng > 180.0` → 422。
 
 ---
 
 ### ATK-06 — 将 NaN 字符串作为纬度 🚫 BLOCKED
 
 **攻击**：发送 `{ "latitude": "NaN" }`。
-**结果**：BLOCKED — PHP 中 `is_numeric("NaN")` 返回 false → ValidationError → 422。
+**结果**：BLOCKED——PHP 中 `is_numeric("NaN")` 返回 false → ValidationError → 422。
 
 ---
 
 ### ATK-07 — 负半径 🚫 BLOCKED
 
 **攻击**：发送 `?radius_km=-100` 以获取所有地点或导致数学错误。
-**结果**：BLOCKED — `$radiusKm <= 0` → 422。
+**结果**：BLOCKED——`$radiusKm <= 0` → 422。
 
 ---
 
-### ATK-08 — 超大半径（超过地球周长） 🚫 BLOCKED（按设计）
+### ATK-08 — 超大半径（超过地球周长） 🚫 BLOCKED（设计如此）
 
 **攻击**：发送 `?radius_km=999999999` 进行全球搜索。
-**结果**：BLOCKED（按设计）— `clampRadius()` 限制到 20,000 km。请求成功但半径被限制。
+**结果**：BLOCKED（设计如此）——`clampRadius()` 限制到 20,000 km。请求成功但半径被限制。
 
 ---
 
 ### ATK-09 — 倒置边界框（min_lat > max_lat） 🚫 BLOCKED
 
 **攻击**：发送 `?min_lat=90&max_lat=-90`（倒置）以混淆查询。
-**结果**：BLOCKED — `$vals['min_lat'] > $vals['max_lat']` → 422。
+**结果**：BLOCKED——`$vals['min_lat'] > $vals['max_lat']` → 422。
 
 ---
 
 ### ATK-10 — 非数字边界框参数 🚫 BLOCKED
 
 **攻击**：发送 `?min_lat=abc&max_lat=xyz&min_lng=foo&max_lng=bar`。
-**结果**：BLOCKED — `!is_numeric($q[$p])` → 四个字段均触发 ValidationException → 422。
+**结果**：BLOCKED——`!is_numeric($q[$p])` → 四个字段均触发 ValidationException → 422。
 
 ---
 
 ### ATK-11 — 重复 DELETE 不存在的地点 🚫 BLOCKED
 
 **攻击**：发送 `DELETE /places/99999` 100 次，试图触发服务器错误或制造垃圾日志。
-**结果**：BLOCKED — `if (!$this->repo->delete($id)) return 404`。幂等；绝不会返回 500。
+**结果**：BLOCKED——`if (!$this->repo->delete($id)) return 404`。幂等；绝不会返回 500。
 
 ---
 
 ### ATK-12 — nearby 中缺少 lat 参数 🚫 BLOCKED
 
 **攻击**：发送 `GET /places/nearby?lng=139.7&radius_km=5`（缺少 `lat`）。
-**结果**：BLOCKED — `parseCoords(null, ...)` → 纬度 ValidationError → 422。
+**结果**：BLOCKED——`parseCoords(null, ...)` → 纬度 ValidationError → 422。
 
 ---
 
@@ -240,7 +240,7 @@ if ($vals['min_lng'] > $vals['max_lng']) {
 | ATK-05 | 经度溢出（+181） | 🚫 BLOCKED |
 | ATK-06 | 将 NaN 字符串作为纬度 | 🚫 BLOCKED |
 | ATK-07 | 负半径 | 🚫 BLOCKED |
-| ATK-08 | 超大半径（全球搜索） | 🚫 BLOCKED（按设计限制） |
+| ATK-08 | 超大半径（全球搜索） | 🚫 BLOCKED（设计如此，限制半径） |
 | ATK-09 | 倒置边界框 | 🚫 BLOCKED |
 | ATK-10 | 非数字边界框参数 | 🚫 BLOCKED |
 | ATK-11 | 重复 DELETE 不存在的地点 | 🚫 BLOCKED |

@@ -1,7 +1,7 @@
 # 操作指南：邀请/推荐 API
 
 本指南展示如何使用 NENE2 构建基于令牌、带过期时间且仅限一次性使用的邀请系统。
-该模式已在 **invitelog** 实地试验（FT221）中得到演示。
+该模式已在 **invitelog** Field Trial（FT221）中得到演示。
 
 ## 功能特性
 
@@ -79,7 +79,7 @@ if ($callerUid !== $targetUid) {
 }
 ```
 
-`GET /invitations/{token}` 端点将令牌本身作为密钥——知晓令牌即可访问。这是"令牌即能力"模式。
+`GET /invitations/{token}` 端点将令牌本身作为密钥——知晓令牌即可访问。这是“令牌即能力”模式。
 
 ## 安全模式
 

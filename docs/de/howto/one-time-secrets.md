@@ -1,49 +1,49 @@
-# How-to: API für Einmal-Geheimnisse und Cracker-Angriffstest (ATK-01 bis ATK-12)
+# How-to: API für Einmal-Secrets und Cracker-Angriffstest (ATK-01 bis ATK-12)
 
-> **NENE2 Field Trial 184** — Cracker-Angriffstest-Zyklus (ATK-01~12).
-> Das Token IST das Credential. Atomarer Verbrauch verhindert Race Conditions.
+> **NENE2 Field Trial 184** — Cracker-Angriffstest-Zyklus (ATK-01 bis ATK-12).
+> Das Token IST das Credential. Atomarer Verbrauch verhindert Race-Conditions.
 
 ---
 
-## Was dieser Trial beweist
+## Was dieser Field Trial beweist
 
-Ein Einmal-Geheimnis speichert eine Nachricht, die nur einmal gelesen werden kann. Nach dem ersten erfolgreichen Lesen wird das Geheimnis dauerhaft verbraucht.
+Ein Einmal-Secret speichert eine Nachricht, die nur einmal gelesen werden kann. Nach dem ersten erfolgreichen Lesen wird das Secret dauerhaft verbraucht.
 
 Sicherheitsanforderungen:
-1. **256-Bit-Token-Entropie** — Brute Force ist rechnerisch nicht machbar
+1. **256-Bit-Token-Entropie** — Brute-Force ist rechnerisch nicht machbar
 2. **Atomarer Verbrauch** — `UPDATE WHERE consumed=0` verhindert Double-Read-Race-Conditions
 3. **IDOR-Prävention** — Löschen erfordert sowohl das Token als auch die Eigentümerschaft des Benutzers
-4. **Mass Assignment blockiert** — consumed/token/created_at werden nur serverseitig gesetzt
+4. **Mass-Assignment blockiert** — consumed/token/created_at werden nur serverseitig gesetzt
 5. **Typsicherheit** — V::str() / V::userId() / V::queryInt() lehnen Eingaben mit falschem Typ oder Format ab
 
 ---
 
-## API
+## Endpunkte
 
 | Methode | Pfad | Auth | Beschreibung |
 |---------|------|------|-------------|
-| `POST` | `/secrets` | X-User-Id | Ein Einmal-Geheimnis erstellen |
-| `GET` | `/secrets` | X-User-Id | Eigene Geheimnisse auflisten (nur Metadaten, keine Nachricht) |
+| `POST` | `/secrets` | X-User-Id | Ein Einmal-Secret erstellen |
+| `GET` | `/secrets` | X-User-Id | Eigene Secrets auflisten (nur Metadaten, keine Nachricht) |
 | `GET` | `/secrets/{token}` | — | Lesen + Verbrauchen (Token IST das Credential) |
 | `DELETE` | `/secrets/{token}` | X-User-Id | Vor dem Lesen zurückziehen (nur Eigentümer) |
 
 ---
 
-## ATK-01~12 Ergebnisse
+## Ergebnisse ATK-01 bis ATK-12
 
 | ID | Angriffsvektor | Abwehr | Ergebnis |
 |----|----------------|--------|---------|
 | ATK-01 | SQL-Injection in Token | PDO-parametrisierte Abfragen | ✅ PASS |
 | ATK-02 | IDOR: benutzerübergreifendes Löschen | `WHERE token=? AND user_id=?` | ✅ PASS |
-| ATK-03 | Mass Assignment (`consumed=1` im Body) | Nur serverseitige Felder | ✅ PASS |
+| ATK-03 | Mass-Assignment (`consumed=1` im Body) | Nur serverseitige Felder | ✅ PASS |
 | ATK-04 | XSS-Payload in Nachricht | JSON-API — kein HTML-Rendering | ✅ PASS |
 | ATK-05 | Doppelt-kodiertes / fehlerhaftes Token | `/^[0-9a-f]{64}$/` Format-Prüfung | ✅ PASS |
 | ATK-06 | Auth-Bypass beim Lesen | Token IST das Credential — so beabsichtigt | ✅ PASS |
 | ATK-07 | Nachricht/Passwort als Nicht-String | `V::str()` erzwingt `is_string()` | ✅ PASS |
-| ATK-08 | 20-stelliger Overflow in limit/offset | `V::queryInt()` strlen > 18 Guard | ✅ PASS |
+| ATK-08 | 20-stelliger Überlauf in limit/offset | `V::queryInt()` strlen > 18 Guard | ✅ PASS |
 | ATK-09 | ReDoS im limit-Parameter | `ctype_digit()` — O(n), kein Backtracking | ✅ PASS |
-| ATK-10 | Brute Force auf das Token | `random_bytes(32)` = 256 Bit Entropie | ✅ PASS |
-| ATK-11 | Race Condition: doppeltes Lesen | `UPDATE WHERE consumed=0` + rowCount-Prüfung | ✅ PASS |
+| ATK-10 | Brute-Force auf das Token | `random_bytes(32)` = 256 Bit Entropie | ✅ PASS |
+| ATK-11 | Race-Condition: doppeltes Lesen | `UPDATE WHERE consumed=0` + rowCount-Prüfung | ✅ PASS |
 | ATK-12 | Header-Injection in X-User-Id | `V::userId()` erzwingt `ctype_digit()` | ✅ PASS |
 
 **12/12: PASS**
@@ -52,12 +52,12 @@ Sicherheitsanforderungen:
 
 ## Kernmuster: Atomarer Verbrauch
 
-Die kritische Sicherheitsinvariante — ein Geheimnis kann nur einmal gelesen werden:
+Die kritische Sicherheitsinvariante — ein Secret kann nur einmal gelesen werden:
 
 ```php
 // SecretRepository::consumeByToken()
 
-// Schritt 1: Geheimnis abrufen (normales SELECT — kein Guard)
+// Schritt 1: Secret abrufen (normales SELECT — kein Guard)
 $row = $pdo->prepare('SELECT * FROM secrets WHERE token = :token');
 $row->execute(['token' => $token]);
 $secret = $row->fetch(PDO::FETCH_ASSOC);
@@ -76,7 +76,7 @@ if ($update->rowCount() === 0) {
     return null; // Jemand anderes hat es zwischen unserem SELECT und diesem UPDATE verbraucht
 }
 
-// Schritt 5: Wir haben gewonnen — Geheimnis zurückgeben
+// Schritt 5: Wir haben gewonnen — Secret zurückgeben
 return Secret::fromRow($secret);
 ```
 
@@ -101,7 +101,7 @@ $token = bin2hex(random_bytes(32)); // 64 Hex-Zeichen = 32 Bytes = 256 Bits
 ```php
 private const TOKEN_PATTERN = '/^[0-9a-f]{64}$/';
 
-// Lehnt ab: Großbuchstaben-Hex, Pfadtraversal ../../, URL-kodiert, Integer, leer
+// Lehnt ab: Großbuchstaben-Hex, Path-Traversal ../../, URL-kodiert, Integer, leer
 if (!preg_match(self::TOKEN_PATTERN, $rawToken)) {
     return $this->responseFactory->create(['error' => 'Secret not found.'], 404);
 }
@@ -118,7 +118,7 @@ $stmt = $pdo->prepare(
 );
 $stmt->execute(['token' => $token, 'user_id' => $userId]);
 
-// Gibt unabhängig vom Grund 404 zurück — vermeidet Enumerations-Oracle
+// Gibt unabhängig vom Grund 404 zurück — vermeidet Enumerations-Orakel
 return $stmt->rowCount() > 0;
 ```
 
@@ -163,12 +163,12 @@ $passwordHash = $password !== null ? hash('sha256', $password) : null;
 
 // Verifizierung: Constant-Time-Vergleich (timing-sicher)
 if (!hash_equals($secret->passwordHash, hash('sha256', $submittedPassword))) {
-    return null; // Falsches Passwort → stilles 404 (kein Oracle)
+    return null; // Falsches Passwort → stilles 404 (kein Orakel)
 }
 ```
 
-> **Hinweis:** Falsches Passwort gibt 404 (nicht 403) zurück, um Oracle-Angriffe zu verhindern.
-> Das Geheimnis wird bei falschem Passwort NICHT verbraucht — nur das korrekte Passwort verbraucht es.
+> **Hinweis:** Falsches Passwort gibt 404 (nicht 403) zurück, um Orakel-Angriffe zu verhindern.
+> Das Secret wird bei falschem Passwort NICHT verbraucht — nur das korrekte Passwort verbraucht es.
 
 ---
 
@@ -209,7 +209,7 @@ PHP CS Fixer — sauber
 | Token-Entropie | mindestens `random_bytes(32)` (256 Bit) — niemals sequentielle IDs |
 | Token-Format | An beiden Enden verankerter Allowlist-Regex (`/^[0-9a-f]{64}$/`) |
 | IDOR | Löschvorgänge auf `token AND user_id` eingrenzen |
-| Mass Assignment | Token, consumed, created_at — nur serverseitig, niemals aus Body |
+| Mass-Assignment | Token, consumed, created_at — nur serverseitig, niemals aus Body |
 | Passwort-Timing | `hash_equals()` für Constant-Time-Vergleich |
-| Falsches Passwort | 404, nicht 403 — bestätigt nicht, dass das Geheimnis existiert |
-| Metadaten-Liste | Nachricht aus Listen-Endpunkt weglassen — sie wird nur beim Verbrauchen des Geheimnisses zurückgegeben |
+| Falsches Passwort | 404, nicht 403 — bestätigt nicht, dass das Secret existiert |
+| Metadaten-Liste | Nachricht aus Listen-Endpunkt weglassen — sie wird nur beim Verbrauchen des Secrets zurückgegeben |

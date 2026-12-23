@@ -1,6 +1,6 @@
-# Défense contre la mass assignment
+# Défense contre le mass assignment
 
-La mass assignment est une vulnérabilité dans laquelle un attaquant ajoute des champs supplémentaires à un corps de requête — comme `role=admin` ou `is_active=false` — et le serveur les persiste sans l'avoir voulu.
+Le mass assignment est une vulnérabilité dans laquelle un attaquant ajoute des champs supplémentaires à un corps de requête — comme `role=admin` ou `is_active=false` — et le serveur les persiste sans l'avoir voulu.
 
 NENE2 n'a pas de méthode magique `create($body)` qui rendrait cela facile à déclencher accidentellement. Malgré cela, le pattern de liste blanche DTO est la défense correcte et explicite.
 
@@ -123,7 +123,7 @@ final readonly class AdminCreateUserInput
 }
 ```
 
-N'utiliser ce DTO que dans des chemins de code qui ont déjà vérifié l'identité de l'appelant (ex. par une clé API machine ou une authentification de service interne). Ne jamais exposer un endpoint HTTP public qui accepte `AdminCreateUserInput` directement.
+N'utiliser ce DTO que dans des chemins de code qui ont déjà vérifié l'identité de l'appelant (ex. par une clé d'API machine ou une authentification de service interne). Ne jamais exposer un endpoint HTTP public qui accepte `AdminCreateUserInput` directement.
 
 ## `create()` vs `createList()` pour les réponses
 

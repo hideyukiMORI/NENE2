@@ -1,6 +1,6 @@
 # Limitation de débit
 
-> **Référence FT** : FT284 (`NENE2-FT/throttlelog`) — Limitation de débit avec ThrottleMiddleware : fenêtre fixe basée sur l'IP, extracteur de clé personnalisé (utilisateur/clé API), en-têtes X-RateLimit-*, Problem Details 429 avec Retry-After, InMemoryRateLimitStorage pour les tests, 9 tests / 33 assertions PASS.
+> **Référence FT** : FT284 (`NENE2-FT/throttlelog`) — Limitation de débit avec ThrottleMiddleware : fenêtre fixe basée sur l'IP, extracteur de clé personnalisé (utilisateur/clé d'API), en-têtes X-RateLimit-*, Problem Details 429 avec Retry-After, InMemoryRateLimitStorage pour les tests, 9 tests / 33 assertions PASS.
 >
 > **Évaluation ATK** : ATK-01 à ATK-12 inclus à la fin de ce document.
 
@@ -83,7 +83,7 @@ $throttle = new ThrottleMiddleware(
 
 Cela évite que les utilisateurs derrière une adresse IP partagée (comme un NAT de bureau) ne partagent injustement un compartiment, et fait partager un seul compartiment à toutes les requêtes non authentifiées.
 
-### Personnalisé : en-tête de clé API
+### Personnalisé : en-tête de clé d'API
 
 ```php
 $throttle = new ThrottleMiddleware(
@@ -161,7 +161,7 @@ Si cela pose problème, implémentez un algorithme à fenêtre glissante ou de t
 
 `RuntimeApplicationFactory` prend en charge une seule instance de `ThrottleMiddleware`, appliquée globalement. Pour des limites par route avec des paramètres différents, appliquez manuellement `ThrottleMiddleware` comme middleware au niveau de la route, en enveloppant chaque handler concerné.
 
-## Pattern de retry client
+## Pattern de nouvelle tentative côté client
 
 ```typescript
 async function fetchWithRetry(url: string, options: RequestInit): Promise<Response> {
@@ -169,7 +169,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
     if (res.status === 429) {
         const retryAfter = parseInt(res.headers.get('Retry-After') ?? '5', 10);
         await new Promise(resolve => setTimeout(resolve, retryAfter * 1000));
-        return fetch(url, options); // un seul retry
+        return fetch(url, options); // une seule nouvelle tentative
     }
     return res;
 }
@@ -179,9 +179,9 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 
 - [ ] `InMemoryRateLimitStorage` n'est PAS utilisé dans le code de production
 - [ ] Le stockage partagé (Redis, Memcached, ou base de données) est injecté via `RateLimitStorageInterface` en production
-- [ ] `keyExtractor` utilise la bonne granularité : IP, utilisateur ou clé API (pas toujours `REMOTE_ADDR`)
+- [ ] `keyExtractor` utilise la bonne granularité : IP, utilisateur ou clé d'API (pas toujours `REMOTE_ADDR`)
 - [ ] Derrière un proxy inverse : `X-Forwarded-For` n'est lu que depuis un proxy de confiance, pas depuis des en-têtes client arbitraires
-- [ ] `limit` et `windowSeconds` sont appropriés pour le trafic attendu de l'endpoint (endpoints de connexion : plus strict ; APIs en lecture seule : plus permissif)
+- [ ] `limit` et `windowSeconds` sont appropriés pour le trafic attendu de l'endpoint (endpoints de connexion : plus strict ; API en lecture seule : plus permissif)
 - [ ] Le paramètre nommé `throttleMiddleware` (pas `middlewares`) est utilisé avec `RuntimeApplicationFactory`
 - [ ] Les tests utilisent `InMemoryRateLimitStorage` et une `limit` basse (ex. 3) pour vérifier le comportement 429 sans temporisation
 
@@ -198,8 +198,8 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 
 ### ATK-02 — Contourner la limite par IP en utilisant différentes adresses IP 🚫 BLOCKED (atténué)
 
-**Attaque** : L'attaquant utilise plusieurs IPs (botnet, rotation VPN) pour envoyer des requêtes sous la limite depuis chaque IP.
-**Résultat** : MITIGATED — chaque IP a son propre compartiment ; les IPs individuelles sont limitées. Les attaques distribuées depuis de nombreuses IPs ne peuvent pas être arrêtées par une limitation de débit à nœud unique. Atténuation en production : CAPTCHA, WAF, limitation de débit au niveau CDN, ou limites de débit pour les requêtes authentifiées.
+**Attaque** : L'attaquant utilise plusieurs IP (botnet, rotation VPN) pour envoyer des requêtes sous la limite depuis chaque IP.
+**Résultat** : MITIGATED — chaque IP a son propre compartiment ; les IP individuelles sont limitées. Les attaques distribuées depuis de nombreuses IP ne peuvent pas être arrêtées par une limitation de débit à nœud unique. Atténuation en production : CAPTCHA, WAF, limitation de débit au niveau CDN, ou limites de débit pour les requêtes authentifiées.
 
 ---
 
@@ -238,7 +238,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 
 ---
 
-### ATK-08 — Sonder le timing de limitation pour inférer la charge serveur 🚫 BLOCKED (non pertinent)
+### ATK-08 — Sonder le temps de réponse de la limitation pour inférer la charge serveur 🚫 BLOCKED (non pertinent)
 
 **Attaque** : Mesurer `Retry-After` pour déterminer la charge serveur ou les patterns de requête.
 **Résultat** : IRRELEVANT — `Retry-After` retourne le temps restant dans la fenêtre fixe, pas la charge du serveur. Il révèle quand la fenêtre se réinitialise mais aucune métrique interne.
@@ -247,22 +247,22 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 
 ### ATK-09 — En-tête `Retry-After` manquant sur la réponse 429 🚫 BLOCKED
 
-**Attaque** : L'attaquant compte sur le fait que les clients ignorent le 429 parce que `Retry-After` est absent, ce qui provoque des boucles de retry infinies.
+**Attaque** : L'attaquant compte sur le fait que les clients ignorent le 429 parce que `Retry-After` est absent, ce qui provoque des boucles infinies de nouvelles tentatives.
 **Résultat** : BLOCKED — `ThrottleMiddleware` inclut toujours à la fois `Retry-After` et `X-RateLimit-Reset` dans les réponses 429. Les clients bien implémentés respectent ces en-têtes.
 
 ---
 
-### ATK-10 — Fausse clé API pour obtenir un compartiment illimité 🚫 BLOCKED (par conception)
+### ATK-10 — Fausse clé d'API pour obtenir un compartiment illimité 🚫 BLOCKED (par conception)
 
-**Attaque** : Lorsque la limitation est basée sur la clé API, fournir une clé fabriquée comme `X-Api-Key: unlimited`.
-**Résultat** : BLOCKED (par conception) — chaque clé API obtient son propre compartiment. La clé `unlimited` a la même `limit` que toute autre. Les clés inconnues/fabriquées ne sont pas spéciales. Si les clés correspondent à des utilisateurs, les clés invalides doivent échouer à l'authentification avant d'atteindre le limiteur de débit.
+**Attaque** : Lorsque la limitation est basée sur la clé d'API, fournir une clé fabriquée comme `X-Api-Key: unlimited`.
+**Résultat** : BLOCKED (par conception) — chaque clé d'API obtient son propre compartiment. La clé `unlimited` a la même `limit` que toute autre. Les clés inconnues/fabriquées ne sont pas spéciales. Si les clés correspondent à des utilisateurs, les clés invalides doivent échouer à l'authentification avant d'atteindre le limiteur de débit.
 
 ---
 
 ### ATK-11 — Envoyer une clé de limitation vide pour fusionner tout le trafic dans un compartiment 🚫 BLOCKED
 
 **Attaque** : Supprimer `REMOTE_ADDR` des paramètres serveur pour forcer une clé vide, en espérant que tout le trafic partage un compartiment.
-**Résultat** : BLOCKED — si `REMOTE_ADDR` est absent, la clé devient `ip:` (le préfixe suivi d'une chaîne vide). Cela crée un compartiment partagé unique pour toutes les IPs inconnues — pas ce que vous voulez en production, mais pas un contournement de la limite elle-même.
+**Résultat** : BLOCKED — si `REMOTE_ADDR` est absent, la clé devient `ip:` (le préfixe suivi d'une chaîne vide). Cela crée un compartiment partagé unique pour toutes les IP inconnues — pas ce que vous voulez en production, mais pas un contournement de la limite elle-même.
 
 ---
 
@@ -278,15 +278,15 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 | ID | Attaque | Résultat |
 |----|---------|----------|
 | ATK-01 | Épuiser la limite pour bloquer les utilisateurs légitimes (DoS) | 🚫 BLOCKED (par conception) |
-| ATK-02 | Plusieurs IPs pour contourner la limite par IP | 🚫 BLOCKED (atténué) |
+| ATK-02 | Plusieurs IP pour contourner la limite par IP | 🚫 BLOCKED (atténué) |
 | ATK-03 | Usurper X-Forwarded-For | 🚫 BLOCKED (note de conception) |
 | ATK-04 | Burst à la jonction de deux fenêtres | 🚫 BLOCKED (limitation de conception) |
 | ATK-05 | Manipuler les en-têtes de requête X-RateLimit-* | 🚫 BLOCKED |
 | ATK-06 | Chemin différent pour contourner la limite | 🚫 BLOCKED |
 | ATK-07 | Condition de course pour dépasser la limite | 🚫 BLOCKED |
 | ATK-08 | Inférer la charge serveur depuis Retry-After | 🚫 BLOCKED (non pertinent) |
-| ATK-09 | L'absence de Retry-After provoque des boucles de retry | 🚫 BLOCKED |
-| ATK-10 | Fausse clé API pour un compartiment illimité | 🚫 BLOCKED (par conception) |
+| ATK-09 | L'absence de Retry-After provoque des boucles de nouvelles tentatives | 🚫 BLOCKED |
+| ATK-10 | Fausse clé d'API pour un compartiment illimité | 🚫 BLOCKED (par conception) |
 | ATK-11 | Clé vide fusionne tout le trafic | 🚫 BLOCKED |
 | ATK-12 | InMemoryStorage multiplie la limite en production | 🚫 BLOCKED (documenté) |
 
@@ -302,7 +302,7 @@ Les compartiments séparés par IP, la clé REMOTE_ADDR par défaut et l'en-têt
 | Utiliser `InMemoryRateLimitStorage` en production | Les workers PHP-FPM ne partagent pas la mémoire ; limite effective = limite configurée × nombre de workers |
 | Utiliser comme clé le `X-Forwarded-For` de clients non fiables | Les attaquants usurpent n'importe quelle IP ; la limitation de débit devient contournable |
 | Utiliser un compartiment global unique pour tous les clients | Un seul client qui atteint la limite bloque tous les autres clients |
-| Retourner 403 au lieu de 429 pour la limitation | Le client ne peut pas distinguer "interdit" de "trop de requêtes" ; `Retry-After` est absent |
+| Retourner 403 au lieu de 429 pour la limitation | Le client ne peut pas distinguer « interdit » de « trop de requêtes » ; `Retry-After` est absent |
 | Pas d'en-tête `Retry-After` sur 429 | Les clients réessaient immédiatement ; effet « thundering herd » à la réinitialisation de fenêtre |
 | Définir `limit` trop haut pour les endpoints sensibles | Un endpoint de connexion avec limit=10000 n'est en pratique pas protégé |
 | Pas de limitation sur les endpoints login/réinitialisation de mot de passe | Les attaques par force brute réussissent sans verrouillage ni limitation |

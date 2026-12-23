@@ -6,7 +6,7 @@ Planifiez la publication de contenu à une date/heure future en utilisant une co
 
 ---
 
-## Cycle de vie du statut
+## Machine à états
 
 ```
 draft ──┬──► scheduled ──► published ──► archived
@@ -48,8 +48,8 @@ CREATE TABLE articles (
 | Méthode | Chemin | Auth | Description |
 |---------|--------|------|-------------|
 | `POST` | `/articles` | X-User-Id | Créer un brouillon |
-| `GET` | `/articles` | optionnel | Lister (`?status=published` est public ; les autres statuts nécessitent une authentification et ne retournent que les articles de l'appelant) |
-| `GET` | `/articles/{id}` | optionnel | Obtenir un article (published = public, draft/scheduled = propriétaire uniquement) |
+| `GET` | `/articles` | facultatif | Lister (`?status=published` est public ; les autres statuts nécessitent une authentification et ne retournent que les articles de l'appelant) |
+| `GET` | `/articles/{id}` | facultatif | Obtenir un article (published = public, draft/scheduled = propriétaire uniquement) |
 | `PUT` | `/articles/{id}` | X-User-Id | Mettre à jour titre/corps (draft ou scheduled uniquement) |
 | `POST` | `/articles/{id}/schedule` | X-User-Id | Définir `publish_at` → passe à `scheduled` |
 | `POST` | `/articles/{id}/unschedule` | X-User-Id | Annuler la planification → revient à `draft` |
@@ -168,9 +168,9 @@ Pour de plus gros volumes, passer à une file de jobs (voir [job-queue.md](./job
 
 ---
 
-## Voir aussi
+## Guides associés
 
 - [Cycle de vie de brouillon de contenu](./content-draft-lifecycle.md) — brouillon/publié/archivé sans planification
 - [File de jobs](./job-queue.md) — traitement en arrière-plan pour les déclencheurs de publication à grand volume
-- [Suppression douce](./soft-delete.md) — complément à l'archivage
+- [Suppression logique](./soft-delete.md) — complément à l'archivage
 - [Piste d'audit](./audit-trail.md) — enregistrer qui a publié quoi et quand

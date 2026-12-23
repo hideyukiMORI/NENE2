@@ -8,7 +8,7 @@ Ce guide couvre la construction d'une API de gestion de notes taguées avec NENE
 
 ---
 
-## Conception du schéma
+## Schéma
 
 ```sql
 CREATE TABLE IF NOT EXISTS notes (
@@ -33,12 +33,12 @@ CREATE TABLE IF NOT EXISTS note_tags (
 
 ---
 
-## Table des routes
+## Endpoints
 
 | Méthode | Chemin | Auth | Description |
 |---------|--------|------|-------------|
 | `POST` | `/notes` | Utilisateur | Créer une note |
-| `GET` | `/notes` | Utilisateur | Lister ses propres notes (`?tag=` ou `?q=` optionnel) |
+| `GET` | `/notes` | Utilisateur | Lister ses propres notes (`?tag=` ou `?q=` facultatif) |
 | `GET` | `/notes/{id}` | Utilisateur | Obtenir une note |
 | `PUT` | `/notes/{id}` | Utilisateur | Mettre à jour les champs d'une note |
 | `DELETE` | `/notes/{id}` | Utilisateur | Supprimer une note |
@@ -94,7 +94,7 @@ private function parseTags(mixed $raw): ?array
 
 ## Pattern IDOR / Propriété
 
-Toutes les opérations de lecture et d'écriture sont scopées à `user_id`. Retourner 404 (pas 403) sur les lectures pour éviter de révéler l'existence de la note ; retourner 403 sur les écritures pour que l'utilisateur sache que la note existe mais qu'il n'a pas la permission de la modifier :
+Toutes les opérations de lecture et d'écriture sont limitées à `user_id`. Retourner 404 (pas 403) sur les lectures pour éviter de révéler l'existence de la note ; retourner 403 sur les écritures pour que l'utilisateur sache que la note existe mais qu'il n'a pas la permission de la modifier :
 
 ```php
 // Lecture : 404 pour prévenir la divulgation d'information
@@ -112,7 +112,7 @@ if ((int) $note['user_id'] !== $userId) {
 
 ## Mise à jour partielle (PUT)
 
-Traiter un champ omis ou `null` comme "pas de changement" :
+Traiter un champ omis ou `null` comme « pas de changement » :
 
 ```php
 $title    = isset($body['title']) ? trim((string) $body['title']) : null;

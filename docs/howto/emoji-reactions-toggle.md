@@ -18,7 +18,7 @@ A composite `UNIQUE` constraint enforces one reaction per user per type on each 
 
 ---
 
-## Routes
+## Endpoints
 
 | Method   | Path                                               | Description                              |
 |----------|----------------------------------------------------|------------------------------------------|

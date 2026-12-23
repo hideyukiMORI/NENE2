@@ -6,7 +6,7 @@ Tags an Beiträge über eine Many-to-Many-Join-Tabelle anhängen, mit atomarem E
 
 Ein Tagging-System hat drei Tabellen: `posts`, `tags` und `post_tags` (die Join-Tabelle). Beiträge und Tags haben eine M:N-Beziehung — ein Beitrag kann viele Tags haben, und ein Tag kann zu vielen Beiträgen gehören.
 
-## Datenbankschema
+## Schema
 
 ```sql
 CREATE TABLE posts (
@@ -65,7 +65,7 @@ public function setPostTags(int $postId, array $tagNames): array
 
 ## N+1-Abfragen vermeiden
 
-Beim Laden einer Liste von Beiträgen (z. B. für tag-basierte Suche) alle Tags in einer einzelnen `IN`-Abfrage laden, statt pro Beitrag eine eigene Abfrage auszuführen:
+Beim Laden einer Liste von Beiträgen (z. B. für tagbasierte Suche) alle Tags in einer einzelnen `IN`-Abfrage laden, statt pro Beitrag eine eigene Abfrage auszuführen:
 
 ```php
 private function findTagsByPostIds(array $postIds): array
@@ -115,7 +115,7 @@ public function createTag(string $name, string $now): ?Tag
 }
 ```
 
-## Tag-basierte Suche
+## Tagbasierte Suche
 
 Beiträge nach Tag über einen JOIN filtern:
 
@@ -129,7 +129,7 @@ ORDER BY p.id DESC
 
 Dann Tags für das Ergebnis-Set mit der obigen `IN`-Abfrage stapelweise laden.
 
-## Routen-Übersicht
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |---------|------|--------------|
@@ -140,7 +140,7 @@ Dann Tags für das Ergebnis-Set mit der obigen `IN`-Abfrage stapelweise laden.
 | `PUT` | `/posts/{id}/tags` | Alle Tags eines Beitrags ersetzen |
 | `GET` | `/tags/{name}/posts` | Beiträge mit einem bestimmten Tag auflisten |
 
-## Design-Hinweise
+## Designhinweise
 
 - Tags sind anwendungsverwaltete Entitäten, kein freier Text. Clients erstellen zuerst die Tags und weisen sie anschließend zu.
 - Unbekannte Tag-Namen in `PUT /posts/{id}/tags` werden stillschweigend ignoriert. Dies vermeidet einen Round-Trip zur Vorab-Validierung von Namen.

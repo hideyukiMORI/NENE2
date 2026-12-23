@@ -1,8 +1,8 @@
-# How-to : API de classement (leaderboard)
+# How-to : API de classement
 
-> **Référence FT** : FT332 (`NENE2-FT/ranklog`) — Leaderboard avec suivi du meilleur score personnel par utilisateur, classement décroissant, consultation de son propre rang, suppression de score, et évaluation des attaques ATK dans l'esprit d'un cracker, 19 tests / 50+ assertions PASS.
+> **Référence FT** : FT332 (`NENE2-FT/ranklog`) — Classement avec suivi du meilleur score personnel par utilisateur, classement décroissant, consultation de son propre rang, suppression de score, et évaluation des attaques ATK dans l'esprit d'un cracker, 19 tests / 50+ assertions PASS.
 
-Ce guide montre comment construire un système de classement multi-leaderboard qui ne stocke que le meilleur score personnel de chaque utilisateur, retourne les rangs et permet à chacun de supprimer son propre score.
+Ce guide montre comment construire un système à plusieurs classements qui ne stocke que le meilleur score personnel de chaque utilisateur, retourne les rangs et permet à chacun de supprimer son propre score.
 
 ## Schéma
 
@@ -33,13 +33,13 @@ CREATE TABLE scores (
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
-| `POST` | `/leaderboards` | Créer un leaderboard |
+| `POST` | `/leaderboards` | Créer un classement |
 | `POST` | `/leaderboards/{id}/scores` | Soumettre un score |
 | `GET`  | `/leaderboards/{id}/rankings` | Obtenir le classement complet (décroissant) |
 | `GET`  | `/leaderboards/{id}/rankings/me` | Obtenir son propre rang |
 | `DELETE` | `/leaderboards/{id}/scores/{userId}` | Supprimer son propre score |
 
-## Créer un leaderboard
+## Créer un classement
 
 ```php
 POST /leaderboards
@@ -81,7 +81,7 @@ POST /leaderboards/1/scores  {"user_id": 9999, "score": 100}
 → 404  // utilisateur inconnu
 
 POST /leaderboards/9999/scores  {"user_id": 1, "score": 100}
-→ 404  // leaderboard inconnu
+→ 404  // classement inconnu
 
 POST /leaderboards/1/scores  {"user_id": 1}
 → 422  // champ score manquant
@@ -129,7 +129,7 @@ X-User-Id: 1
 
 → 200  {"rank": 3, "score": 300}
 
-// Pas encore sur ce leaderboard
+// Pas encore sur ce classement
 GET /leaderboards/1/rankings/me
 X-User-Id: 99
 → 404
@@ -163,7 +163,7 @@ Après suppression, `GET /rankings/me` pour cet utilisateur retourne 404.
 ### ATK-01 — Soumettre un score pour un autre utilisateur (IDOR via le corps) ⚠️ EXPOSED
 
 **Attaque** : L'attaquant envoie `{"user_id": 2, "score": 999999}` pour pousser un autre utilisateur en tête du classement.
-**Résultat** : EXPOSED — L'endpoint utilise le `user_id` du corps de la requête sans vérifier qu'il correspond à l'acteur. Une vérification d'autorisation (`X-User-Id == body.user_id`) empêcherait cela. Pour les leaderboards compétitifs, dériver `user_id` depuis `X-User-Id` et ignorer entièrement le champ du corps.
+**Résultat** : EXPOSED — L'endpoint utilise le `user_id` du corps de la requête sans vérifier qu'il correspond à l'acteur. Une vérification d'autorisation (`X-User-Id == body.user_id`) empêcherait cela. Pour les classements compétitifs, dériver `user_id` depuis `X-User-Id` et ignorer entièrement le champ du corps.
 
 ---
 
@@ -204,7 +204,7 @@ Après suppression, `GET /rankings/me` pour cet utilisateur retourne 404.
 
 ### ATK-07 — Injection de limite sur les classements 🚫 BLOCKED
 
-**Attaque** : L'attaquant envoie `GET /rankings?limit=999999` pour extraire le leaderboard entier en une requête.
+**Attaque** : L'attaquant envoie `GET /rankings?limit=999999` pour extraire le classement entier en une requête.
 **Résultat** : BLOCKED — `limit` est validé avec `ctype_digit` et ne doit pas dépasser `MAX_LIMIT` (ex. 100). Les requêtes qui dépassent cette limite sont rejetées avec 422.
 
 ---
@@ -223,17 +223,17 @@ Après suppression, `GET /rankings/me` pour cet utilisateur retourne 404.
 
 ---
 
-### ATK-10 — Score vers un leaderboard inexistant 🚫 BLOCKED
+### ATK-10 — Score vers un classement inexistant 🚫 BLOCKED
 
-**Attaque** : L'attaquant fabrique `leaderboard_id = 9999` en espérant contourner les contrôles au niveau du leaderboard.
-**Résultat** : BLOCKED — L'existence du leaderboard est vérifiée avant l'insertion de score. Leaderboard inconnu → 404.
+**Attaque** : L'attaquant fabrique `leaderboard_id = 9999` en espérant contourner les contrôles au niveau du classement.
+**Résultat** : BLOCKED — L'existence du classement est vérifiée avant l'insertion de score. Classement inconnu → 404.
 
 ---
 
 ### ATK-11 — Rejouer un score après suppression 🚫 BLOCKED
 
 **Attaque** : L'attaquant supprime son score, puis resoumet une valeur gonflée pour réinitialiser la garde du meilleur score personnel.
-**Résultat** : BLOCKED — Après la suppression, la ligne n'existe plus ; la soumission suivante est une nouvelle entrée (`new_best: true`). C'est le comportement attendu. Si l'immuabilité historique est requise, utiliser le soft-delete (`deleted_at`) et conserver le meilleur score précédent pour bloquer toute nouvelle soumission.
+**Résultat** : BLOCKED — Après la suppression, la ligne n'existe plus ; la soumission suivante est une nouvelle entrée (`new_best: true`). C'est le comportement attendu. Si l'immuabilité historique est requise, utiliser la suppression logique (`deleted_at`) et conserver le meilleur score précédent pour bloquer toute nouvelle soumission.
 
 ---
 
@@ -257,7 +257,7 @@ Après suppression, `GET /rankings/me` pour cet utilisateur retourne 404.
 | ATK-07 | Injection de limite sur les classements | 🚫 BLOCKED |
 | ATK-08 | En-tête acteur manquant | 🚫 BLOCKED |
 | ATK-09 | Injection de valeur X-User-Id non entière | 🚫 BLOCKED |
-| ATK-10 | Score vers un leaderboard inexistant | 🚫 BLOCKED |
+| ATK-10 | Score vers un classement inexistant | 🚫 BLOCKED |
 | ATK-11 | Rejouer un score après suppression | 🚫 BLOCKED |
 | ATK-12 | Condition de course sur les mises à jour concurrentes du score | 🚫 BLOCKED |
 
@@ -265,7 +265,7 @@ Après suppression, `GET /rankings/me` pour cet utilisateur retourne 404.
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|
@@ -273,5 +273,5 @@ Après suppression, `GET /rankings/me` pour cet utilisateur retourne 404.
 | Stocker toutes les soumissions au lieu du meilleur score personnel seulement | La DB croît sans limite ; le classement devient ambigu |
 | Autoriser les scores float | La comparaison float en SQL produit un ordre de tri inattendu |
 | Pas de contrainte `UNIQUE(leaderboard_id, user_id)` | Les lignes dupliquées gonflent le rang apparent d'un utilisateur |
-| Retourner 200 avec liste vide pour un leaderboard inconnu | Masque une mauvaise configuration ; retourner 404 pour les ressources inconnues |
-| Pas de plafond sur `/rankings?limit=` | Un scan complet de la table sur les grands leaderboards provoque un DoS |
+| Retourner 200 avec liste vide pour un classement inconnu | Masque une mauvaise configuration ; retourner 404 pour les ressources inconnues |
+| Pas de plafond sur `/rankings?limit=` | Un scan complet de la table sur les grands classements provoque un DoS |

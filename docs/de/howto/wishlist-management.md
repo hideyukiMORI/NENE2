@@ -3,13 +3,13 @@
 Implementierungsleitfaden für Wunschlisten mit Priorität und Notiz.
 Das Muster der verborgenen Existenz, idempotentes Hinzufügen und mehrere Pfad-Parameter werden erläutert.
 
-## Überblick
+## Übersicht
 
 - Benutzer erstellen benannte Wunschlisten (öffentlich/privat)
 - Jeder Wunschliste können Produkte hinzugefügt werden (`priority`: high/medium/low, optionale `note`)
 - Bei privaten Wunschlisten erhalten Nicht-Eigentümer 404 (Muster der verborgenen Existenz)
 - Das Hinzufügen von Produkten ist idempotent (bereits vorhanden → 200, neu → 201)
-- Keine Reihenfolge (keine Positionsverwaltung) — Hauptunterschied zu Content-Kollektionen (FT149)
+- Keine Reihenfolge (keine Positionsverwaltung) — Hauptunterschied zu Content-Collections (FT149)
 
 ## Endpunkte
 
@@ -22,7 +22,7 @@ Das Muster der verborgenen Existenz, idempotentes Hinzufügen und mehrere Pfad-P
 | `POST` | `/wishlists/{id}/items` | Produkt hinzufügen (idempotent) |
 | `DELETE` | `/wishlists/{id}/items/{productId}` | Produkt entfernen |
 
-## Datenbankdesign
+## Schema
 
 ```sql
 CREATE TABLE wishlists (
@@ -49,7 +49,7 @@ CREATE TABLE wishlist_items (
 );
 ```
 
-Im Gegensatz zu Content-Kollektionen (FT149) gibt es keine `position`-Spalte.
+Im Gegensatz zu Content-Collections (FT149) gibt es keine `position`-Spalte.
 `UNIQUE (wishlist_id, product_id)` ist die DB-seitige Absicherung für idempotentes Hinzufügen.
 
 ## Muster der verborgenen Existenz
@@ -135,7 +135,7 @@ So können unbekannte Prioritätswerte, die ein Client aus Gründen der Vorwärt
 | Obergrenze | 50 Einträge | Keine |
 | Anwendungsfall | Leseliste, Kuratierung | Wunschliste, Geschenkliste |
 
-## Eigentümerschaftsprüfungsmuster
+## Muster für die Eigentümerprüfung
 
 ```php
 if ((int) $wishlist['user_id'] !== $actorId) {

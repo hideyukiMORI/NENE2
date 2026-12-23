@@ -5,11 +5,11 @@
 Diese Anleitung demonstriert ein Workflow-System mit zwei Ebenen, bei dem eine wiederverwendbare Workflow-Definition
 eine geordnete Liste von Schritten enthält und ein Workflow-Lauf eine Instanz dieser Definition ist,
 die über Genehmigungs-/Ablehnungsaktionen Schritt für Schritt voranschreitet. Jede Aktion wird in einem
-Audit-Protokoll aufgezeichnet.
+Audit-Log aufgezeichnet.
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad                      | Beschreibung                                                       |
 |---------|---------------------------|-------------------------------------------------------------------|
@@ -17,7 +17,7 @@ Audit-Protokoll aufgezeichnet.
 | `GET`   | `/workflows/{id}`         | Workflow mit seinen Schritten abrufen                              |
 | `POST`  | `/workflows/{id}/steps`   | Schritt zu einem Workflow hinzufügen (automatisch geordnet)        |
 | `POST`  | `/runs`                   | Lauf eines Workflows starten (schlägt fehl, wenn Workflow keine Schritte hat) |
-| `GET`   | `/runs/{id}`              | Laufstatus mit Aktionshistorie abrufen                             |
+| `GET`   | `/runs/{id}`              | Laufstatus mit Aktionsverlauf abrufen                             |
 | `POST`  | `/runs/{id}/approve`      | Aktuellen Schritt genehmigen (rückt zum nächsten Schritt vor oder schließt den Lauf ab) |
 | `POST`  | `/runs/{id}/reject`       | Aktuellen Schritt ablehnen (beendet Lauf als abgelehnt)            |
 
@@ -69,7 +69,7 @@ CREATE TABLE IF NOT EXISTS workflow_actions (
 
 ---
 
-## Automatische Schritt-Reihenfolge
+## Automatische Reihenfolge der Schritte
 
 Beim Hinzufügen eines Schritts berechnet der Controller den nächsten `step_order` automatisch:
 
@@ -170,9 +170,9 @@ ist terminal: weitere `approve`/`reject`-Aufrufe geben `409` zurück, da `status
 
 ---
 
-## Aktionshistorie: JOIN mit Schrittname
+## Aktionsverlauf: JOIN mit Schrittname
 
-Die Laufantwort enthält die vollständige Aktionshistorie:
+Die Laufantwort enthält den vollständigen Aktionsverlauf:
 
 ```php
 $run     = $this->repo->findRun($id);
@@ -191,7 +191,7 @@ $this->db->fetchAll(
 );
 ```
 
-`ORDER BY wa.id ASC` bewahrt die chronologische Einfügereihenfolge für das Audit-Protokoll.
+`ORDER BY wa.id ASC` bewahrt die chronologische Einfügereihenfolge für das Audit-Log.
 
 ---
 

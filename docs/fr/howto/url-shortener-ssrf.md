@@ -1,10 +1,10 @@
 # API raccourcisseur d'URL et prévention SSRF
 
-**FT183** — field trial `shortlog` (diagnostic de vulnérabilités VULN-A à L).
+**FT183** — Field Trial `shortlog` (diagnostic de vulnérabilités VULN-A à VULN-L).
 
-Un raccourcisseur d'URL permet aux utilisateurs de soumettre des URLs arbitraires comme cibles de redirection. Si la redirection est suivie côté serveur (ex. pour l'aperçu de lien ou les statistiques) sans validation, les attaquants peuvent la faire pointer vers des services internes — c'est une attaque **Server-Side Request Forgery (SSRF)**.
+Un raccourcisseur d'URL permet aux utilisateurs de soumettre des URL arbitraires comme cibles de redirection. Si la redirection est suivie côté serveur (ex. pour l'aperçu de lien ou les statistiques) sans validation, les attaquants peuvent la faire pointer vers des services internes — c'est une attaque **Server-Side Request Forgery (SSRF)**.
 
-Ce guide couvre la prévention SSRF ainsi que le diagnostic de sécurité VULN-A à L complet réalisé sur l'implémentation shortlog.
+Ce guide couvre la prévention SSRF ainsi que le diagnostic de sécurité VULN-A à VULN-L complet réalisé sur l'implémentation shortlog.
 
 ---
 
@@ -27,7 +27,7 @@ Un raccourcisseur d'URL stocke et potentiellement récupère une URL contrôlée
 ### Étape 1 — Liste blanche de schémas
 
 `filter_var($url, FILTER_VALIDATE_URL)` seul est **insuffisant** — il accepte
-les URLs `javascript://…` et `ftp://…` comme valides. Utiliser `parse_url()` et une
+les URL `javascript://…` et `ftp://…` comme valides. Utiliser `parse_url()` et une
 liste blanche de schémas explicite :
 
 ```php
@@ -135,7 +135,7 @@ $validator = new UrlValidator($stubResolver);
 
 ---
 
-## Résultats du diagnostic VULN-A à L
+## Résultats du diagnostic VULN-A à VULN-L
 
 ### VULN-A — Débordement d'entier (paramètre de requête `limit`)
 
@@ -185,7 +185,7 @@ qui échoue à la vérification de plage `V::queryInt()` (> MAX_LIMIT).
 ✅ PASS — la vérification de plage capture toute valeur unique ; pas de crash
 ```
 
-### VULN-E — IDOR (accès de lien cross-utilisateur)
+### VULN-E — IDOR (accès de lien inter-utilisateurs)
 
 DELETE utilise `deleteForUser($slug, $userId)` :
 
@@ -218,11 +218,11 @@ Pas d'accès au système de fichiers dans cette API. Non applicable.
 N/A
 ```
 
-### VULN-H — Attaques de timing sur la comparaison de secret
+### VULN-H — Attaques temporelles sur la comparaison de secret
 
 `V::secret()` délègue à `hash_equals()` — temps constant quelle que soit la position
 où les chaînes diffèrent. Cela évite une comparaison de chaînes à sortie anticipée, qui divulguerait
-des informations de longueur/préfixe via le timing.
+des informations de longueur/préfixe via le temps de réponse.
 
 ```
 ✅ PASS — hash_equals() prévient l'oracle de timing
@@ -230,7 +230,7 @@ des informations de longueur/préfixe via le timing.
 
 ### VULN-I — Contournement par secret attendu vide
 
-`V::secret('', '')` → `false`. Une clé API non configurée n'accorde jamais l'accès :
+`V::secret('', '')` → `false`. Une clé d'API non configurée n'accorde jamais l'accès :
 
 ```php
 return $expected !== '' && hash_equals($expected, $actual);
@@ -279,7 +279,7 @@ Avec `UrlValidator` :
 ✅ PASS — liste blanche de schémas + filtre de plage d'IP bloque tous les vecteurs SSRF
 ```
 
-### VULN-L — Assignation de masse
+### VULN-L — Mass assignment
 
 `click_count` et `created_at` sont définis côté serveur dans `LinkRepository::create()`.
 Les clés du corps de la requête `click_count: 999999` et `created_at: "2000-01-01..."` sont
@@ -291,7 +291,7 @@ simplement ignorées — le contrôleur ne les lit jamais.
 
 ---
 
-## Résumé du diagnostic VULN
+## Résumé VULN
 
 | ID | Vulnérabilité | Statut |
 |---|---|---|
@@ -302,11 +302,11 @@ simplement ignorées — le contrôleur ne les lit jamais.
 | VULN-E | IDOR | ✅ PASS |
 | VULN-F | ReDoS | ✅ PASS |
 | VULN-G | Traversée de chemin | N/A |
-| VULN-H | Attaques de timing | ✅ PASS |
+| VULN-H | Attaques temporelles | ✅ PASS |
 | VULN-I | Contournement par secret vide | ✅ PASS |
 | VULN-J | Débordement DateTime | ✅ PASS |
 | VULN-K | SSRF | ✅ PASS |
-| VULN-L | Assignation de masse | ✅ PASS |
+| VULN-L | Mass assignment | ✅ PASS |
 
 **Toutes les vulnérabilités applicables : PASS (11/11)**
 
@@ -340,7 +340,7 @@ Cette regex unique est ancrée et n'a que des quantificateurs bornés et non imb
 | Prévention SSRF | Liste blanche de schémas `parse_url()` + `filter_var NO_PRIV_RANGE` |
 | Résolution DNS dans les tests | Callback `ipResolver` injectable |
 | Sécurité des slugs | Regex de liste blanche de caractères (ancrée, pas de backtracking) |
-| Contrôle du type de l'URL | `V::str()` → `is_string()` avant le parsing d'URL |
+| Contrôle du type de l'URL | `V::str()` → `is_string()` avant l'analyse d'URL |
 | Validation de l'expiration | `V::isoDatetime()` avec aller-retour + vérification de plage de décalage |
 | Prévention IDOR | `WHERE slug = ? AND user_id = ?` dans chaque requête d'écriture |
-| Assignation de masse | Champs côté serveur définis dans le repository, ignorés dans le contrôleur |
+| Mass assignment | Champs côté serveur définis dans le repository, ignorés dans le contrôleur |

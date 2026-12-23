@@ -15,7 +15,7 @@
 | 超大 limit | `limit=999999` | 全表转储 |
 | 零/负数 | `limit=0`、`limit=-1` | 负 LIMIT → DB 报错或返回无限行数 |
 | 浮点数注入 | `limit=10.5`、`limit=1e2` | 静默转换：`(int)"10.5" === 10` |
-| 填充/带符号 | `limit=+10`、`limit= 10` | 静默裁剪：`(int)" 10" === 10` |
+| 填充/带符号 | `limit=+10`、`limit= 10` | 静默限制范围：`(int)" 10" === 10` |
 | 整数溢出 | `limit=99999999999999999999` | 静默变为 `PHP_INT_MAX` |
 | 非数字 | `limit=abc`、`limit=1;DROP TABLE` | 类型错误或注入 |
 | 十六进制/八进制 | `limit=0x10`、`limit=010` | `0x` → ctype 失败；`010` 通过！ |
@@ -94,7 +94,7 @@ if ($hasMore) {
 $nextCursor = $hasMore && count($rows) > 0 ? end($rows)->id : null;
 ```
 
-### 游标的"首页"哨兵
+### 游标的“首页”哨兵
 
 ```php
 private const int NO_CURSOR = PHP_INT_MAX;
@@ -128,7 +128,7 @@ PHP 的 `(int)` 转换对 20 位字符串会静默饱和为 `PHP_INT_MAX`：
 
 ---
 
-## VULN-A 到 VULN-L 检查清单
+## VULN-A 至 VULN-L 检查清单
 
 | # | 测试 | 预期 |
 |---|------|-------------|

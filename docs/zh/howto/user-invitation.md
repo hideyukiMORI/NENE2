@@ -124,9 +124,9 @@ pending ──cancel──► cancelled
 
 ## 安全属性
 
-| 属性 | 实现方式 |
+| 属性 | 实现 |
 |---|---|
-| 令牌熵 | `bin2hex(random_bytes(32))` — 256 位 |
+| 令牌熵 | `bin2hex(random_bytes(32))`——256 位 |
 | 令牌唯一性 | `invitations.token` 上的 UNIQUE 约束 |
 | 读取时检查过期 | 在处理器中任何写入之前检查 |
 | 防止重用 | 接受/取消前的 `isPending()` 守卫 |
@@ -134,9 +134,9 @@ pending ──cancel──► cancelled
 | 无邮箱 PII 泄露 | 409 响应体不暴露被邀请的邮箱 |
 | SQL 注入 | 全程使用 PDO 参数化查询 |
 
-## 路由概览
+## 端点
 
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |---|---|---|
 | `POST` | `/users` | 创建用户账户 |
 | `POST` | `/users/{id}/invitations` | 发送邀请 |

@@ -92,7 +92,7 @@ so grantees understand why access failed without exposing system internals.
 
 ---
 
-## HTTP endpoints
+## Endpoints
 
 | Method | Path | Auth | Purpose |
 |--------|------|------|---------|
@@ -153,7 +153,7 @@ The `revoked_at` timestamp must not change on the second call.
 
 ---
 
-## IDOR protection pattern
+## IDOR prevention pattern
 
 ```php
 // DELETE /grants/{id}

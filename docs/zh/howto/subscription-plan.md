@@ -1,8 +1,8 @@
-# 操作指南：订阅/方案管理 API（VULN-A~L）
+# 操作指南：订阅/方案管理 API（VULN-A 至 VULN-L）
 
 本指南演示一个订阅管理 API：用户可以订阅方案，该 API 还提供重复订阅防护、取消功能和 IDOR 防护。
 
-## 模式概述
+## 概述
 
 - 种子方案在 schema 初始化时插入（`free`、`starter`、`pro`、`annual`）。
 - 用户通过 `POST /subscriptions` 并携带 `plan_id` 进行订阅。
@@ -59,7 +59,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 
 ## VULN-G：ReDoS
 
-路径 ID 使用 `ctype_digit()` + 长度限制进行验证。非数字路径（`/subscriptions/abc`）立即返回 404。
+路径 ID 使用 `ctype_digit()` + 长度限制进行校验。非数字路径（`/subscriptions/abc`）立即返回 404。
 
 ## VULN-J：类型混淆
 
@@ -96,7 +96,7 @@ FROM subscriptions s JOIN plans p ON p.id = s.plan_id
 WHERE s.id = :id
 ```
 
-## 路由
+## 端点
 
 ```
 GET    /plans                           列出可用方案（公开）
@@ -106,7 +106,7 @@ POST   /subscriptions/{id}/cancel       取消订阅（所有者或管理员）
 GET    /users/{userId}/subscriptions    列出用户的订阅（所有者或管理员）
 ```
 
-## 参见
+## 相关内容
 
 - FT213 源码：`../NENE2-FT/subscriptionlog/`
 - 相关：`docs/howto/coupon-redemption.md`（FT204，同样涉及有状态的按用户限制）

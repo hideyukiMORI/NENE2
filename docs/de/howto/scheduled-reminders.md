@@ -8,7 +8,7 @@ auf den Eigentümer beschränkte Abfragen und einer 404/409-Unterscheidung beim 
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode  | Pfad                        | Beschreibung                                           |
 |---------|-----------------------------|-------------------------------------------------------|
@@ -41,7 +41,7 @@ if ($userId === null) {
 ```php
 public static function userId(string $header): ?int
 {
-    // ctype_digit('') === false — leere Zeichenkette bereits abgelehnt.
+    // ctype_digit('') === false — leerer String bereits abgelehnt.
     if (!ctype_digit($header) || strlen($header) > 18) {
         return null;
     }
@@ -53,11 +53,11 @@ public static function userId(string $header): ?int
 ```
 
 Wichtige Eigenschaften:
-- `ctype_digit()` — ReDoS-immun; lehnt `-1`, `1.5`, `abc` und die leere Zeichenkette ab.
+- `ctype_digit()` — ReDoS-immun; lehnt `-1`, `1.5`, `abc` und den leeren String ab.
 - `strlen > 18` — Überlauf-Guard vor `(int)`-Cast (PHP_INT_MAX hat 19 Stellen).
 - `$id > 0` — lehnt den geparsten Integer-Wert 0 ab.
 
-Ersetzen Sie dies im Produktionsbetrieb durch JWT- oder Sitzungsvalidierung. Das `X-User-Id`-Muster
+Ersetzen Sie dies im Produktionsbetrieb durch JWT- oder Session-Validierung. Das `X-User-Id`-Muster
 eignet sich für interne Services, bei denen das vorgelagerte Gateway den Benutzer bereits authentifiziert
 hat und dessen ID weiterleitet.
 
@@ -188,7 +188,7 @@ public function cancel(int $id, int $userId): bool
 }
 ```
 
-`WHERE status = 'pending'` im UPDATE stellt sicher, dass bei einer Race Condition (zwei gleichzeitige
+`WHERE status = 'pending'` im UPDATE stellt sicher, dass bei einer Race-Condition (zwei gleichzeitige
 Stornierungsanfragen) nur eine Zeile aktualisiert wird.
 
 ---
@@ -272,7 +272,7 @@ enum ReminderStatus: string
 ```
 
 Nur `pending`-Erinnerungen können storniert werden (andernfalls `409`). `triggered` wird durch
-einen Hintergrundjob gesetzt, wenn die Erinnerung fällig wird — diese API enthält keinen auslösenden
+einen Hintergrund-Job gesetzt, wenn die Erinnerung fällig wird — diese API enthält keinen auslösenden
 Endpunkt, der als geplanter Task außerhalb des HTTP-Servers laufen würde.
 
 ---

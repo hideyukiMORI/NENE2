@@ -185,7 +185,7 @@ to measure cache effectiveness continuously.
 
 ---
 
-## Response Examples
+## Example Responses
 
 ### GET /products (first request — cache miss)
 
@@ -219,4 +219,4 @@ to measure cache effectiveness continuously.
 
 ## Reference Implementation
 
-`../NENE2-FT/cachelog/` — FT161 field trial (20 tests; TTL expiry, invalidation on write, statistics)
+`../NENE2-FT/cachelog/` — FT161 Field Trial (20 tests; TTL expiry, invalidation on write, statistics)

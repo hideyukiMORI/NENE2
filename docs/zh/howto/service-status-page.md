@@ -1,24 +1,24 @@
 # 操作指南：服务状态页 API
 
-> **NENE2 实地试验 185** — 组件健康状态跟踪、故障生命周期管理、
+> **NENE2 Field Trial 185**——组件健康状态跟踪、故障生命周期管理、
 > 使用 `V::secret()` + `hash_equals()` 的管理员密钥保护。
 
 ---
 
-## 本次试验验证内容
+## 本次试验证明了什么
 
 服务状态页 API 需要：
-1. **组件状态跟踪** — operational / degraded / partial_outage / major_outage
-2. **故障生命周期** — investigating → identified → monitoring → resolved
-3. **不可变性防护** — 已解决的故障不能再修改（防止重新开启）
-4. **管理员密钥保护** — `V::secret()` 强制写操作使用恒定时间比较
-5. **强制状态枚举** — `V::enum()` 白名单防止注入未知值
+1. **组件状态跟踪**——operational / degraded / partial_outage / major_outage
+2. **故障生命周期**——investigating → identified → monitoring → resolved
+3. **不可变性防护**——已解决的故障不能再修改（防止重新开启）
+4. **管理员密钥保护**——`V::secret()` 强制写操作使用恒定时间比较
+5. **强制状态枚举**——`V::enum()` 白名单防止注入未知值
 
 ---
 
-## API
+## 端点
 
-| 方法 | 路径 | 认证 | 说明 |
+| 方法 | 路径 | 认证 | 描述 |
 |---|---|---|---|
 | `GET` | `/components` | — | 列出所有组件（公开） |
 | `POST` | `/components` | X-Admin-Key | 创建组件 |
@@ -112,7 +112,7 @@ if ($incident->status->isResolved()) {
 **为什么用 409（冲突）而不是 422（不可处理）：**
 - 请求在语法上是有效的
 - 请求与资源的当前状态相冲突
-- 409 传达的是"有效请求，时机不对"
+- 409 传达的是“有效请求，时机不对”
 
 ---
 
@@ -214,8 +214,8 @@ PHP CS Fixer — 干净
 
 | 模式 | 规则 |
 |---|---|
-| 管理员密钥认证 | `V::secret()` — 恒定时间 `hash_equals()`，防止接受空密钥 |
-| 枚举校验 | `V::enum($raw, EnumClass::class)` — 返回类型化枚举或 null |
+| 管理员密钥认证 | `V::secret()`——恒定时间 `hash_equals()`，防止接受空密钥 |
+| 枚举校验 | `V::enum($raw, EnumClass::class)`——返回类型化枚举或 null |
 | 状态转换检查 | 应用变更前检查当前状态——已解决时返回 409 |
 | `resolved_at` | 服务器设置的时间戳，绝不从请求体获取 |
 | 整数 ID | `ctype_digit()` + `> 0` 检查——拒绝字符串、负数、零 |

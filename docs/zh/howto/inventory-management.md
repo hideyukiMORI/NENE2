@@ -1,7 +1,7 @@
 # 操作指南：库存管理 API
 
 本指南展示如何使用 NENE2 构建带库存调整和历史记录追踪功能的库存管理 API。
-该模式已在 **inventorylog** 实地试验（FT220，ATK 破解者攻击测试）中得到演示。
+该模式已在 **inventorylog** Field Trial（FT220，ATK 攻击者思维攻击测试）中得到演示。
 
 ## 功能特性
 
@@ -78,7 +78,7 @@ if (!is_int($delta) || $delta === 0 || abs($delta) > self::MAX_QUANTITY) {
 }
 ```
 
-## ATK 破解者测试结果（FT220）
+## 攻击测试结果（FT220）
 
 - **ATK-01**：SKU 中的 SQL 注入 → 被 `/\A[A-Z0-9\-]{1,32}\z/` 模式拦截（422）
 - **ATK-01**：路径 ID 中的 SQL 注入 → 被 `ctype_digit()` 拦截（404）

@@ -31,7 +31,7 @@ if ($actualRole !== Role::Admin) {
 
 **两种方式：**
 
-| 方式 | 优点 | 缺点 |
+| 方案 | 优点 | 缺点 |
 |---|---|---|
 | 角色在 JWT 声明中 | 每次请求无需 DB 查询 | 角色变更只在令牌过期后生效 |
 | 每次请求查 DB | 角色变更立即生效 | 每次已认证请求需额外查询 |
@@ -176,8 +176,8 @@ $auth = new BearerTokenMiddleware($problems, $verifier, excludedPaths: ['/auth/l
 上面的 `requireAuth()` 辅助方法透明地处理了这个问题：如果存在由中间件设置的 `nene2.auth.claims` 请求属性，就读取该属性；否则直接解析 `Authorization` 头。
 
 **替代方案**：使用不同的路径前缀来完全避免歧义：
-- `GET /public/posts` — 无认证
-- `POST /posts` — 需认证（中间件可以保护 `/posts` 而无冲突）
+- `GET /public/posts`——无认证
+- `POST /posts`——需认证（中间件可以保护 `/posts` 而无冲突）
 
 ---
 

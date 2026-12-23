@@ -104,102 +104,102 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
 ---
 
-## ATK 评估——破解者思维攻击测试
+## ATK 评估——攻击者思维攻击测试
 
 ### ATK-01 — 版本暴力破解覆盖 ✅ SAFE
 
 **攻击**：攻击者循环尝试 version `1, 2, 3…` 直到某个值成功，覆盖当前内容。
-**结论**：✅ SAFE——暴力破解最终会找到当前版本，但这是合法的写入，而非权限提升。所有权授权（此处未展示）防止未授权写入。
+**结果**：✅ SAFE——暴力破解最终会找到当前版本，但这是合法的写入，而非权限提升。所有权授权（此处未展示）防止未授权写入。
 
 ---
 
 ### ATK-02 — 字符串 version 绕过（`"version": "1"`）🚫 BLOCKED
 
 **攻击**：攻击者发送 `"version": "1"`（JSON 字符串），希望 PHP 的自动类型转换将其视为整数。
-**结论**：🚫 BLOCKED——`is_int($version)` 对字符串返回 false。返回 400。
+**结果**：🚫 BLOCKED——`is_int($version)` 对字符串返回 false。返回 400。
 
 ---
 
 ### ATK-03 — 浮点数 version（`"version": 1.0`）🚫 BLOCKED
 
 **攻击**：发送 `"version": 1.0` 希望通过宽松比较匹配。
-**结论**：🚫 BLOCKED——在 PHP 中 `is_int(1.0)` 为 false（它是 float）。返回 400。
+**结果**：🚫 BLOCKED——在 PHP 中 `is_int(1.0)` 为 false（它是 float）。返回 400。
 
 ---
 
 ### ATK-04 — 缺少 version → 强制盲写 🚫 BLOCKED
 
 **攻击**：省略 `version` 字段，希望服务器默认接受更新。
-**结论**：🚫 BLOCKED——缺少 `version`（null）无法通过 `is_int()` 检查。返回 400。
+**结果**：🚫 BLOCKED——缺少 `version`（null）无法通过 `is_int()` 检查。返回 400。
 
 ---
 
 ### ATK-05 — 负数 version 🚫 BLOCKED
 
 **攻击**：发送 `"version": -1` 以利用版本比较中潜在的差一错误。
-**结论**：🚫 BLOCKED——Version 从 1 开始，且只会递增。`-1 !== 1` → 409 conflict。
+**结果**：🚫 BLOCKED——Version 从 1 开始，且只会递增。`-1 !== 1` → 409 conflict。
 
 ---
 
-### ATK-06 — 利用 409 的 current_version 发起竞争 🚫 BLOCKED
+### ATK-06 — 利用 409 的 current_version 制造竞态 🚫 BLOCKED
 
 **攻击**：攻击者从 409 读取 `current_version` 并立即提交，与合法重试竞争。
-**结论**：🚫 BLOCKED——带有 `WHERE version = $current` 的原子 UPDATE 意味着每个版本只有一个并发写入者能成功。另一个会再次收到 409。这是乐观锁的预期行为。
+**结果**：🚫 BLOCKED——带有 `WHERE version = $current` 的原子 UPDATE 意味着每个版本只有一个并发写入者能成功。另一个会再次收到 409。这是乐观锁的预期行为。
 
 ---
 
 ### ATK-07 — version 数字溢出 🚫 BLOCKED
 
 **攻击**：发送 `"version": 9999999999999999999` 以使整数类型溢出。
-**结论**：🚫 BLOCKED——PHP 中 JSON 大整数可能解码为 float；`is_int()` 返回 false。返回 400。
+**结果**：🚫 BLOCKED——PHP 中 JSON 大整数可能解码为 float；`is_int()` 返回 false。返回 400。
 
 ---
 
 ### ATK-08 — 零 version 🚫 BLOCKED
 
 **攻击**：发送 `"version": 0`，试图使用低于最小版本的值。
-**结论**：🚫 BLOCKED——Version 从 1 开始。`0 !== 1` → 409 conflict。
+**结果**：🚫 BLOCKED——Version 从 1 开始。`0 !== 1` → 409 conflict。
 
 ---
 
 ### ATK-09 — 请求体中伪造的 current_version 🚫 BLOCKED
 
 **攻击**：攻击者在 PATCH 请求体中包含 `"current_version": 999`，希望服务器使用它。
-**结论**：🚫 BLOCKED——`current_version` 只在*响应*中出现。服务器忽略未知请求字段；version 只从 `$body['version']` 获取。
+**结果**：🚫 BLOCKED——`current_version` 只在*响应*中出现。服务器忽略未知请求字段；version 只从 `$body['version']` 获取。
 
 ---
 
 ### ATK-10 — 通过 version 字段的 SQL 注入 🚫 BLOCKED
 
 **攻击**：`"version": "1; DROP TABLE articles; --"`。
-**结论**：🚫 BLOCKED——在到达 DB 之前就被 `is_int()` 检查拒绝。返回 400。
+**结果**：🚫 BLOCKED——在到达 DB 之前就被 `is_int()` 检查拒绝。返回 400。
 
 ---
 
 ### ATK-11 — 重放成功的 version 以重新执行 🚫 BLOCKED
 
 **攻击**：记录一次成功的 PATCH（version N → N+1），然后重放相同请求。
-**结论**：🚫 BLOCKED——更新后，文章处于 version N+1。重放 `version: N` 返回 409。
+**结果**：🚫 BLOCKED——更新后，文章处于 version N+1。重放 `version: N` 返回 409。
 
 ---
 
 ### ATK-12 — 并发写入都成功 🚫 BLOCKED
 
 **攻击**：两个相同的 PATCH 请求同时发送，使用相同的 `version`。
-**结论**：🚫 BLOCKED——`UPDATE … WHERE version = ?` 是原子的。DB 会将并发写入串行化；第二个 UPDATE 匹配 0 行 → 应用程序检测并返回 409。
+**结果**：🚫 BLOCKED——`UPDATE … WHERE version = ?` 是原子的。DB 会将并发写入串行化；第二个 UPDATE 匹配 0 行 → 应用程序检测并返回 409。
 
 ---
 
 ### ATK 汇总
 
-| ID | 攻击 | 结论 |
+| ID | 攻击 | 结果 |
 |----|--------|--------|
 | ATK-01 | 版本暴力破解 | ✅ SAFE（授权问题） |
 | ATK-02 | 字符串 version 绕过 | 🚫 BLOCKED |
 | ATK-03 | 浮点数 version | 🚫 BLOCKED |
 | ATK-04 | 缺少 version 盲写 | 🚫 BLOCKED |
 | ATK-05 | 负数 version | 🚫 BLOCKED |
-| ATK-06 | current_version 竞争利用 | 🚫 BLOCKED |
+| ATK-06 | current_version 竞态利用 | 🚫 BLOCKED |
 | ATK-07 | 溢出 version | 🚫 BLOCKED |
 | ATK-08 | 零 version | 🚫 BLOCKED |
 | ATK-09 | 请求体中伪造 current_version | 🚫 BLOCKED |

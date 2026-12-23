@@ -14,7 +14,7 @@ Persist state as an immutable sequence of domain events. Derive current state by
 
 Event sourcing stores **what happened** (events) rather than **what is** (current state). The balance of an account is not stored; it is computed by replaying all deposit and withdrawal events. Events are immutable — they are never updated or deleted.
 
-## Database Schema
+## Schema
 
 ```sql
 CREATE TABLE accounts (
@@ -139,7 +139,7 @@ SELECT * FROM events WHERE aggregate_id = ? ORDER BY id ASC
 | Payload injection | Payload always `['amount' => int]`; no user-controlled keys |
 | Event type injection | Event type always from constants; no user-controlled event_type |
 
-## Route Summary
+## Endpoints
 
 | Method | Path | Description |
 |---|---|---|

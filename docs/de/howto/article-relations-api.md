@@ -218,7 +218,7 @@ Beide Einfügungen/Löschungen in eine Transaktion einschließen — wenn eine f
 
 ---
 
-## Was Sie NICHT tun sollten
+## Was man NICHT tun sollte
 
 | Anti-Pattern | Risiko |
 |---|---|

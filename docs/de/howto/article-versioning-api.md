@@ -10,7 +10,7 @@ Enthält eine Schwachstellenbewertung des Designs ohne Authentifizierung.
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |--------|-----------------------------------|------------------------------------------------------|
@@ -166,7 +166,7 @@ das Senden potenziell großer Inhalte in der Listenantwort.
 
 ---
 
-## VULN — Schwachstellenbewertung (FT249)
+## Schwachstellenbewertung (FT249)
 
 ### V-01 — Keine Authentifizierung: beliebiger Aufrufer kann beliebige Artikel aktualisieren oder löschen
 
@@ -198,7 +198,7 @@ das Senden potenziell großer Inhalte in der Listenantwort.
 
 ---
 
-### V-04 — Race Condition beim Versionsnummern-Inkrement
+### V-04 — Race-Condition beim Versionsnummern-Inkrement
 
 **Risiko**: `update()` liest `current_version`, inkrementiert den Wert in PHP und schreibt ihn dann zurück.
 Keine Transaktion oder Zeilensperre umschließt die Lese-Schreib-Sequenz.
@@ -283,7 +283,7 @@ Request-Größen-Middleware als äußere Grenze verwenden.
 {"version": -1}
 ```
 
-**Beobachtet**: `(int) $body['version']` akzeptiert jede Ganzzahl. `findVersion($id, 0)` und `findVersion($id, -1)` geben `null` zurück (keine solche Version) → `404 Not Found`. Eine Version 0 wird nie gespeichert (Versionen beginnen bei 1).
+**Beobachtet**: `(int) $body['version']` akzeptiert jeden Integer. `findVersion($id, 0)` und `findVersion($id, -1)` geben `null` zurück (keine solche Version) → `404 Not Found`. Eine Version 0 wird nie gespeichert (Versionen beginnen bei 1).
 
 **Urteil**: **BLOCKED** — `findVersion` gibt `null` für nicht existierende Versionen zurück; eine Sonderbehandlung ist nicht erforderlich.
 
@@ -296,7 +296,7 @@ Request-Größen-Middleware als äußere Grenze verwenden.
 | V-01 | Fehlende Authentifizierung an allen Endpunkten | EXPOSED |
 | V-02 | Keine Eigentümerprüfung (jeder Benutzer kann jeden Artikel ändern) | EXPOSED |
 | V-03 | IDOR beim Versionsverlauf | EXPOSED |
-| V-04 | Race Condition beim Versionsnummern-Inkrement | EXPOSED |
+| V-04 | Race-Condition beim Versionsnummern-Inkrement | EXPOSED |
 | V-05 | SQL-Injection über title/body | BLOCKED |
 | V-06 | Unbegrenzte Versionsliste (keine Paginierung) | EXPOSED |
 | V-07 | Nicht transaktionale gepaarte Schreibvorgänge | EXPOSED |
@@ -315,6 +315,6 @@ Request-Größen-Middleware als äußere Grenze verwenden.
 ## Verwandte Anleitungen
 
 - [`document-versioning.md`](document-versioning.md) — `is_current`-Flag-Ansatz mit `DatabaseTransactionManagerInterface`
-- [`content-versioning.md`](content-versioning.md) — Inhaltsversionierung mit linearen Versionsnummern
+- [`content-versioning.md`](content-versioning.md) — Content-Versionierung mit linearen Versionsnummern
 - [`transactions.md`](transactions.md) — `DatabaseTransactionManagerInterface`-Muster
-- [`optimistic-locking.md`](optimistic-locking.md) — Vermeidung von Race Conditions mit Versionsspalte + bedingtem UPDATE
+- [`optimistic-locking.md`](optimistic-locking.md) — Vermeidung von Race-Conditions mit Versionsspalte + bedingtem UPDATE

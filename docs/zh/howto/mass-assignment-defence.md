@@ -1,13 +1,13 @@
 # 操作指南：使用显式 DTO 的批量赋值防御
 
 > **FT 参考**：FT256（`NENE2-FT/masslog`）——带显式 DTO 白名单的批量赋值防御模式
-> **ATK**：FT256——破解者思维攻击测试（ATK-01 至 ATK-12）
+> **ATK**：FT256——攻击者思维攻击测试（ATK-01 至 ATK-12）
 
-演示如何使用显式的只读 DTO 防止批量赋值漏洞；该 DTO 只包含允许调用者设置的字段。服务端控制的字段（`role`、`is_active`、`created_at`、`id`）被排除在 DTO 之外，并在仓储中硬编码。包含完整的破解者思维攻击评估。
+演示如何使用显式的只读 DTO 防止批量赋值漏洞；该 DTO 只包含允许调用者设置的字段。服务端控制的字段（`role`、`is_active`、`created_at`、`id`）被排除在 DTO 之外，并在仓储中硬编码。包含完整的攻击者思维攻击评估。
 
 ---
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 描述 |
 |------|------|------|
@@ -55,7 +55,7 @@ DTO 只有两个字段——`name` 和 `email`。没有 `role`、`is_active`、`
 
 **为什么比黑名单更好**：
 
-| 方法 | 安全模型 | 失效模式 |
+| 方案 | 安全模型 | 失效模式 |
 |------|----------|----------|
 | 显式白名单（DTO） | 默认忽略未知字段 | 安全——新字段必须显式添加 |
 | 黑名单（`unset($body['role'])`） | 阻止已知危险字段 | 不安全——新的敏感字段很容易被遗漏 |
@@ -131,7 +131,7 @@ public function create(CreateUserInput $input): User
 
 ---
 
-## ATK——破解者思维攻击测试（FT256）
+## ATK 评估——攻击者思维攻击测试（FT256）
 
 ### ATK-01 — 角色提权：在请求体中注入 `role: "admin"`
 
@@ -322,14 +322,14 @@ public function create(CreateUserInput $input): User
 | ATK-12 | role 为数组 | 🚫 BLOCKED |
 
 **生产前需修复的真实漏洞**：
-1. **ATK-07** — 捕获 UNIQUE 约束违反；返回 `409 Conflict` 并附上面向用户的消息
-2. **ATK-11** — 为 `name` 和 `email` 添加 `mb_strlen` 长度校验
+1. **ATK-07**——捕获 UNIQUE 约束违反；返回 `409 Conflict` 并附上面向用户的消息
+2. **ATK-11**——为 `name` 和 `email` 添加 `mb_strlen` 长度校验
 
 ---
 
 ## 相关操作指南
 
-- [`mass-assignment.md`](mass-assignment.md) — 批量赋值防御模式概述
-- [`enforce-resource-ownership.md`](enforce-resource-ownership.md) — 使用限定所有权范围的查询防止 IDOR
-- [`rbac.md`](rbac.md) — 基于 JWT 声明的角色访问控制
-- [`user-profile-management.md`](user-profile-management.md) — 带字段白名单的个人资料更新
+- [`mass-assignment.md`](mass-assignment.md)——批量赋值防御模式概述
+- [`enforce-resource-ownership.md`](enforce-resource-ownership.md)——使用限定所有权范围的查询防止 IDOR
+- [`rbac.md`](rbac.md)——基于 JWT 声明的角色访问控制
+- [`user-profile-management.md`](user-profile-management.md)——带字段白名单的个人资料更新

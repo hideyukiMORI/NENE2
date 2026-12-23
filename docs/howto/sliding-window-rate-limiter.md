@@ -16,7 +16,7 @@ This guide covers building a per-user, per-endpoint sliding-window rate limiter 
 
 ---
 
-## Schema Design
+## Schema
 
 ```sql
 CREATE TABLE IF NOT EXISTS rate_events (
@@ -34,7 +34,7 @@ The index on `(user_id, endpoint, created_at)` makes the COUNT query fast at sca
 
 ---
 
-## Route Table
+## Endpoints
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
@@ -104,7 +104,7 @@ $raw    = $params['userId'] ?? '';
 
 ---
 
-## Validation
+## Validation Rules
 
 - `endpoint`: non-empty string, max 128 chars
 - `X-User-Id`: `ctype_digit()` + positive integer
@@ -131,9 +131,9 @@ $raw    = $params['userId'] ?? '';
 
 ---
 
-## ATK Attack Patterns Covered
+## ATK Patterns Covered
 
-| ATK | Pattern | Defence |
+| ATK | Pattern | Defense |
 |-----|---------|---------|
 | ATK-01 | Missing X-User-Id | 400 with message |
 | ATK-02 | Empty endpoint string | 422 validation |

@@ -1,7 +1,7 @@
 # ハウツー: 投票 / アンケート API
 
 このガイドでは、NENE2 を使って、重複投票防止機能付きの投票・アンケートシステムを構築する方法を解説します。
-**polllog** フィールドトライアル（FT217）で実証されたパターンです。
+**polllog** Field Trial（FT217）で実証されたパターンです。
 
 ## 機能
 
@@ -137,7 +137,7 @@ if (!(bool) $poll['is_public'] && !$this->isAdmin($req)) {
 
 ## セキュリティパターン
 
-- **管理者フェイルクローズド**: `hash_equals()` の前に `if ($this->adminKey === '') return false;`
+- **管理者フェイルクローズ**: `hash_equals()` の前に `if ($this->adminKey === '') return false;`
 - **`is_int()`**: `option_id` の厳密な型チェック — 浮動小数点数や文字列を拒否します
 - **`ctype_digit()`**: パス ID に対する ReDoS セーフな整数バリデーション
 - **クロス投票の選択肢インジェクション**: `WHERE id = :oid AND poll_id = :pid` により、別の投票の選択肢が使われるのを防ぎます

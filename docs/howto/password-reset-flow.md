@@ -142,7 +142,7 @@ Minimum 8 characters; enforced on both registration and reset. The new password 
 
 ---
 
-## VULN Assessment — Vulnerability Diagnosis
+## Vulnerability Assessment
 
 ### V-01 — User enumeration via reset response timing/content 🛡️ SAFE
 

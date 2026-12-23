@@ -1,8 +1,8 @@
-# ハウツー: サブスクリプション / プラン管理 API（VULN-A〜L）
+# ハウツー: サブスクリプション / プラン管理 API（VULN-A〜VULN-L）
 
-このガイドでは、ユーザーがプランにサブスクライブできるサブスクリプション管理 API の実装例を示します。重複防止、キャンセル、IDOR 保護が含まれます。
+このガイドでは、ユーザーがプランにサブスクライブできるサブスクリプション管理 API の実装例を示します。重複防止、キャンセル、IDOR 防止が含まれます。
 
-## パターン概要
+## 概要
 
 - シードプランはスキーマ作成時に挿入されます（`free`、`starter`、`pro`、`annual`）。
 - ユーザーは `plan_id` を指定した `POST /subscriptions` でサブスクライブします。
@@ -45,7 +45,7 @@ if (!$isAdmin && (int) $sub['user_id'] !== $uid) {
 }
 ```
 
-## VULN-D: 管理者フェイルクローズド
+## VULN-D: 管理者フェイルクローズ
 
 ```php
 private function isAdmin(ServerRequestInterface $req): bool
@@ -96,10 +96,10 @@ FROM subscriptions s JOIN plans p ON p.id = s.plan_id
 WHERE s.id = :id
 ```
 
-## ルート
+## エンドポイント
 
 ```
-GET    /plans                           利用可能なプランを一覧表示する（パブリック）
+GET    /plans                           利用可能なプランを一覧表示する（公開）
 POST   /subscriptions                   プランにサブスクライブする（X-User-Id 必須）
 GET    /subscriptions/{id}              サブスクリプションを取得する（所有者または管理者）
 POST   /subscriptions/{id}/cancel       サブスクリプションをキャンセルする（所有者または管理者）

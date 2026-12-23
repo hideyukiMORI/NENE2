@@ -4,9 +4,9 @@
 
 ---
 
-## 1. 数据结构
+## 1. 数据库结构
 
-请求体将条目包装在命名数组键中，使得信封可携带元数据：
+请求体将条目包装在命名数组键中，使得封装结构可携带元数据：
 
 ```json
 {
@@ -43,7 +43,7 @@ private function bulkSubmit(ServerRequestInterface $request): ResponseInterface
 {
     $body = JsonRequestBodyParser::parse($request);
 
-    // 1. 校验信封
+    // 1. 校验封装结构
     if (!isset($body['scores']) || !is_array($body['scores'])) {
         throw new ValidationException([
             new ValidationError('scores', 'scores must be a non-empty array.', 'required'),
@@ -170,6 +170,6 @@ public function bulkCreate(array $entries, string $now): array
 
 ## 6. 相关操作指南
 
-- [`add-pagination.md`](add-pagination.md) — 列表端点模式
-- [`use-transactions.md`](use-transactions.md) — 用事务包裹批量插入
-- [`add-domain-exception-handler.md`](add-domain-exception-handler.md) — 领域特定的 404/409
+- [`add-pagination.md`](add-pagination.md)——列表端点模式
+- [`use-transactions.md`](use-transactions.md)——用事务包裹批量插入
+- [`add-domain-exception-handler.md`](add-domain-exception-handler.md)——领域特定的 404/409

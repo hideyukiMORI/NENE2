@@ -8,7 +8,7 @@ Ce guide couvre la construction d'une API de réservation de ressources avec NEN
 
 ---
 
-## Conception du schéma
+## Schéma
 
 ```sql
 CREATE TABLE IF NOT EXISTS resources (
@@ -33,12 +33,12 @@ CREATE TABLE IF NOT EXISTS bookings (
 
 Contraintes clés :
 - `UNIQUE (resource_id, user_id, slot_date, slot_hour)` — une seule réservation par utilisateur et par créneau.
-- Flag de suppression douce `cancelled` — préserve l'historique tout en permettant à d'autres utilisateurs de réserver à nouveau le créneau (la contrainte `UNIQUE` couvre aussi les lignes annulées, donc le même utilisateur ne le peut pas).
+- Flag de suppression logique `cancelled` — préserve l'historique tout en permettant à d'autres utilisateurs de réserver à nouveau le créneau (la contrainte `UNIQUE` couvre aussi les lignes annulées, donc le même utilisateur ne le peut pas).
 - Capacité vérifiée au moment de la requête (en comparant le nombre de réservations actives à resource.capacity).
 
 ---
 
-## Table des routes
+## Endpoints
 
 | Méthode | Chemin | Auth | Description |
 |---------|--------|------|-------------|
@@ -77,7 +77,7 @@ if ($count >= (int) $resource['capacity']) {
 
 ---
 
-## Isolation IDOR
+## Prévention IDOR
 
 Les utilisateurs ne peuvent lire/annuler que leurs propres réservations. En lecture, retourner 404 (pas 403) pour ne pas révéler l'existence de la réservation (annuler la réservation d'un autre utilisateur retourne 403) :
 

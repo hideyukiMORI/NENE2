@@ -16,7 +16,7 @@ idempotent group membership operations backed by `DatabaseConstraintException` h
 
 ---
 
-## Routes
+## Endpoints
 
 | Method   | Path                                                   | Description                            |
 |----------|--------------------------------------------------------|----------------------------------------|
@@ -129,7 +129,7 @@ public function search(string $ownerId, ?string $query, ?string $groupId): array
 Patterns used:
 - **Dynamic condition accumulation**: start with required conditions (`owner_id`) and
   append optional ones. `implode(' AND ', $conditions)` joins them safely.
-- **`LIKE ? OR LIKE ?`**: parameterised LIKE — no SQL injection. The `%` wildcards are
+- **`LIKE ? OR LIKE ?`**: parameterized LIKE — no SQL injection. The `%` wildcards are
   in the PHP string, not in user input. However, if `$query` itself contains `%` or `_`,
   those characters are interpreted as LIKE wildcards by SQLite — escape them with
   `str_replace(['%', '_'], ['\\%', '\\_'], $query)` and add `ESCAPE '\'` to each `LIKE` if literal matching is required.

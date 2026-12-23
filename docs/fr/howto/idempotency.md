@@ -1,6 +1,6 @@
 # How-to : Pattern Idempotency-Key
 
-> **Référence FT** : FT276 (`NENE2-FT/csrflog`) — En-tête Idempotency-Key pour les requêtes qui modifient l'état : contrainte DB UNIQUE, le replay retourne le résultat original (200), les changements de corps lors du replay sont ignorés, condition de course gérée en interceptant DatabaseConstraintException, 15 tests / 30 assertions PASS.
+> **Référence FT** : FT276 (`NENE2-FT/csrflog`) — En-tête Idempotency-Key pour les requêtes qui modifient l'état : contrainte DB UNIQUE, le rejeu retourne le résultat original (200), les changements de corps lors du rejeu sont ignorés, condition de course gérée en interceptant DatabaseConstraintException, 15 tests / 30 assertions PASS.
 >
 > **Évaluation ATK** : ATK-01 à ATK-12 inclus à la fin de ce document.
 
@@ -12,7 +12,7 @@ Quand un client envoie `POST /orders` et que le réseau tombe avant l'arrivée d
 
 Stripe et beaucoup d'autres API de production utilisent exactement ce pattern.
 
-## Schéma de base de données
+## Schéma
 
 Ajouter une contrainte `UNIQUE` sur la colonne de clé d'idempotence. Cette seule contrainte gère la condition de course décrite ci-dessous.
 
@@ -27,7 +27,7 @@ CREATE TABLE orders (
 );
 ```
 
-## Implémentation du gestionnaire
+## Implémentation du handler
 
 ```php
 // 1. Lire et valider l'en-tête
@@ -42,10 +42,10 @@ if ($key === '') {
     );
 }
 
-// 2. Vérifier une entrée existante (chemin de replay)
+// 2. Vérifier une entrée existante (chemin de rejeu)
 $existing = $repo->findByIdempotencyKey($key);
 if ($existing !== null) {
-    return $json->create($existing->toArray(), 200); // replay — retourner l'original avec 200
+    return $json->create($existing->toArray(), 200); // rejeu — retourner l'original avec 200
 }
 
 // 3. Valider le corps de la requête
@@ -89,13 +89,13 @@ public function create(string $key, string $item, int $quantity, float $totalPri
 }
 ```
 
-## Décisions de conception clés
+## Décisions de conception
 
-### Le replay retourne 200, pas 201
+### Le rejeu retourne 200, pas 201
 
-La deuxième requête est un replay, pas une création. Utiliser `200 OK` indique au client que cette requête a déjà été traitée, sans laisser croire qu'une nouvelle ressource a été créée.
+La deuxième requête est un rejeu, pas une création. Utiliser `200 OK` indique au client que cette requête a déjà été traitée, sans laisser croire qu'une nouvelle ressource a été créée.
 
-### Le replay ignore le corps
+### Le rejeu ignore le corps
 
 Si le client envoie la même `Idempotency-Key` avec un corps différent, le résultat **original** est retourné. Le serveur traite une clé correspondante comme preuve que la requête a déjà été traitée, quel que soit le contenu du corps.
 
@@ -152,9 +152,9 @@ Les noms d'en-têtes PSR-7 sont insensibles à la casse. `getHeaderLine('Idempot
 
 ---
 
-### ATK-03 — Replay avec corps modifié pour changer le contenu de la commande 🚫 BLOCKED
+### ATK-03 — Rejeu avec corps modifié pour changer le contenu de la commande 🚫 BLOCKED
 
-**Attaque** : Envoyer `POST /orders` avec la clé `uuid-abc` et `{quantity: 1}`. Lors du replay, utiliser la même clé avec `{quantity: 99}`.
+**Attaque** : Envoyer `POST /orders` avec la clé `uuid-abc` et `{quantity: 1}`. Lors du rejeu, utiliser la même clé avec `{quantity: 99}`.
 **Résultat** : BLOCKED — le serveur trouve la ligne existante par `idempotency_key` et la retourne immédiatement, avant de lire le corps. Le nouveau corps n'est jamais traité.
 
 ---
@@ -228,7 +228,7 @@ Les noms d'en-têtes PSR-7 sont insensibles à la casse. `getHeaderLine('Idempot
 |----|---------|----------|
 | ATK-01 | Idempotency-Key manquante | 🚫 BLOCKED |
 | ATK-02 | Clé vide ou composée uniquement d'espaces blancs | 🚫 BLOCKED |
-| ATK-03 | Replay avec corps modifié | 🚫 BLOCKED |
+| ATK-03 | Rejeu avec corps modifié | 🚫 BLOCKED |
 | ATK-04 | Clés différentes = commandes différentes | ✅ SAFE (intentionnel) |
 | ATK-05 | Condition de course sur la même clé | 🚫 BLOCKED |
 | ATK-06 | Quantité négative | 🚫 BLOCKED |

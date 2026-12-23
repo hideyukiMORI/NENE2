@@ -16,7 +16,7 @@ related: [data-masking, pii-masking, secret-vault]
 
 ---
 
-## What This Covers
+## Overview
 
 Storing sensitive fields (name, email, SSN, credit card) encrypted at rest while keeping them searchable:
 
@@ -259,7 +259,7 @@ Source: [`../NENE2-FT/encryptlog/`](https://github.com/hideyukiMORI/NENE2-exampl
 
 ---
 
-## VULN Assessment (FT267)
+## Vulnerability Assessment (FT267)
 
 Security assessment of `NENE2-FT/encryptlog` under the field-encryption threat model.
 

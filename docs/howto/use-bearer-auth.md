@@ -108,7 +108,7 @@ Error codes in `WWW-Authenticate`:
 
 > `LocalBearerTokenVerifier` is designed for local development and testing. For production, inject a library-backed implementation of `TokenVerifierInterface` (e.g., firebase/php-jwt) that supports key rotation and asymmetric algorithms.
 
-## Testing patterns
+## Test patterns
 
 ```php
 // In setUp(): create verifier with a test secret

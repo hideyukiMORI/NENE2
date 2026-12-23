@@ -1,6 +1,6 @@
 # ハウツー: ポイント台帳 API
 
-> **FT リファレンス**: FT300 (`NENE2-FT/pointlog`) — ポイント台帳 API: earn/spend/adjust/expire トランザクション、残高追跡、オーバードラフト防止（CHECK balance_after >= 0）、管理者専用 adjust、reference_id 冪等性、MAX_EARN=10000 / MAX_ADJUST=100000 上限、ATK-01〜12 すべて BLOCKED、30 テスト / 66 アサーション PASS。
+> **FT リファレンス**: FT300 (`NENE2-FT/pointlog`) — ポイント台帳 API: earn/spend/adjust/expire トランザクション、残高追跡、オーバードラフト防止（CHECK balance_after >= 0）、管理者専用 adjust、reference_id 冪等性、MAX_EARN=10000 / MAX_ADJUST=100000 上限、ATK-01〜ATK-12 すべて BLOCKED、30 テスト / 66 アサーション PASS。
 
 このガイドでは、ユーザーがポイントを獲得・消費し、管理者が残高を調整し、reference_id で重複トランザクションを防ぐロイヤルティポイント台帳の構築方法を解説します。
 
@@ -128,7 +128,7 @@ if ($balance < $amount) {
 }
 ```
 
-差し引く前に現在の残高を確認します。エラーに現在の残高と必要額を返すことで、クライアントがユーザーにわかりやすいメッセージを表示できます。
+差し引く前に現在の残高を確認します。エラーに現在の残高と必要額を返すことで、クライアントがユーザーに分かりやすいメッセージを表示できます。
 
 ## 管理者による調整
 
@@ -312,7 +312,7 @@ private function formatTransaction(array $t): array
 
 ---
 
-## してはいけないこと
+## やってはいけないこと
 
 | アンチパターン | リスク |
 |---|---|

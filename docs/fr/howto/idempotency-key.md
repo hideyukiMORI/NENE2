@@ -1,6 +1,6 @@
 # How-to : Clé d'idempotence (déduplication de requêtes)
 
-> **Référence FT** : FT292 (`NENE2-FT/deduplog`) — Déduplication par clé d'idempotence : contrainte DB `UNIQUE(idempotency_key)`, TTL de 24 h au-delà duquel une clé peut être traitée à nouveau, flag `replayed: true` sur les réponses mises en cache, requêtes paramétrées empêchant l'injection, ATK-01~12 tous BLOCKED, 24 tests / 57 assertions PASS.
+> **Référence FT** : FT292 (`NENE2-FT/deduplog`) — Déduplication par clé d'idempotence : contrainte DB `UNIQUE(idempotency_key)`, TTL de 24 h au-delà duquel une clé peut être traitée à nouveau, flag `replayed: true` sur les réponses mises en cache, requêtes paramétrées empêchant l'injection, ATK-01 à ATK-12 tous BLOCKED, 24 tests / 57 assertions PASS.
 
 Ce guide montre comment implémenter les clés d'idempotence — un mécanisme basé sur les en-têtes qui garantit que les requêtes répétées (par exemple les nouvelles tentatives après un échec réseau) produisent le même résultat sans dupliquer les effets de bord.
 
@@ -100,7 +100,7 @@ Les réponses mises en cache incluent `"replayed": true` fusionné dans le corps
 { "id": 42, "amount": 1000, "currency": "USD", "replayed": true }
 ```
 
-Cela permet aux clients de distinguer les premières réponses des replays sans inspecter les codes de statut. Le code de statut est renvoyé tel quel (201 pour la création).
+Cela permet aux clients de distinguer les premières réponses des rejeux sans inspecter les codes de statut. Le code de statut est retourné tel quel (201 pour la création).
 
 ## Contrainte UNIQUE comme garde contre les conditions de course
 
@@ -135,7 +135,7 @@ Si deux requêtes concurrentes avec la même clé passent toutes les deux la rec
 
 ---
 
-### ATK-04 — Attaque par replay (même clé 10 fois) 🚫 BLOCKED
+### ATK-04 — Attaque par rejeu (même clé 10 fois) 🚫 BLOCKED
 
 **Attaque** : Envoyer `POST /payments` avec la même clé 10 fois pour créer 10 enregistrements.
 **Résultat** : BLOCKED — la première requête crée un paiement et met en cache la réponse. Les 9 requêtes suivantes retournent la réponse mise en cache avec `replayed: true`. Il n'existe qu'une seule ligne de paiement.
@@ -205,7 +205,7 @@ Si deux requêtes concurrentes avec la même clé passent toutes les deux la rec
 | ATK-01 | Injection SQL dans l'en-tête Idempotency-Key | 🚫 BLOCKED |
 | ATK-02 | Injection SQL dans le champ amount | 🚫 BLOCKED |
 | ATK-03 | Injection SQL dans le champ item | 🚫 BLOCKED |
-| ATK-04 | Attaque par replay (10 requêtes dupliquées) | 🚫 BLOCKED |
+| ATK-04 | Attaque par rejeu (10 requêtes dupliquées) | 🚫 BLOCKED |
 | ATK-05 | Clé uniquement composée d'espaces blancs | 🚫 BLOCKED |
 | ATK-06 | Clé extrêmement longue | 🚫 BLOCKED (note de conception) |
 | ATK-07 | Quantité négative | 🚫 BLOCKED |
@@ -220,16 +220,16 @@ Les requêtes paramétrées, la validation stricte du type, `UNIQUE(idempotency_
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|
 | Pas de contrainte `UNIQUE(idempotency_key)` | Les retentatives concurrentes créent des enregistrements dupliqués ; condition de course de déduplication |
 | Pas de TTL / dédup permanente | Les vieilles clés remplissent la table ; la réutilisation légitime d'une clé après un jour ou plus retourne l'ancienne réponse |
-| Pas de flag `replayed: true` | Le client ne peut pas distinguer la première réponse du replay mis en cache |
+| Pas de flag `replayed: true` | Le client ne peut pas distinguer la première réponse du rejeu mis en cache |
 | Vérifier l'expiration mais ne jamais retraiter les clés expirées | Une nouvelle tentative après le TTL retourne encore la réponse mise en cache (possiblement périmée) |
 | Accepter les clés uniquement composées d'espaces blancs | `"   "` traitée comme clé valide ; différents clients peuvent utiliser `""` et `"   "` de façon interchangeable |
 | Pas de limite de longueur de clé | Le stockage et la recherche de clés de plusieurs Mo dégradent les performances |
-| Retourner 409 sur les doublons | Le replay devrait retourner le statut original (201), pas Conflict |
+| Retourner 409 sur les doublons | Le rejeu devrait retourner le statut original (201), pas Conflict |
 | Ne pas valider le type de montant strictement | La chaîne `"1000"` passe les vérifications laxistes ; utiliser `is_int()` pour exiger un entier JSON |
 | Pas de borne supérieure sur le montant | Débordement d'entier ou montants absurdes acceptés sans validation métier |

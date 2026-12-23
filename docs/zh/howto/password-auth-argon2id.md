@@ -2,7 +2,7 @@
 
 > **FT 参考**：FT331（`NENE2-FT/pwdlog`）——使用 Argon2id 密码哈希的用户注册和登录，响应中绝不暴露密码/哈希，用户枚举防护（错误密码和未知邮箱都返回相同的 401），算法迁移时重新哈希，14 个测试 / 40 个断言 PASS。
 
-本指南展示如何构建安全的基于密码的认证：使用 Argon2id 安全存储密码，在响应中绝不泄露凭证，并防止攻击者枚举已注册的邮箱地址。
+本指南展示如何构建安全的基于密码的认证：使用 Argon2id 安全存储密码，在响应中绝不泄露凭据，并防止攻击者枚举已注册的邮箱地址。
 
 ## 数据库结构
 
@@ -34,7 +34,7 @@ POST /register
 {"id": 1, "email": "alice@example.com", "created_at": "2026-05-27T09:00:00Z"}
 ```
 
-**`password` 和 `password_hash` 绝不在响应中返回**——即使是掩码或截断形式也不行。
+**`password` 和 `password_hash` 绝不在响应中返回**——即使是脱敏或截断形式也不行。
 
 ### 校验
 
@@ -129,7 +129,7 @@ if (password_needs_rehash($row['password_hash'], PASSWORD_ARGON2ID)) {
 
 用户在下次登录时静默迁移到更强的算法——无需强制重置密码。
 
-### 绝不在响应中返回凭证
+### 绝不在响应中返回凭据
 
 ```php
 private function toPublic(array $user): array

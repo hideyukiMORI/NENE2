@@ -15,7 +15,7 @@ Deux patterns sont disponibles pour paginer les endpoints de liste : **OFFSET** 
 
 **Règle empirique :** Utiliser OFFSET pour les tableaux d'administration avec numéros de page et les petits jeux de données. Utiliser le curseur pour les flux, le défilement infini et toute table avec plus de ~10 000 lignes.
 
-## Pagination OFFSET
+## Pagination par offset
 
 ```php
 private function listByOffset(ServerRequestInterface $request): ResponseInterface
@@ -51,7 +51,7 @@ SELECT * FROM articles ORDER BY id DESC LIMIT 20 OFFSET 5000;
 
 ## Pagination par curseur
 
-Le curseur est l'`id` de la dernière ligne vue. Chaque page récupère les lignes "avant" le curseur (pour l'ordre descendant) avec `WHERE id < cursor`, que l'index résout par un seek — les lignes des pages précédentes ne sont jamais lues.
+Le curseur est l'`id` de la dernière ligne vue. Chaque page récupère les lignes « avant » le curseur (pour l'ordre descendant) avec `WHERE id < cursor`, que l'index résout par un seek — les lignes des pages précédentes ne sont jamais lues.
 
 ```php
 private function listByCursor(ServerRequestInterface $request): ResponseInterface
@@ -143,7 +143,7 @@ CREATE INDEX idx_articles_id_desc ON articles (id DESC);
 
 ## Comparaison des résultats à la même position
 
-Lors de la migration d'OFFSET vers le curseur, vérifiez l'exactitude en récupérant la même "fenêtre" de lignes des deux façons :
+Lors de la migration d'OFFSET vers le curseur, vérifiez l'exactitude en récupérant la même « fenêtre » de lignes des deux façons :
 
 ```php
 // OFFSET : lignes 11–20 (offset=10 à base 0)

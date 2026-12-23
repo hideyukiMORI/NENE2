@@ -10,7 +10,7 @@ avec le contexte `from` et `to`.
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
@@ -163,7 +163,7 @@ CREATE TABLE IF NOT EXISTS order_transitions (
 );
 ```
 
-`order_transitions` est append-only par conception — aucun endpoint UPDATE ou DELETE n'existe pour
+`order_transitions` est en ajout seul par conception — aucun endpoint UPDATE ou DELETE n'existe pour
 elle. L'historique complet des transitions est préservé pour l'audit.
 
 ---
@@ -184,7 +184,7 @@ La liste est triée par `id ASC` ; l'historique est donc chronologique.
 
 ---
 
-## VULN — Audit de sécurité (FT237)
+## Évaluation des vulnérabilités (FT237)
 
 ### V-01 — Aucune authentification sur les endpoints
 
@@ -263,14 +263,14 @@ GET /orders/1/transitions
 
 **Observé** : `200 OK` — historique complet retourné sans aucune vérification de propriété ni d'authentification.
 L'historique révèle quand la commande a été soumise, approuvée ou annulée (via
-les timestamps, bien qu'aucun acteur ne soit enregistré).
+les horodatages, bien qu'aucun acteur ne soit enregistré).
 
 **Verdict** : **EXPOSED** — pas de modèle de propriété. Ajouter un champ `created_by` aux commandes et
 restreindre les lectures d'historique au propriétaire ou aux réviseurs autorisés.
 
 ---
 
-### V-06 — Injection SQL via le champ `status` du body
+### V-06 — Injection SQL via le champ `status` du corps
 
 **Attaque** : Intégrer des métacaractères SQL dans la valeur `status`.
 
@@ -332,7 +332,7 @@ incohérent (ex. `submitted → approved`, puis `submitted → rejected`).
 {"title": "   "}
 ```
 
-**Observé** : `trim($body['title'])` renvoie `""` → la vérification `title === ''` se déclenche →
+**Observé** : `trim($body['title'])` retourne `""` → la vérification `title === ''` se déclenche →
 `422 Unprocessable Entity`.
 
 **Verdict** : **BLOCKED** — `trim()` avant la vérification de chaîne vide gère les entrées composées uniquement d'espaces.
@@ -368,7 +368,7 @@ if (mb_strlen($title) > 500) {
 | V-03 | Transition illégale depuis un état terminal | BLOCKED |
 | V-04 | ID de commande non numérique | PARTIALLY BLOCKED |
 | V-05 | Historique de transitions non limité à l'appelant | EXPOSED |
-| V-06 | Injection SQL via le champ status du body | BLOCKED |
+| V-06 | Injection SQL via le champ status du corps | BLOCKED |
 | V-07 | Transition vers le même statut | BLOCKED |
 | V-08 | Condition de course sur les transitions concurrentes | EXPOSED |
 | V-09 | Titre composé uniquement d'espaces | BLOCKED |
@@ -385,6 +385,6 @@ if (mb_strlen($title) > 500) {
 ## Guides associés
 
 - [`approval-workflow.md`](approval-workflow.md) — Machine à états basée sur enum avec endpoints d'action séparés
-- [`audit-trail.md`](audit-trail.md) — Patterns de journal d'audit append-only
+- [`audit-trail.md`](audit-trail.md) — Patterns de journal d'audit en ajout seul
 - [`transactions.md`](transactions.md) — Envelopper les séquences de plusieurs écritures dans une transaction
 - [`enforce-resource-ownership.md`](enforce-resource-ownership.md) — Prévention IDOR

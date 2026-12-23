@@ -1,22 +1,22 @@
 # How-to: Service-Status-Seiten-API
 
-> **NENE2 Feldversuch 185** — Überwachung des Komponentenzustands, Incident-Lifecycle-Management,
-> Admin-Key-Schutz mit `V::secret()` + `hash_equals()`.
+> **NENE2 Field Trial 185** — Überwachung des Komponentenzustands, Incident-Lebenszyklus-Management,
+> Admin-Schlüssel-Schutz mit `V::secret()` + `hash_equals()`.
 
 ---
 
-## Was dieser Feldversuch beweist
+## Was dieser Field Trial beweist
 
 Eine Service-Status-Seiten-API benötigt:
 1. **Komponentenstatus-Verfolgung** — operational / degraded / partial_outage / major_outage
-2. **Incident-Lifecycle** — investigating → identified → monitoring → resolved
+2. **Incident-Lebenszyklus** — investigating → identified → monitoring → resolved
 3. **Unveränderlichkeitsschutz** — gelöste Incidents können nicht aktualisiert werden (verhindert ein erneutes Öffnen)
-4. **Admin-Key-Schutz** — `V::secret()` erzwingt zeitkonstanten Vergleich für Schreiboperationen
+4. **Admin-Schlüssel-Schutz** — `V::secret()` erzwingt zeitkonstanten Vergleich für Schreiboperationen
 5. **Status-Enum-Durchsetzung** — `V::enum()`-Allowlist verhindert Einschleusung unbekannter Werte
 
 ---
 
-## API
+## Endpunkte
 
 | Methode | Pfad | Auth | Beschreibung |
 |---|---|---|---|
@@ -31,7 +31,7 @@ Eine Service-Status-Seiten-API benötigt:
 
 ---
 
-## Kernmuster: Admin-Key-Auth mit `V::secret()`
+## Kernmuster: Admin-Schlüssel-Auth mit `V::secret()`
 
 ```php
 // V::secret() prüft: $expected !== '' && hash_equals($expected, $actual)
@@ -47,9 +47,9 @@ if (!$this->requireAdmin($request)) {
 ```
 
 **Warum `V::secret()` und nicht `=== $key`:**
-- `===` bricht vorzeitig ab (Short-Circuit): Timing variiert mit der Übereinstimmungslänge → Timing-Oracle
+- `===` bricht vorzeitig ab (Short-Circuit): Timing variiert mit der Übereinstimmungslänge → Timing-Orakel
 - `hash_equals()` ist zeitkonstant, unabhängig davon, wo sich die Strings unterscheiden
-- Der `$expected !== ''`-Guard verhindert versehentliches Akzeptieren leerer Keys
+- Der `$expected !== ''`-Guard verhindert versehentliches Akzeptieren leerer Schlüssel
 
 ---
 
@@ -79,7 +79,7 @@ $component = $this->repository->updateComponentStatus($id, $statusEnum);
 
 ---
 
-## Incident-Lifecycle und Übergangsschutz
+## Incident-Lebenszyklus und Übergangsschutz
 
 ```php
 enum IncidentStatus: string
@@ -186,7 +186,7 @@ if ($openOnly) {
 
 ---
 
-## Vollständiges Incident-Lifecycle-Beispiel
+## Vollständiges Incident-Lebenszyklus-Beispiel
 
 ```
 POST /incidents          → 201 {status: "investigating", impact: "major"}
@@ -210,16 +210,16 @@ PHP CS Fixer — sauber
 
 ---
 
-## Wichtige Erkenntnisse
+## Wichtigste Erkenntnisse
 
 | Muster | Regel |
 |---|---|
-| Admin-Key-Auth | `V::secret()` — zeitkonstantes `hash_equals()`, schützt vor einem leeren Key |
+| Admin-Schlüssel-Auth | `V::secret()` — zeitkonstantes `hash_equals()`, schützt vor einem leeren Schlüssel |
 | Enum-Validierung | `V::enum($raw, EnumClass::class)` — gibt typisiertes Enum oder null zurück |
 | Übergangsschutz | Aktuellen Zustand vor Änderung prüfen — 409 bei gelösten Incidents |
 | `resolved_at` | Vom Server gesetzter Zeitstempel, niemals aus Request-Body |
 | Integer-IDs | `ctype_digit()` + `> 0`-Guard — lehnt Strings, negative Werte und 0 ab |
 | Öffentlicher Lesezugriff | Keine Auth für GET-Endpunkte — Status-Seiten sollen öffentlich sein |
-| Unveränderliche Historie | Incident-Aktualisierungen sind append-only — kein Bearbeiten/Löschen |
+| Unveränderlicher Verlauf | Incident-Aktualisierungen sind append-only — kein Bearbeiten/Löschen |
 
 Vollständiges Beispiel: [`../NENE2-FT/statuslog/`](https://github.com/hideyukiMORI/NENE2-examples) im Beispiel-Repository.

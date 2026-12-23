@@ -1,14 +1,14 @@
 # 操作指南：SQLite FTS5 全文搜索
 
-> **FT 参考**：FT254（`NENE2-FT/ftslog`）— 使用 SQLite FTS5 的全文搜索
+> **FT 参考**：FT254（`NENE2-FT/ftslog`）——使用 SQLite FTS5 的全文搜索
 
 演示使用 SQLite 内置 FTS5 扩展的全文搜索（FTS）。虚拟 `posts_fts` 表镜像 `posts` 表，通过触发器保持同步。搜索使用 `MATCH` 并通过 `fts.rank` 返回按相关度排名的结果。
 
 ---
 
-## 路由
+## 端点
 
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |------|------|------|
 | `POST` | `/posts` | 创建文章（自动建立索引） |
 | `GET` | `/posts` | 列出所有文章 |
@@ -77,7 +77,7 @@ $post = $this->repo->create($title, $postBody, $tags, $now);
 
 **权衡**：
 
-| 方式 | FTS 可搜索 | 精确标签过滤 | 规范化标签实体 |
+| 方案 | FTS 可搜索 | 精确标签过滤 | 规范化标签实体 |
 |---|---|---|---|
 | 空格分隔字符串 | ✅ | ❌（需要 LIKE） | ❌ |
 | M:N 关联表 | ❌（需要 JOIN） | ✅（IN 子句） | ✅ |
@@ -166,7 +166,7 @@ private function searchPosts(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-无效的 FTS 查询（未闭合引号、格式错误的运算符）会导致 DB 异常。捕获它并返回 `400 Bad Request`，防止 `500` 泄漏给客户端。
+无效的 FTS 查询（未闭合引号、格式错误的运算符）会导致 DB 异常。捕获它并返回 `400 Bad Request`，防止 `500` 泄露给客户端。
 
 ---
 
@@ -218,9 +218,9 @@ FTS5 适用于搜索是主要功能的大型数据集。LIKE 对于小型表或�
 
 ---
 
-## 相关指南
+## 相关操作指南
 
-- [`use-fts5-search.md`](use-fts5-search.md) — 为现有表添加 FTS5
-- [`search-autocomplete.md`](search-autocomplete.md) — 基于 LIKE 的前缀自动补全（searchlog FT157）
-- [`multi-value-tag-filter.md`](multi-value-tag-filter.md) — 带 AND/OR 语义的 M:N 标签过滤
-- [`event-analytics-api.md`](event-analytics-api.md) — 用于 JSON 属性搜索的 `json_extract()`
+- [`use-fts5-search.md`](use-fts5-search.md)——为现有表添加 FTS5
+- [`search-autocomplete.md`](search-autocomplete.md)——基于 LIKE 的前缀自动补全（searchlog FT157）
+- [`multi-value-tag-filter.md`](multi-value-tag-filter.md)——带 AND/OR 语义的 M:N 标签过滤
+- [`event-analytics-api.md`](event-analytics-api.md)——用于 JSON 属性搜索的 `json_extract()`

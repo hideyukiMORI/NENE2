@@ -2,11 +2,11 @@
 
 > **Référence FT** : FT51 (`NENE2-FT/statslog`) — API d'analytique d'événements avec filtrage de propriétés JSON et requêtes d'agrégation
 
-Démontre une API de suivi d'événements qui stocke des événements analytiques avec des propriétés JSON arbitraires et expose des endpoints d'agrégation pour les compteurs par jour, les ventilations par type, et les métriques d'utilisateurs uniques. Patterns clés : filtrage de propriétés avec `json_extract()`, regroupement de dates par `strftime()`, routes statiques avant routes paramétrées, et IDs utilisateur de type chaîne.
+Démontre une API de suivi d'événements qui stocke des événements analytiques avec des propriétés JSON arbitraires et expose des endpoints d'agrégation pour les compteurs par jour, les ventilations par type, et les métriques d'utilisateurs uniques. Patterns clés : filtrage de propriétés avec `json_extract()`, regroupement de dates par `strftime()`, routes statiques avant routes paramétrées, et ID utilisateur de type chaîne.
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin                      | Description                                         |
 |---------|-----------------------------|-----------------------------------------------------|
@@ -27,9 +27,9 @@ Démontre une API de suivi d'événements qui stocke des événements analytique
 $body = [
     'event_type'  => 'page_view',          // requis, chaîne non vide
     'user_id'     => 'usr_abc123',          // requis, chaîne (UUID ou ID opaque)
-    'session_id'  => 'sess_xyz789',         // optionnel
-    'properties'  => ['path' => '/pricing', 'referrer' => 'google'],  // objet optionnel
-    'occurred_at' => '2026-05-27T09:00:00Z', // optionnel, ISO 8601 (défaut au temps serveur)
+    'session_id'  => 'sess_xyz789',         // facultatif
+    'properties'  => ['path' => '/pricing', 'referrer' => 'google'],  // objet facultatif
+    'occurred_at' => '2026-05-27T09:00:00Z', // facultatif, ISO 8601 (défaut au temps serveur)
 ];
 ```
 
@@ -69,7 +69,7 @@ public function register(Router $router): void
 }
 ```
 
-**Règle** : toujours enregistrer les routes à segments de chemin concrets avant les routes à segments wildcard au même niveau de profondeur.
+**Règle** : toujours enregistrer les routes à segments de chemin concrets avant les routes à segments joker au même niveau de profondeur.
 
 ---
 

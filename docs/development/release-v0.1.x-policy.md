@@ -56,7 +56,7 @@ The tag must point to an up-to-date `main` commit and use the `vX.Y.Z` format.
 - No Packagist publication as part of `v0.1.x` by default.
 - No promise of `1.0.0` public API stability.
 
-## Related Work
+## Related
 
 - Release policy: `docs/development/release-ci.md`
 - Release checklist: `docs/development/release-checklist.md`

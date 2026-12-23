@@ -17,7 +17,7 @@ rejected with `429 Too Many Requests` and a `Retry-After` header.
 
 ---
 
-## Routes
+## Endpoints
 
 | Method | Path      | Description                                     |
 |--------|-----------|-------------------------------------------------|

@@ -2,7 +2,7 @@
 
 Ce guide explique comment construire un système de groupe où les utilisateurs créent des groupes, invitent des membres avec des rôles (owner/admin/member), gèrent les appartenances et contrôlent les promotions de rôles.
 
-**Essai sur le terrain** : FT138  
+**Field Trial** : FT138  
 **Version NENE2** : ^1.5  
 **Sujets couverts** : appartenance basée sur les rôles, auto-adhésion du propriétaire, auto-départ, piège du mot réservé MySQL (`groups`), évaluation des vulnérabilités
 
@@ -91,7 +91,7 @@ enum MemberRole: string
 }
 ```
 
-Les méthodes de capacité sur l'enum gardent la logique d'autorisation en dehors des gestionnaires.
+Les méthodes de capacité sur l'enum gardent la logique d'autorisation en dehors des handlers.
 
 ---
 
@@ -121,9 +121,9 @@ public function createGroup(string $name, int $ownerId, string $now): int
 
 ---
 
-## Gestionnaire d'ajout de membre — validation du rôle
+## Handler d'ajout de membre — validation du rôle
 
-Le rôle `owner` ne peut pas être attribué via l'API add-member. Le gestionnaire valide le rôle avec `MemberRole::tryFrom()`, selon le même pattern que `TokenScope::tryFrom()` :
+Le rôle `owner` ne peut pas être attribué via l'API add-member. Le handler valide le rôle avec `MemberRole::tryFrom()`, selon le même pattern que `TokenScope::tryFrom()` :
 
 ```php
 $role = MemberRole::tryFrom($roleValue);
@@ -173,7 +173,7 @@ $this->pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
 
 Douze tests de vulnérabilité vérifient les points suivants :
 
-| ID | Attaque | Résultat attendu | Résultat |
+| ID | Attaque | Attendu          | Résultat |
 |----|---------|-----------------|----------|
 | VULN-A | IDOR : non-membre lit la liste des membres | 403 | Pass |
 | VULN-B | IDOR : non-membre ajoute un membre | 403 | Pass |
@@ -184,7 +184,7 @@ Douze tests de vulnérabilité vérifient les points suivants :
 | VULN-G | X-User-Id manquant à la création | pas 201 | Pass |
 | VULN-H | X-User-Id non numérique | pas 200 | Pass |
 | VULN-I | Injection SQL dans le nom de groupe | 201 (verbatim) | Pass |
-| VULN-J | Opération de membre inter-groupe | 403 | Pass |
+| VULN-J | Opération de membre inter-groupes | 403 | Pass |
 | VULN-K | ID de groupe négatif | 404 | Pass |
 | VULN-L | Admin essaie de changer les rôles | 403 | Pass |
 

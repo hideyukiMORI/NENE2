@@ -2,7 +2,7 @@
 
 > **FT リファレンス**: FT316 (`NENE2-FT/idempotencylog`) — 決済 API の冪等性キーパターン: SHA-256 キーハッシュ、X-Idempotent-Replayed ヘッダー、重複防止、15 テスト / 25 アサーション PASS。
 
-このガイドでは、`X-Idempotency-Key` ヘッダーパターンを使って冪等なミューテーションエンドポイントを実装し、ネットワーク障害後にクライアントが再試行したときの重複操作を防止する方法を示します。
+このガイドでは、`X-Idempotency-Key` ヘッダーパターンを使って冪等な変更系エンドポイントを実装し、ネットワーク障害後にクライアントがリトライしたときの重複操作を防止する方法を示します。
 
 ## スキーマ
 
@@ -57,7 +57,7 @@ POST /payments  X-Idempotency-Key: payment-abc-123
 // X-Idempotent-Replayed ヘッダーなし
 ```
 
-### 再試行 — 保存されたレスポンスを返す
+### リトライ — 保存されたレスポンスを返す
 
 ```php
 POST /payments  X-Idempotency-Key: payment-abc-123
@@ -103,11 +103,11 @@ private function createPayment(ServerRequestInterface $request): ResponseInterfa
 |----------|-----------|
 | キーなしで送信 | 毎回新しい決済が作成される |
 | キーあり、最初の呼び出し | 決済が作成され、レコードが保存される |
-| キーあり、再試行（同じボディ） | 保存されたレスポンスがリプレイされる。`X-Idempotent-Replayed: true` |
+| キーあり、リトライ（同じボディ） | 保存されたレスポンスがリプレイされる。`X-Idempotent-Replayed: true` |
 | 異なるキー | 別々の決済が作成される |
 
 ```php
-// 同じキーで 3 回再試行 → DB には決済が 1 件のみ
+// 同じキーで 3 回リトライ → DB には決済が 1 件のみ
 $key = 'pay-xyz';
 POST /payments  {"amount_cents": 999}  X-Idempotency-Key: $key  → 201 （作成）
 POST /payments  {"amount_cents": 999}  X-Idempotency-Key: $key  → 201 （リプレイ）
@@ -170,7 +170,7 @@ POST /payments  {"amount_cents": -100}       → 422  // 正の値でなけれ�
 
 ---
 
-### ATK-07 — 競合状態 — 並行再試行での二重支出 🚫 BLOCKED
+### ATK-07 — 競合状態 — 並行リトライでの二重支出 🚫 BLOCKED
 
 **攻撃**: 同じキーを持つ 2 つの並行リクエストがレコード保存前に競合し、両方が決済を作成する。
 **結果**: BLOCKED — `key_hash` は `PRIMARY KEY`。2 番目の並行 INSERT は制約エラーを発生させ、冪等性レコードは 1 件しか保存されない。決済自体はレコードより先に作成されるため、両方の挿入を 1 つの DB トランザクション内で実行すること。そうすれば、制約エラーによって 2 番目の決済がロールバックされる。
@@ -200,7 +200,7 @@ POST /payments  {"amount_cents": -100}       → 422  // 正の値でなけれ�
 
 ### ATK-11 — 再実行を強制するための冪等性レコード削除 🚫 BLOCKED
 
-**攻撃**: DB 書き込みアクセスを持つ攻撃者が `idempotency_records` 行を削除して次の再試行で再決済を強制する。
+**攻撃**: DB 書き込みアクセスを持つ攻撃者が `idempotency_records` 行を削除して次のリトライで再決済を強制する。
 **結果**: BLOCKED — DB 書き込みアクセスには別の認証が必要。API コンシューマーは決済 API 経由で冪等性レコードを削除できない。
 
 ---

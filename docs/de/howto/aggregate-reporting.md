@@ -9,7 +9,7 @@ alles mit optionaler Datumsbereichsfilterung, `COALESCE` für `NULL`-sichere Agg
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |--------|----------------------|------------------------------------------------------|
@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS orders (
 ```
 
 `status` wird auf DB-Ebene durch ein `CHECK` als Sicherheitsnetz eingeschränkt. `amount` wird
-als Ganzzahl gespeichert (kleinste Währungseinheit). `created_at` ist ein ISO-String — Datumsvergleiche
+als Integer gespeichert (kleinste Währungseinheit). `created_at` ist ein ISO-String — Datumsvergleiche
 nutzen die String-Ordnung im ISO-Format, das lexikografisch konsistent mit der chronologischen
 Reihenfolge ist.
 
@@ -86,7 +86,7 @@ $rows = $this->db->fetchAll(
 
 `substr(created_at, 1, 10)` extrahiert die ersten 10 Zeichen (`YYYY-MM-DD`) aus dem
 ISO-Datetime-String, sodass `GROUP BY` alle Bestellungen desselben Kalendertags zusammenfasst. Dies ist eine
-Alternative zu SQLites `strftime('%Y-%m-%d', created_at)` für Timestamp-Strings im ISO-8601-Format
+Alternative zu SQLites `strftime('%Y-%m-%d', created_at)` für Zeitstempel-Strings im ISO-8601-Format
 mit festem Präfix.
 
 `GROUP BY date` verwendet den Alias — SQLite unterstützt Spaltenaliase in `GROUP BY` (im Gegensatz zu
@@ -171,7 +171,7 @@ tatsächlichen Werte sind trotzdem parametrisiert (`?`) — nur der Text der `WH
 ## Datumsvalidierung: Round-Trip mit `createFromFormat()`
 
 Werden `from` und `to` als YYYY-MM-DD-Strings akzeptiert, muss geprüft werden, ob das Datum
-sowohl wohlgeformt als auch semantisch gültig ist (z.B. wird `2026-02-30` abgelehnt):
+sowohl wohlgeformt als auch semantisch gültig ist (z. B. wird `2026-02-30` abgelehnt):
 
 ```php
 private function isValidDate(string $date): bool

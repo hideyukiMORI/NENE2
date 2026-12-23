@@ -9,7 +9,7 @@ agrègent le total des secondes suivies par jour calendaire.
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode   | Chemin              | Description                                                   |
 |-----------|---------------------|---------------------------------------------------------------|
@@ -145,14 +145,14 @@ la durée calculée. `NoRunningTimerException` est levée si aucune minuterie ne
 
 ## Calcul de durée : `strftime('%s', ...)` en SQL
 
-Pour les résumés agrégés, la durée est calculée en SQL avec la fonction `strftime('%s', ...)` de SQLite, qui renvoie sous forme de texte le timestamp Unix (en secondes) correspondant à une chaîne datetime (la soustraction le convertit en nombre) :
+Pour les résumés agrégés, la durée est calculée en SQL avec la fonction `strftime('%s', ...)` de SQLite, qui retourne sous forme de texte l'horodatage Unix (en secondes) correspondant à une chaîne datetime (la soustraction le convertit en nombre) :
 
 ```sql
 SUM(strftime('%s', end_time) - strftime('%s', start_time)) AS total_seconds
 ```
 
 `strftime('%s', ...)` analyse la chaîne datetime ISO (y compris un décalage `±HH:MM`, normalisé en UTC)
-et renvoie des secondes epoch entières. Soustraire les deux donne la durée exacte en secondes —
+et retourne des secondes epoch entières. Soustraire les deux donne la durée exacte en secondes —
 ce qui correspond à la différence des `getTimestamp()` côté PHP.
 
 > **Piège — ne pas utiliser `julianday()` pour la précision à la seconde.** La formule
@@ -196,7 +196,7 @@ $sql = 'SELECT date(start_time) AS day,
 `ORDER BY day DESC` retourne les jours les plus récents en premier.
 
 La clause `$where` commence toujours par `['end_time IS NOT NULL']` pour exclure les minuteries
-en cours, puis ajoute optionnellement `date(start_time) >= ?` et `date(start_time) <= ?` pour
+en cours, puis ajoute éventuellement `date(start_time) >= ?` et `date(start_time) <= ?` pour
 le filtre de plage de dates.
 
 ---
@@ -248,13 +248,13 @@ return $this->json->create(['running' => true, 'entry' => $this->serialize($entr
 `running: false, entry: null` — aucune minuterie active.
 `running: true, entry: {...}` — minuterie active avec `end_time: null` et `duration_seconds: null`.
 
-Cela évite un `404` pour "aucune minuterie en cours" — `404` implique que la ressource n'existe
-pas, mais le concept de "minuterie en cours" existe toujours (il est juste vide). Utiliser
+Cela évite un `404` pour « aucune minuterie en cours » — `404` implique que la ressource n'existe
+pas, mais le concept de « minuterie en cours » existe toujours (il est juste vide). Utiliser
 `running: false` est sémantiquement plus propre.
 
 ---
 
-## Howtos liés
+## Guides associés
 
 - [`shift-management.md`](shift-management.md) — pointage d'entrée/sortie avec end_time nullable
 - [`scheduled-reminders.md`](scheduled-reminders.md) — validation datetime avec gestion des fuseaux horaires

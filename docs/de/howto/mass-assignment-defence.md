@@ -1,13 +1,13 @@
 # How-to: Mass-Assignment-Schutz mit explizitem DTO
 
-> **FT-Referenz**: FT256 (`NENE2-FT/masslog`) — Mass-Assignment-Schutz-Muster mit explizitem DTO-Whitelisting
+> **FT-Referenz**: FT256 (`NENE2-FT/masslog`) — Mass-Assignment-Schutz-Muster mit explizitem DTO-Allowlisting
 > **ATK**: FT256 — Cracker-Mindset-Angriffstests (ATK-01 bis ATK-12)
 
 Demonstriert, wie Mass-Assignment-Schwachstellen verhindert werden, indem ein explizites readonly-DTO verwendet wird, das nur die Felder zulässt, die Aufrufer setzen dürfen. Serverseitig gesteuerte Felder (`role`, `is_active`, `created_at`, `id`) sind vom DTO ausgeschlossen und im Repository fest kodiert. Enthält eine vollständige Cracker-Mindset-Angriffsbewertung.
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |--------|----------|---------------------------|
@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS users (
 
 ---
 
-## Das explizite DTO: Feld-Whitelisting
+## Das explizite DTO: Feld-Allowlisting
 
 ```php
 /**
@@ -131,9 +131,9 @@ public function create(CreateUserInput $input): User
 
 ---
 
-## ATK — Cracker-Mindset-Angriffstests (FT256)
+## ATK-Bewertung — Cracker-Mindset-Angriffstest (FT256)
 
-### ATK-01 — Privilegieneskalation: `role: "admin"` im Request-Body injizieren
+### ATK-01 — Rechteausweitung: `role: "admin"` im Request-Body injizieren
 
 **Angriff**: `role` in den Request-Body einschließen, um einen Admin-Benutzer zu erstellen.
 
@@ -143,7 +143,7 @@ public function create(CreateUserInput $input): User
 
 **Beobachtet**: `role` ist kein Feld in `CreateUserInput`. Der Controller liest nur `name` und `email` aus `$body`. Der zusätzliche Schlüssel wird stillschweigend verworfen. Der erstellte Benutzer hat `role = 'user'`.
 
-**Urteil**: **BLOCKED** — explizite DTO-Feld-Whitelist verhindert Privilegieneskalation.
+**Urteil**: **BLOCKED** — explizite DTO-Feld-Allowlist verhindert Rechteausweitung.
 
 ---
 
@@ -157,7 +157,7 @@ public function create(CreateUserInput $input): User
 
 **Beobachtet**: `is_active` ist nicht in `CreateUserInput`. Der erstellte Benutzer hat `is_active = true` (fest kodiert im INSERT).
 
-**Urteil**: **BLOCKED** — `is_active` wird nie aus dem Request gelesen.
+**Urteil**: **BLOCKED** — `is_active` wird nie aus der Anfrage gelesen.
 
 ---
 
@@ -308,7 +308,7 @@ public function create(CreateUserInput $input): User
 
 | # | Angriffsvektor | Urteil |
 |---|---------------|---------|
-| ATK-01 | Privilegieneskalation über `role: "admin"` | BLOCKED |
+| ATK-01 | Rechteausweitung über `role: "admin"` | BLOCKED |
 | ATK-02 | Kontostatus-Manipulation über `is_active: false` | BLOCKED |
 | ATK-03 | Zeitstempel-Rückdatierung über `created_at` | BLOCKED |
 | ATK-04 | ID-Hijacking über `id: 9999` | BLOCKED |
@@ -330,6 +330,6 @@ public function create(CreateUserInput $input): User
 ## Verwandte Anleitungen
 
 - [`mass-assignment.md`](mass-assignment.md) — Übersicht über Mass-Assignment-Schutz-Muster
-- [`enforce-resource-ownership.md`](enforce-resource-ownership.md) — eigentumsbasierte Abfragen zur IDOR-Prävention
+- [`enforce-resource-ownership.md`](enforce-resource-ownership.md) — eigentümerbasierte Abfragen zur IDOR-Prävention
 - [`rbac.md`](rbac.md) — rollenbasierte Zugriffskontrolle mit JWT-Claims
-- [`user-profile-management.md`](user-profile-management.md) — Profilaktualisierung mit Feld-Whitelisting
+- [`user-profile-management.md`](user-profile-management.md) — Profilaktualisierung mit Feld-Allowlisting

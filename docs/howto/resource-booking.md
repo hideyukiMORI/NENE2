@@ -16,7 +16,7 @@ This guide covers building a resource booking API with NENE2. Features include c
 
 ---
 
-## Schema Design
+## Schema
 
 ```sql
 CREATE TABLE IF NOT EXISTS resources (
@@ -46,7 +46,7 @@ Key constraints:
 
 ---
 
-## Route Table
+## Endpoints
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
@@ -85,7 +85,7 @@ if ($count >= (int) $resource['capacity']) {
 
 ---
 
-## IDOR Isolation
+## IDOR Prevention
 
 Users can only read/cancel their own bookings. When reading, return 404 (not 403) to avoid revealing that the booking exists (cancelling another user's booking returns 403):
 
@@ -147,7 +147,7 @@ $result = $this->repo->cancel($id, $uid ?? 0, $isAdmin);
 
 ## VULN Patterns Covered
 
-| VULN | Pattern | Defence |
+| VULN | Pattern | Defense |
 |------|---------|---------|
 | A | IDOR: user sees another user's booking | `WHERE user_id = :uid` + 404 |
 | B | Negative resource_id | `is_int() + > 0` check |

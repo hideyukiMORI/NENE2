@@ -1,12 +1,12 @@
 # 内容调度——带生命周期状态的定时发布
 
-使用 `publish_at` 列、状态机（`draft → scheduled → published → archived`）和一个由 cron 作业调用的**到期发布触发端点**，安排内容在未来某个时间发布。
+使用 `publish_at` 列、状态机（`draft → scheduled → published → archived`）和一个由 cron 任务调用的**到期发布触发端点**，安排内容在未来某个时间发布。
 
 **参考实现**：[hideyukiMORI/NENE2-examples](https://github.com/hideyukiMORI/NENE2-examples) 中的 `FT172 pubschedulelog`
 
 ---
 
-## 状态生命周期
+## 状态机
 
 ```
 draft ──┬──► scheduled ──► published ──► archived
@@ -117,7 +117,7 @@ public function publishDue(string $now): array
 }
 ```
 
-每分钟通过 cron 作业调用此方法。该操作是幂等的：立即重新运行时不会再找到到期文章，因为 `publish_at` 在发布时被清除为 `NULL`。
+每分钟通过 cron 任务调用此方法。该操作是幂等的：立即重新运行时不会再找到到期文章，因为 `publish_at` 在发布时被清除为 `NULL`。
 
 ### IDOR 防护
 
@@ -164,13 +164,13 @@ ADMIN_KEY=<your admin key>
 * * * * * www-data curl -s -X POST https://api.example.com/articles/publish-due -H "X-Admin-Key: $ADMIN_KEY"
 ```
 
-对于更高吞吐量的场景，迁移到作业队列（参见 [job-queue.md](./job-queue.md)），由队列 worker 调用 `publishDue()`。
+对于更高吞吐量的场景，迁移到任务队列（参见 [job-queue.md](./job-queue.md)），由队列 worker 调用 `publishDue()`。
 
 ---
 
-## 参见
+## 相关操作指南
 
-- [内容草稿生命周期](./content-draft-lifecycle.md) ——无调度的草稿/已发布/归档
-- [作业队列](./job-queue.md) ——高吞吐量发布触发器的后台处理
-- [软删除](./soft-delete.md) ——归档的补充
-- [审计跟踪](./audit-trail.md) ——记录谁在何时发布了什么
+- [内容草稿生命周期](./content-draft-lifecycle.md)——无调度的草稿/已发布/归档
+- [任务队列](./job-queue.md)——高吞吐量发布触发器的后台处理
+- [软删除](./soft-delete.md)——归档的补充
+- [审计跟踪](./audit-trail.md)——记录谁在何时发布了什么

@@ -2,13 +2,13 @@
 
 本指南介绍如何构建 Twitter/Instagram 风格的社交关注系统——用户相互关注、查看粉丝/关注列表，以及检查互相关注状态。
 
-**实地试验**：FT134
+**Field Trial**：FT134
 **NENE2 版本**：^1.5
 **涵盖主题**：关注/取消关注、幂等写入、图查询、软约束执行
 
 ---
 
-## 我们要构建什么
+## 我们要构建的内容
 
 一个允许用户进行以下操作的 REST API：
 
@@ -42,14 +42,14 @@ CREATE TABLE follows (
 
 两个约束在 DB 层承担主要工作：
 
-- `UNIQUE (follower_id, followee_id)` — 防止重复关注记录
-- `CHECK (follower_id != followee_id)` — 在 DB 层防止自关注（应用层也会验证）
+- `UNIQUE (follower_id, followee_id)`——防止重复关注记录
+- `CHECK (follower_id != followee_id)`——在 DB 层防止自关注（应用层也会校验）
 
 ---
 
-## API 端点
+## 端点
 
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |---|---|---|
 | `POST` | `/users` | 创建用户 |
 | `POST` | `/users/{followerId}/follow` | 关注用户（幂等） |
@@ -61,7 +61,7 @@ CREATE TABLE follows (
 
 ---
 
-## Repository
+## 仓储
 
 ```php
 final class FollowRepository
@@ -327,15 +327,15 @@ public function testMutualFollow(): void
 
 ## 排序约定
 
-`listFollowers` 和 `listFollowing` 都使用 `ORDER BY f.id DESC`——最近关注的用户排在最前面。这与 Twitter/Instagram 的"粉丝"标签页行为一致。
+`listFollowers` 和 `listFollowing` 都使用 `ORDER BY f.id DESC`——最近关注的用户排在最前面。这与 Twitter/Instagram 的“粉丝”标签页行为一致。
 
 ---
 
 ## 常见陷阱
 
-| 陷阱 | 修复方案 |
+| 陷阱 | 修复方法 |
 |---|---|
-| 在自关注检查中对未知用户返回 422 | 在自关注检查*之前*验证用户存在性 |
+| 在自关注检查中对未知用户返回 422 | 在自关注检查*之前*校验用户存在性 |
 | 从路径而非请求体读取 `followee_id` | `followee_id` 在请求体中；`followeeId` 是 DELETE 的路径参数 |
 | 使用 `createJson()` | 正确方法是 `create(array $data, int $status = 200)` |
 | 对带有响应体的 200 使用 `createEmpty()` | `createEmpty()` 仅用于 204 No Content |

@@ -1,15 +1,15 @@
 # 操作指南：带审计日志的状态机
 
-> **FT 参考**：FT237（`NENE2-FT/statemachinelog`）— 带审计日志的状态机
-> **VULN**：FT237 — 安全/漏洞评估（V-01 到 V-10）
+> **FT 参考**：FT237（`NENE2-FT/statemachinelog`）——带审计日志的状态机
+> **VULN**：FT237——安全/漏洞评估（V-01 到 V-10）
 
 本指南演示一个状态机 API，其中每次转换都记录在不可变的审计日志表中。当前状态存储在订单记录中；完整历史记录存储在独立的 `order_transitions` 表中。`InvalidTransitionException` 提供带 `from` 和 `to` 上下文的结构化 409 响应。
 
 ---
 
-## 路由
+## 端点
 
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |------|------|------|
 | `POST` | `/orders` | 创建订单（初始状态为 `draft`） |
 | `GET` | `/orders/{id}` | 获取当前订单状态 |
@@ -175,9 +175,9 @@ CREATE TABLE IF NOT EXISTS order_transitions (
 
 ---
 
-## VULN — 安全评估（FT237）
+## 漏洞评估（FT237）
 
-### V-01 — 所有端点无认证
+### V-01 — 所有端点均无认证
 
 **攻击**：在没有凭据的情况下创建订单并应用转换。
 
@@ -189,7 +189,7 @@ curl -s -X POST http://localhost:8200/orders/1/transitions \
 
 **观察结果**：`200 OK`——不需要令牌。任何人都可以批准或取消任何订单。
 
-**结论**：**EXPOSED**（FT237 演示的设计选择）。添加认证和授权：按角色（提交者与审核者）限制状态转换，并限制每个订单只能由其所有者访问。
+**结论**：**EXPOSED**（FT237 演示设计如此）。添加认证和授权：按角色（提交者与审核者）限制状态转换，并限制每个订单只能由其所有者访问。
 
 ---
 
@@ -204,7 +204,7 @@ curl -s -X POST http://localhost:8200/orders/1/transitions \
 
 **观察结果**：`OrderStatus::tryFrom('hacked')` = `null` → `422`，错误信息中会列出所有有效状态。
 
-**结论**：**BLOCKED** — backed enum 的 `tryFrom()` 拒绝未知值。
+**结论**：**BLOCKED**——backed enum 的 `tryFrom()` 拒绝未知值。
 
 ---
 
@@ -219,7 +219,7 @@ curl -s -X POST http://localhost:8200/orders/1/transitions \
 
 **观察结果**：`canTransitionTo()` 返回 `false` → `InvalidTransitionException` → `409 Conflict`，响应体中包含 `from`/`to` 上下文。
 
-**结论**：**BLOCKED** — 状态机在领域层强制执行所有转换规则。
+**结论**：**BLOCKED**——状态机在领域层强制执行所有转换规则。
 
 ---
 
@@ -234,7 +234,7 @@ GET /orders/1.5
 
 **观察结果**：`(int) 'abc'` = 0，`(int) '1.5'` = 1。对于 `abc`，`findById(0)` 返回 `null` → `404 Not Found`。对于 `1.5`，如果订单 1 存在，则会返回该订单——即发生了静默截断。
 
-**结论**：**PARTIALLY BLOCKED** — 非数字字符串最终返回 404。浮点数被静默截断。添加 `ctype_digit()` 检查以进行严格校验。
+**结论**：**PARTIALLY BLOCKED**——非数字字符串最终返回 404。浮点数被静默截断。添加 `ctype_digit()` 检查以进行严格校验。
 
 ---
 
@@ -248,7 +248,7 @@ GET /orders/1/transitions
 
 **观察结果**：`200 OK`——无任何所有权或认证检查即返回完整历史。历史记录会（通过时间戳）暴露订单何时被提交、批准或取消，不过其中没有记录操作者。
 
-**结论**：**EXPOSED** — 没有所有权模型。在订单中添加 `created_by` 字段，并将历史读取限制为所有者或授权审核者。
+**结论**：**EXPOSED**——没有所有权模型。在订单中添加 `created_by` 字段，并将历史读取限制为所有者或授权审核者。
 
 ---
 
@@ -265,7 +265,7 @@ GET /orders/1/transitions
 1. `OrderStatus::tryFrom("'; DROP TABLE orders; --")` = `null` → 在执行任何 SQL 之前就返回 `422`。
 2. 即使检查被绕过，状态也作为参数化 `?` 值传递。
 
-**结论**：**BLOCKED** — 双层防护：枚举白名单 + 参数化查询。
+**结论**：**BLOCKED**——双层防护：枚举白名单 + 参数化查询。
 
 ---
 
@@ -280,7 +280,7 @@ GET /orders/1/transitions
 
 **观察结果**：`submitted` 的 `allowedTransitions()` 是 `[approved, rejected, cancelled]`——`submitted` 不在列表中。`canTransitionTo(submitted)` 返回 `false` → `409 Conflict`。
 
-**结论**：**BLOCKED** — 状态机隐式拒绝自转换。
+**结论**：**BLOCKED**——状态机隐式拒绝自转换。
 
 ---
 
@@ -295,7 +295,7 @@ POST /orders/1/transitions {"status":"rejected"}  // 并发请求 B
 
 **观察结果**：两个请求都在任一 UPDATE 执行之前读取了订单（状态 = `submitted`）。两者都看到 `canTransitionTo()` = true。两者都执行 UPDATE——第二个 UPDATE 覆盖第一个。每个请求插入一条转换日志记录，但订单最终停留在最后写入的状态。历史显示两次转换，这是不一致的（例如 `submitted → approved`，然后 `submitted → rejected`）。
 
-**结论**：**EXPOSED** — 将 `findById` + `canTransitionTo` + `UPDATE` + `INSERT` 序列包裹在单个事务中以防止竞争条件。
+**结论**：**EXPOSED**——将 `findById` + `canTransitionTo` + `UPDATE` + `INSERT` 序列包裹在单个事务中以防止竞态条件。
 
 ---
 
@@ -309,7 +309,7 @@ POST /orders/1/transitions {"status":"rejected"}  // 并发请求 B
 
 **观察结果**：`trim($body['title'])` 结果为 `""` → `title === ''` 检查触发 → `422 Unprocessable Entity`。
 
-**结论**：**BLOCKED** — 在空字符串检查之前调用 `trim()`，可以处理仅含空白字符的输入。
+**结论**：**BLOCKED**——在空字符串检查之前调用 `trim()`，可以处理仅含空白字符的输入。
 
 ---
 
@@ -323,7 +323,7 @@ POST /orders/1/transitions {"status":"rejected"}  // 并发请求 B
 
 **观察结果**：没有强制长度限制——超长标题会不受限制地存入 `TEXT` 列。
 
-**结论**：**EXPOSED** — 添加长度检查：
+**结论**：**EXPOSED**——添加长度检查：
 ```php
 if (mb_strlen($title) > 500) {
     $errors[] = ['field' => 'title', 'code' => 'too_long', 'message' => 'title must not exceed 500 characters.'];
@@ -343,21 +343,21 @@ if (mb_strlen($title) > 500) {
 | V-05 | 转换历史未限定在调用者范围内 | EXPOSED |
 | V-06 | 通过请求体中的 status 字段进行 SQL 注入 | BLOCKED |
 | V-07 | 自转换（相同状态） | BLOCKED |
-| V-08 | 并发转换竞争条件 | EXPOSED |
+| V-08 | 并发转换竞态条件 | EXPOSED |
 | V-09 | 仅空白字符的标题 | BLOCKED |
 | V-10 | 标题长度无上限 | EXPOSED |
 
 **生产前需修复的真实漏洞**：
-1. **V-01 / V-05** — 添加认证和授权（所有权作用域）
-2. **V-08** — 将转换包裹在事务中
-3. **V-10** — 添加标题长度限制
-4. **V-04** — 为 ID 参数添加 `ctype_digit()` 检查
+1. **V-01 / V-05**——添加认证和授权（所有权作用域）
+2. **V-08**——将转换包裹在事务中
+3. **V-10**——添加标题长度限制
+4. **V-04**——为 ID 参数添加 `ctype_digit()` 检查
 
 ---
 
-## 相关指南
+## 相关操作指南
 
-- [`approval-workflow.md`](approval-workflow.md) — 带独立操作端点的枚举状态机
-- [`audit-trail.md`](audit-trail.md) — 仅追加审计日志模式
-- [`transactions.md`](transactions.md) — 将多写序列包裹在事务中
-- [`enforce-resource-ownership.md`](enforce-resource-ownership.md) — IDOR 防护
+- [`approval-workflow.md`](approval-workflow.md)——带独立操作端点的枚举状态机
+- [`audit-trail.md`](audit-trail.md)——仅追加审计日志模式
+- [`transactions.md`](transactions.md)——将多写序列包裹在事务中
+- [`enforce-resource-ownership.md`](enforce-resource-ownership.md)——IDOR 防护

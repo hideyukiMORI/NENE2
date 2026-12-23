@@ -19,7 +19,7 @@
 | `PUT` | `/reports/{id}/resolve` | 解决举报（仅审核员） |
 | `PUT` | `/reports/{id}/dismiss` | 驳回举报（仅审核员） |
 
-## 数据库设计
+## 数据库结构
 
 ```sql
 CREATE TABLE users (
@@ -66,7 +66,7 @@ $report = $this->repository->findReportById($id);
 return $this->responseFactory->create($this->formatReport($report ?? []), 201);
 ```
 
-返回 `201` = 新举报，`200` = 已有举报（由调用方通过状态码判别）。
+返回 `201` = 新举报，`200` = 已有举报（由调用者通过状态码判别）。
 
 ## RBAC——角色检查
 

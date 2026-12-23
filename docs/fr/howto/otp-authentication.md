@@ -1,6 +1,6 @@
 # How-to : Système d'authentification OTP
 
-> **Référence FT** : FT290 (`NENE2-FT/otplog`) — Authentification OTP : code numérique à 6 chiffres avec stockage du hash SHA-256, blocage contre le brute force (3 tentatives → 10 min), TTL de l'OTP (5 min), prévention de l'attaque par replay via `used_at`, token de session avec SHA-256 + révocation, prévention de l'énumération d'utilisateurs via un endpoint de demande qui répond toujours 202, ATK-01 à ATK-12 PASS, 35 tests / 44 assertions PASS.
+> **Référence FT** : FT290 (`NENE2-FT/otplog`) — Authentification OTP : code numérique à 6 chiffres avec stockage du hash SHA-256, verrouillage contre la force brute (3 tentatives → 10 min), TTL de l'OTP (5 min), prévention de l'attaque par rejeu via `used_at`, token de session avec SHA-256 + révocation, prévention de l'énumération d'utilisateurs via un endpoint de demande qui répond toujours 202, ATK-01 à ATK-12 PASS, 35 tests / 44 assertions PASS.
 
 Ce guide montre comment créer un système d'authentification OTP (One-Time Password) sans mot de passe où les utilisateurs reçoivent un code à 6 chiffres et l'échangent contre un token de session.
 
@@ -38,8 +38,8 @@ CREATE TABLE otp_sessions (
 
 Points de conception clés :
 - `code_hash` stocke le SHA-256 de l'OTP, jamais le code brut.
-- `attempt_count` + `locked_until` implémentent le blocage contre le brute force pour chaque ligne OTP.
-- `used_at` prévient les attaques par replay (l'OTP ne peut être utilisé qu'une seule fois).
+- `attempt_count` + `locked_until` implémentent le verrouillage contre la force brute pour chaque ligne OTP.
+- `used_at` prévient les attaques par rejeu (l'OTP ne peut être utilisé qu'une seule fois).
 - `session_token_hash` stocke le SHA-256 du token de session ; `UNIQUE` prévient les collisions.
 - `revoked_at` permet la déconnexion explicite sans supprimer la ligne.
 
@@ -78,7 +78,7 @@ return $this->responseFactory->create([
 ], 202);
 ```
 
-Que l'email existe ou non, la réponse est toujours `202 Accepted`. Un attaquant ne peut pas distinguer "le compte existe" de "le compte n'existe pas".
+Que l'email existe ou non, la réponse est toujours `202 Accepted`. Un attaquant ne peut pas distinguer « le compte existe » de « le compte n'existe pas ».
 
 ## Création automatique d'utilisateur à la première demande
 
@@ -116,7 +116,7 @@ if ($otp['used_at'] !== null) {
     return $this->responseFactory->create(['error' => 'code already used'], 401);
 }
 
-// 4. Vérification du code avec hash_equals (résistant au timing)
+// 4. Vérification du code avec hash_equals (résistant aux attaques temporelles)
 $codeHash = hash('sha256', $code);
 if (!hash_equals((string) $otp['code_hash'], $codeHash)) {
     $this->repository->incrementAttempt((int) $otp['id'], $now);
@@ -124,9 +124,9 @@ if (!hash_equals((string) $otp['code_hash'], $codeHash)) {
 }
 ```
 
-L'ordre des vérifications est important : blocage → expiration → utilisé → code. N'incrémenter `attempt_count` qu'en cas de code erroné — pas en cas de blocage ou d'expiration.
+L'ordre des vérifications est important : verrouillage → expiration → utilisé → code. N'incrémenter `attempt_count` qu'en cas de code erroné — pas en cas de verrouillage ou d'expiration.
 
-## Blocage contre la force brute
+## Verrouillage contre la force brute
 
 ```php
 public function incrementAttempt(int $otpId, string $now): void
@@ -147,7 +147,7 @@ public function incrementAttempt(int $otpId, string $now): void
 }
 ```
 
-Après `MAX_ATTEMPTS` (3) codes erronés, `locked_until` est fixé à 10 minutes plus tard. La vérification de blocage a lieu avant toute comparaison de code, donc les tentatives pendant le blocage ne réinitialisent pas le minuteur.
+Après `MAX_ATTEMPTS` (3) codes erronés, `locked_until` est fixé à 10 minutes plus tard. La vérification de verrouillage a lieu avant toute comparaison de code, donc les tentatives pendant le verrouillage ne réinitialisent pas le minuteur.
 
 ## Dernier OTP uniquement — Nouvelle demande remplace l'ancienne
 
@@ -211,14 +211,14 @@ La déconnexion retourne toujours 200 — elle ne révèle pas si le token étai
 
 ## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker
 
-### ATK-01 — Brute force OTP 🚫 BLOCKED
+### ATK-01 — Force brute OTP 🚫 BLOCKED
 
 **Attaque** : Essayer toutes les combinaisons `000000`–`999999` séquentiellement.
-**Résultat** : BLOCKED — après `MAX_ATTEMPTS` (3) codes erronés, `locked_until` est fixé à 10 minutes plus tard. Les tentatives suivantes retournent 429 jusqu'à l'expiration du blocage.
+**Résultat** : BLOCKED — après `MAX_ATTEMPTS` (3) codes erronés, `locked_until` est fixé à 10 minutes plus tard. Les tentatives suivantes retournent 429 jusqu'à l'expiration du verrouillage.
 
 ---
 
-### ATK-02 — Attaque par replay (réutilisation d'OTP utilisé) 🚫 BLOCKED
+### ATK-02 — Attaque par rejeu (réutilisation d'OTP utilisé) 🚫 BLOCKED
 
 **Attaque** : Capturer un OTP valide et le soumettre une seconde fois après qu'il a déjà été utilisé.
 **Résultat** : BLOCKED — `used_at` est défini lors de la première vérification réussie. Une deuxième tentative trouve `used_at !== null` → 401.
@@ -263,7 +263,7 @@ La déconnexion retourne toujours 200 — elle ne révèle pas si le token étai
 ### ATK-08 — Réutilisation du token de session après déconnexion 🚫 BLOCKED
 
 **Attaque** : Utiliser un token après la déconnexion pour maintenir l'accès.
-**Résultat** : BLOCKED — `revokeSession()` définit `revoked_at`. Le gestionnaire GET vérifie `$session['revoked_at'] !== null` → 401.
+**Résultat** : BLOCKED — `revokeSession()` définit `revoked_at`. Le handler GET vérifie `$session['revoked_at'] !== null` → 401.
 
 ---
 
@@ -299,8 +299,8 @@ La déconnexion retourne toujours 200 — elle ne révèle pas si le token étai
 
 | ID | Attaque | Résultat |
 |----|---------|----------|
-| ATK-01 | Brute force OTP | 🚫 BLOCKED |
-| ATK-02 | Attaque par replay (OTP utilisé) | 🚫 BLOCKED |
+| ATK-01 | Force brute OTP | 🚫 BLOCKED |
+| ATK-02 | Attaque par rejeu (OTP utilisé) | 🚫 BLOCKED |
 | ATK-03 | Énumération d'utilisateurs via /otp/request | 🚫 BLOCKED |
 | ATK-04 | Vérification pour un utilisateur inexistant | 🚫 BLOCKED |
 | ATK-05 | Injection SQL dans email | 🚫 BLOCKED |
@@ -313,16 +313,16 @@ La déconnexion retourne toujours 200 — elle ne révèle pas si le token étai
 | ATK-12 | Ancien OTP invalidé par nouvelle demande | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
-Le stockage basé sur le hash, le blocage contre le brute force, la protection anti-replay `used_at`, la validation de format et la prévention de l'énumération par une réponse toujours 202 couvrent tous les vecteurs d'attaque OTP critiques.
+Le stockage basé sur le hash, le verrouillage contre la force brute, la protection anti-rejeu `used_at`, la validation de format et la prévention de l'énumération par une réponse toujours 202 couvrent tous les vecteurs d'attaque OTP critiques.
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|
 | Stocker le code OTP brut en DB | Une compromission de la DB expose tous les OTP actifs ; toujours les hacher avec SHA-256 |
-| Pas de blocage contre le brute force | Un OTP à 6 chiffres a 10^6 combinaisons — il peut être cassé par force brute en quelques secondes sans blocage |
+| Pas de verrouillage contre la force brute | Un OTP à 6 chiffres a 10^6 combinaisons — il peut être cassé par force brute en quelques secondes sans verrouillage |
 | Retourner 404 pour email inconnu sur verify | Révèle quels emails ont des comptes (énumération d'utilisateurs) |
 | Retourner un statut différent pour email connu/inconnu sur /request | Même risque d'énumération ; toujours retourner 202 |
 | Pas de flag `used_at` | L'OTP peut être rejoué autant de fois que voulu jusqu'à son expiration |

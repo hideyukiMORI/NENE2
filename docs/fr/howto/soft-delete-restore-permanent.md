@@ -1,6 +1,6 @@
-# How-to : Suppression douce, restauration et suppression permanente
+# How-to : Suppression logique, restauration et suppression permanente
 
-> **Référence FT** : `NENE2-FT/softdelete` — Suppression douce via timestamp `deleted_at`, restauration (seules les notes supprimées logiquement peuvent être restaurées), suppression permanente (seules les notes supprimées logiquement peuvent être définitivement supprimées), 14 tests PASS.
+> **Référence FT** : `NENE2-FT/softdelete` — Suppression logique via horodatage `deleted_at`, restauration (seules les notes supprimées logiquement peuvent être restaurées), suppression permanente (seules les notes supprimées logiquement peuvent être définitivement supprimées), 14 tests PASS.
 
 Ce guide montre comment implémenter trois états d'un enregistrement : actif, supprimé logiquement (récupérable) et définitivement supprimé (disparu). Comparer avec `docs/howto/soft-delete-trash-restore.md` (FT340 softlog), qui ajoute une vue corbeille dédiée et une purge en masse.
 
@@ -13,7 +13,7 @@ CREATE TABLE notes (
     body       TEXT    NOT NULL DEFAULT '',
     created_at TEXT    NOT NULL,
     updated_at TEXT    NOT NULL,
-    deleted_at TEXT             -- NULL = actif ; timestamp = soft-supprimé
+    deleted_at TEXT             -- NULL = actif ; horodatage = supprimé logiquement
 );
 
 CREATE INDEX idx_notes_deleted ON notes(deleted_at);
@@ -28,7 +28,7 @@ CREATE INDEX idx_notes_deleted ON notes(deleted_at);
 | `POST` | `/notes` | Créer une note |
 | `GET` | `/notes` | Lister les notes actives uniquement |
 | `GET` | `/notes/{id}` | Obtenir une note (404 si supprimée) |
-| `DELETE` | `/notes/{id}` | Suppression douce (définit deleted_at) |
+| `DELETE` | `/notes/{id}` | Suppression logique (définit deleted_at) |
 | `POST` | `/notes/{id}/restore` | Restaurer une note supprimée logiquement |
 | `DELETE` | `/notes/{id}/permanent` | Supprimer définitivement une note supprimée logiquement |
 
@@ -56,7 +56,7 @@ GET /notes
 
 Retourne uniquement les notes avec `deleted_at IS NULL`. Les notes supprimées logiquement sont invisibles ici.
 
-## Suppression douce
+## Suppression logique
 
 ```php
 DELETE /notes/1
@@ -106,8 +106,8 @@ UPDATE notes SET deleted_at = NULL WHERE id = ? AND deleted_at IS NOT NULL
 
 ```php
 // Doit être soft-supprimée en premier
-DELETE /notes/1   // suppression douce
-POST /notes/1/restore  // restauration (optionnel)
+DELETE /notes/1   // suppression logique
+POST /notes/1/restore  // restauration (facultatif)
 
 // Supprimer définitivement une note soft-supprimée
 DELETE /notes/1          // la soft-supprimer d'abord
@@ -132,12 +132,12 @@ DELETE FROM notes WHERE id = ? AND deleted_at IS NOT NULL
 -- Si 0 lignes affectées → note active ou n'existe pas → 404
 ```
 
-## Diagramme d'états
+## Machine à états
 
 ```
 Actif
   │
-  │ DELETE /notes/{id}     (suppression douce)
+  │ DELETE /notes/{id}     (suppression logique)
   ▼
 Soft-supprimé
   │           │
@@ -147,7 +147,7 @@ Soft-supprimé
 Actif      Disparu (hard deleted)
 ```
 
-**L'invariant clé** : la suppression permanente nécessite une suppression douce préalable. Cela empêche les suppressions physiques accidentelles depuis l'état actif.
+**L'invariant clé** : la suppression permanente nécessite une suppression logique préalable. Cela empêche les suppressions physiques accidentelles depuis l'état actif.
 
 ---
 
@@ -155,8 +155,8 @@ Actif      Disparu (hard deleted)
 
 | Anti-pattern | Risque |
 |---|---|
-| Autoriser la suppression permanente d'une note active | Court-circuite le filet de sécurité de la suppression douce ; les données disparaissent sans fenêtre de récupération |
-| Retourner 200 lors de la restauration d'une note active | Les appelants ne peuvent pas savoir si la restauration était nécessaire ; utiliser 404 pour signaler "pas dans la corbeille" |
+| Autoriser la suppression permanente d'une note active | Court-circuite le filet de sécurité de la suppression logique ; les données disparaissent sans fenêtre de récupération |
+| Retourner 200 lors de la restauration d'une note active | Les appelants ne peuvent pas savoir si la restauration était nécessaire ; utiliser 404 pour signaler « pas dans la corbeille » |
 | Pas d'index sur `deleted_at` | Scan complet de table pour chaque requête de liste ; `WHERE deleted_at IS NULL` est lent sans index |
-| Suppression physique immédiate sur `DELETE /notes/{id}` | Aucune récupération possible ; utiliser d'abord la suppression douce |
+| Suppression physique immédiate sur `DELETE /notes/{id}` | Aucune récupération possible ; utiliser d'abord la suppression logique |
 | Exposer `deleted_at` dans la liste active | Les clients voient le champ ; il encombre visuellement les réponses ; le filtrer ou utiliser `null` |

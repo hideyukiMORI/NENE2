@@ -1,6 +1,6 @@
 # How-to: Geolocation-API
 
-> **FT-Referenz**: FT296 (`NENE2-FT/geoloclog`) — Geolocation-API: Haversine-Distanzberechnung, Koordinatenvalidierung (lat ±90, lng ±180), Nearby-Suche mit Bounding-Box-Vorfilter, Begrenzung auf den maximalen Radius (20.000 km), Guard gegen invertierte Bounding Boxes, ATK-01–12 alle BLOCKED, 25 Tests / 40 Assertions PASS.
+> **FT-Referenz**: FT296 (`NENE2-FT/geoloclog`) — Geolocation-API: Haversine-Distanzberechnung, Koordinatenvalidierung (lat ±90, lng ±180), Nearby-Suche mit Bounding-Box-Vorfilter, Begrenzung auf den maximalen Radius (20.000 km), Guard gegen invertierte Bounding-Boxes, ATK-01 bis ATK-12 alle BLOCKED, 25 Tests / 40 Assertions PASS.
 
 Diese Anleitung zeigt, wie eine Orts-/Standort-API mit Koordinatenvalidierung, Proximity-Suche (nearby) und Bounding-Box-Suche aufgebaut wird.
 
@@ -28,7 +28,7 @@ Der Typ `REAL` speichert IEEE-754-Double-Precision-Floats. Es gibt keine Koordin
 | `GET` | `/places/{id}` | Ort abrufen |
 | `DELETE` | `/places/{id}` | Ort löschen |
 | `GET` | `/places/nearby` | Orte im Radius finden |
-| `GET` | `/places/bbox` | Orte in Bounding Box finden |
+| `GET` | `/places/bbox` | Orte in Bounding-Box finden |
 
 Statische Pfade (`/places/nearby`, `/places/bbox`) werden **vor** dem dynamischen Pfad `/places/{id}` registriert, damit `nearby` und `bbox` nicht als `{id}` erfasst werden.
 
@@ -62,7 +62,7 @@ private function parseCoords(mixed $rawLat, mixed $rawLng): array
 }
 ```
 
-Latitude: `[-90, 90]`. Longitude: `[-180, 180]`. Nicht-numerische Strings und NaN-ähnliche Werte werden durch `is_numeric()` abgelehnt.
+Latitude: `[-90, 90]`. Longitude: `[-180, 180]`. Nicht numerische Strings und NaN-ähnliche Werte werden durch `is_numeric()` abgelehnt.
 
 ## Haversine-Distanz
 
@@ -108,7 +108,7 @@ public function boundingBox(float $lat, float $lng, float $radiusKm): array
 
 Zwei-Phasen-Suche:
 1. SQL `WHERE lat BETWEEN min AND max AND lng BETWEEN min AND max` — schneller Vorfilter (bei großen Tabellen einen Index auf die Koordinatenspalten setzen).
-2. PHP Haversine für exakte Distanzprüfung — filtert Ecken der Bounding Box heraus.
+2. PHP Haversine für exakte Distanzprüfung — filtert Ecken der Bounding-Box heraus.
 
 `clampRadius()` begrenzt den Radius auf 20.000 km (halber Erdumfang), sodass ein beliebig großer Radius keinen Absturz verursachen kann.
 
@@ -139,7 +139,7 @@ if ($vals['min_lng'] > $vals['max_lng']) {
 }
 ```
 
-Invertierte Bounding Boxes (min > max) werden abgelehnt. Eine invertierte Bbox würde keine Ergebnisse zurückgeben oder unerwartetes Verhalten verursachen.
+Invertierte Bounding-Boxes (min > max) werden abgelehnt. Eine invertierte Bbox würde keine Ergebnisse zurückgeben oder unerwartetes Verhalten verursachen.
 
 ---
 
@@ -155,7 +155,7 @@ Invertierte Bounding Boxes (min > max) werden abgelehnt. Eine invertierte Bbox w
 ### ATK-02 — SQL-Injection im radius_km-Parameter 🚫 BLOCKED
 
 **Angriff**: `?radius_km=1; DROP TABLE places` senden.
-**Ergebnis**: BLOCKED — `!is_numeric($q['radius_km'])` lehnt den nicht-numerischen String ab → 422.
+**Ergebnis**: BLOCKED — `!is_numeric($q['radius_km'])` lehnt den nicht numerischen String ab → 422.
 
 ---
 
@@ -197,25 +197,25 @@ Invertierte Bounding Boxes (min > max) werden abgelehnt. Eine invertierte Bbox w
 ### ATK-08 — Riesiger Radius (> Erdumfang) 🚫 BLOCKED (by design)
 
 **Angriff**: `?radius_km=999999999` senden, um eine globale Suche durchzuführen.
-**Ergebnis**: BLOCKED (by design) — `clampRadius()` begrenzt auf 20.000 km. Der Request gelingt, aber der Radius ist begrenzt.
+**Ergebnis**: BLOCKED (by design) — `clampRadius()` begrenzt auf 20.000 km. Die Anfrage gelingt, aber der Radius ist begrenzt.
 
 ---
 
-### ATK-09 — Invertierte Bounding Box (min_lat > max_lat) 🚫 BLOCKED
+### ATK-09 — Invertierte Bounding-Box (min_lat > max_lat) 🚫 BLOCKED
 
 **Angriff**: `?min_lat=90&max_lat=-90` (umgekehrt) senden, um die Abfrage zu verwirren.
 **Ergebnis**: BLOCKED — `$vals['min_lat'] > $vals['max_lat']` → 422.
 
 ---
 
-### ATK-10 — Nicht-numerische Bbox-Parameter 🚫 BLOCKED
+### ATK-10 — Nicht numerische Bbox-Parameter 🚫 BLOCKED
 
 **Angriff**: `?min_lat=abc&max_lat=xyz&min_lng=foo&max_lng=bar` senden.
 **Ergebnis**: BLOCKED — `!is_numeric($q[$p])` → ValidationException für alle vier Felder → 422.
 
 ---
 
-### ATK-11 — Wiederholtes DELETE eines nicht-existierenden Ortes 🚫 BLOCKED
+### ATK-11 — Wiederholtes DELETE eines nicht existierenden Ortes 🚫 BLOCKED
 
 **Angriff**: `DELETE /places/99999` 100-mal senden, um Serverfehler oder Log-Spam auszulösen.
 **Ergebnis**: BLOCKED — `if (!$this->repo->delete($id)) return 404`. Idempotent; niemals 500.
@@ -241,9 +241,9 @@ Invertierte Bounding Boxes (min > max) werden abgelehnt. Eine invertierte Bbox w
 | ATK-06 | NaN-String als Latitude | 🚫 BLOCKED |
 | ATK-07 | Negativer Radius | 🚫 BLOCKED |
 | ATK-08 | Riesiger Radius (globale Suche) | 🚫 BLOCKED (begrenzt by design) |
-| ATK-09 | Invertierte Bounding Box | 🚫 BLOCKED |
-| ATK-10 | Nicht-numerische Bbox-Parameter | 🚫 BLOCKED |
-| ATK-11 | Wiederholtes DELETE eines nicht-existierenden Ortes | 🚫 BLOCKED |
+| ATK-09 | Invertierte Bounding-Box | 🚫 BLOCKED |
+| ATK-10 | Nicht numerische Bbox-Parameter | 🚫 BLOCKED |
+| ATK-11 | Wiederholtes DELETE eines nicht existierenden Ortes | 🚫 BLOCKED |
 | ATK-12 | Fehlendes lat in Nearby | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
@@ -253,13 +253,13 @@ Invertierte Bounding Boxes (min > max) werden abgelehnt. Eine invertierte Bbox w
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | Keine Koordinaten-Bereichsvalidierung | `latitude=999` wird akzeptiert; Haversine gibt NaN oder bedeutungslose Distanz zurück |
 | `"NaN"`-String als Koordinate akzeptieren | `is_numeric("NaN")` ist in PHP false, aber `(float)"NaN"` ist `0.0`, was wie eine gültige Koordinate aussieht; immer zuerst `is_numeric()` prüfen |
 | Kein Limit für den Radius | `radius_km=999999999` löst einen Full-Table-Scan aus; DoS durch teure Bounding-Box-Abfrage |
 | Bounding-Box-Vorfilter überspringen | Haversine wird für alle Zeilen berechnet; O(n) bei jeder Nearby-Abfrage |
-| Invertierte Bounding Box erlauben | `min_lat > max_lat` gibt stillschweigend leere Ergebnisse zurück oder verursacht unerwartetes Verhalten |
+| Invertierte Bounding-Box erlauben | `min_lat > max_lat` gibt stillschweigend leere Ergebnisse zurück oder verursacht unerwartetes Verhalten |
 | `/{id}` vor `/nearby` und `/bbox` registrieren | `GET /places/nearby` wird von `{id}` erfasst → 404 oder falscher Handler |
 | Koordinaten als TEXT speichern | Bounding-Box-SQL `BETWEEN` erfordert numerischen Vergleich; TEXT-Vergleich ist lexikografisch |
 | `cos(deg2rad($lat))` ohne `max(..., 0.001)` | Division durch Null an den Polen (lat = ±90) |

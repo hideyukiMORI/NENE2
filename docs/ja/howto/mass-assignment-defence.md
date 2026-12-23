@@ -1,13 +1,13 @@
-# ハウツー: 明示的 DTO によるマス代入防御
+# ハウツー: 明示的 DTO によるマスアサインメント防御
 
-> **FT リファレンス**: FT256 (`NENE2-FT/masslog`) — 明示的 DTO ホワイトリストによるマス代入防御パターン
-> **ATK**: FT256 — クラッカー思考攻撃テスト（ATK-01 〜 ATK-12）
+> **FT リファレンス**: FT256 (`NENE2-FT/masslog`) — 明示的 DTO 許可リストによるマスアサインメント防御パターン
+> **ATK**: FT256 — クラッカー視点の攻撃テスト（ATK-01〜ATK-12）
 
-呼び出し元に設定を許可するフィールドだけを列挙した明示的な readonly DTO を使って、マス代入の脆弱性を防止する方法を実証します。サーバー制御フィールド（`role`、`is_active`、`created_at`、`id`）は DTO から除外され、リポジトリでハードコードされます。完全なクラッカー思考攻撃評価を含みます。
+呼び出し元に設定を許可するフィールドだけを列挙した明示的な readonly DTO を使って、マスアサインメントの脆弱性を防止する方法を実証します。サーバー制御フィールド（`role`、`is_active`、`created_at`、`id`）は DTO から除外され、リポジトリでハードコードされます。完全なクラッカー視点の攻撃アセスメントを含みます。
 
 ---
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |--------|------|-------------|
@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS users (
 
 ---
 
-## 明示的 DTO: フィールドのホワイトリスト
+## 明示的 DTO: フィールドの許可リスト
 
 ```php
 /**
@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS users (
  *
  * role と is_active は意図的に除外されています: サーバーサイドのビジネスロジックで
  * 設定されなければならず、リクエストボディからは設定されません。
- * これがマス代入防御です。
+ * これがマスアサインメント防御です。
  */
 final readonly class CreateUserInput
 {
@@ -89,7 +89,7 @@ private function createUser(ServerRequestInterface $request): ResponseInterface
         return $this->problems->create($request, 'validation-failed', 'Validation failed.', 422, null, ['errors' => $errors]);
     }
 
-    // 許可されたフィールドのみがマップされます — 余分なフィールド（role、is_active 等）はサイレントに破棄されます
+    // 許可されたフィールドのみがマップされます — 余分なフィールド（role、is_active 等）は黙って破棄されます
     $input = new CreateUserInput(
         name:  trim((string) $body['name']),
         email: strtolower(trim((string) $body['email'])),
@@ -100,7 +100,7 @@ private function createUser(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-コントローラーは `$body['name']` と `$body['email']` を明示的に読み取ります。`$body` 内の他のすべてのキーはサイレントに破棄されます — 読み取られることも渡されることもありません。
+コントローラーは `$body['name']` と `$body['email']` を明示的に読み取ります。`$body` 内の他のすべてのキーは黙って破棄されます — 読み取られることも渡されることもありません。
 
 メールは DTO を作成する前に小文字に正規化され（`strtolower`）、大文字小文字だけが異なる重複メールを防止します。
 
@@ -132,7 +132,7 @@ public function create(CreateUserInput $input): User
 
 ---
 
-## ATK — クラッカー思考攻撃テスト（FT256）
+## ATK アセスメント — クラッカー視点の攻撃テスト（FT256）
 
 ### ATK-01 — ロール昇格: リクエストボディに `role: "admin"` をインジェクション
 
@@ -142,9 +142,9 @@ public function create(CreateUserInput $input): User
 {"name": "Attacker", "email": "attacker@example.com", "role": "admin"}
 ```
 
-**観察結果**: `role` は `CreateUserInput` のフィールドではありません。コントローラーは `$body` から `name` と `email` のみを読み取ります。余分なキーはサイレントに破棄されます。作成されたユーザーは `role = 'user'` になります。
+**観察結果**: `role` は `CreateUserInput` のフィールドではありません。コントローラーは `$body` から `name` と `email` のみを読み取ります。余分なキーは黙って破棄されます。作成されたユーザーは `role = 'user'` になります。
 
-**判定**: 🚫 BLOCKED — 明示的 DTO フィールドホワイトリストが権限昇格を防止します。
+**判定**: 🚫 BLOCKED — 明示的 DTO フィールド許可リストが権限昇格を防止します。
 
 ---
 
@@ -263,7 +263,7 @@ public function create(CreateUserInput $input): User
 
 ---
 
-### ATK-10 — 型混乱: name を整数として送信
+### ATK-10 — 型の混乱: name を整数として送信
 
 **攻撃**: `name` を JSON 数値として送信する。
 
@@ -299,7 +299,7 @@ public function create(CreateUserInput $input): User
 {"name": "Grace", "email": "grace@example.com", "role": ["admin", "superuser"]}
 ```
 
-**観察結果**: `role` は `$body` から全く読み取られません。文字列、配列、null のいずれであっても、作成されるユーザーには影響しません。
+**観察結果**: `role` は `$body` からまったく読み取られません。文字列、配列、null のいずれであっても、作成されるユーザーには影響しません。
 
 **判定**: 🚫 BLOCKED — DTO は `role` を完全に除外します。その型は無関係です。
 
@@ -318,7 +318,7 @@ public function create(CreateUserInput $input): User
 | ATK-07 | 重複メール（エラー処理なし） | ⚠️ EXPOSED |
 | ATK-08 | name または email への XSS ペイロード | ACCEPTED BY DESIGN |
 | ATK-09 | 必須フィールドが欠落 | 🚫 BLOCKED |
-| ATK-10 | 型混乱（name を整数として送信） | 🚫 BLOCKED |
+| ATK-10 | 型の混乱（name を整数として送信） | 🚫 BLOCKED |
 | ATK-11 | 非常に長い name または email（長さ制限なし） | ⚠️ EXPOSED |
 | ATK-12 | ロールを配列として送信 | 🚫 BLOCKED |
 
@@ -328,9 +328,9 @@ public function create(CreateUserInput $input): User
 
 ---
 
-## 関連 howto
+## 関連ハウツー
 
-- [`mass-assignment.md`](mass-assignment.md) — マス代入防御パターン概要
+- [`mass-assignment.md`](mass-assignment.md) — マスアサインメント防御パターン概要
 - [`enforce-resource-ownership.md`](enforce-resource-ownership.md) — IDOR 防止のための所有権スコープクエリ
 - [`rbac.md`](rbac.md) — JWT クレームによるロールベースアクセス制御
-- [`user-profile-management.md`](user-profile-management.md) — フィールドホワイトリストによるプロフィール更新
+- [`user-profile-management.md`](user-profile-management.md) — フィールド許可リストによるプロフィール更新

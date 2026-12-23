@@ -60,7 +60,7 @@ NENE2 MCP tools carry an explicit safety level:
 
 Starting with `read` tools and adding `write` tools only when explicitly scoped reduces the risk of an agent making unintended state changes.
 
-## Further reading
+## Related
 
 - `docs/integrations/mcp-tools.md` — tool catalog policy
 - `docs/integrations/local-mcp-server.md` — running the local server

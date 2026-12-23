@@ -11,7 +11,7 @@
 
 ---
 
-## 我们要构建什么
+## 我们要构建的内容
 
 一个满足以下要求的 REST API：
 
@@ -57,7 +57,7 @@ CREATE TABLE messages (
 
 ---
 
-## API 端点
+## 端点
 
 | 方法 | 路径 | 描述 |
 |------|------|------|
@@ -229,7 +229,7 @@ private function listMessages(ServerRequestInterface $request): ResponseInterfac
 
 十二项漏洞测试覆盖以下攻击：
 
-| ID | 攻击 | 预期结果 | 测试结果 |
+| ID | 攻击 | 预期 | 结果 |
 |----|------|---------|---------|
 | VULN-A | 读取他人会话的消息（IDOR） | 403 | 通过 |
 | VULN-B | 向自己未参与的会话发送消息（IDOR） | 403 | 通过 |

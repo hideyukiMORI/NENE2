@@ -1,12 +1,12 @@
 # 操作指南：个人密钥保险箱 API
 
-本指南演示按用户隔离的键值存储，包含 HMAC 完整性校验、IDOR 防护，以及仅限管理员的元数据访问。实地试验：FT195（`../NENE2-FT/vaultlog/`）。包含 VULN-A~L 安全审计。
+本指南演示按用户隔离的键值存储，包含 HMAC 完整性校验、IDOR 防护，以及仅限管理员的元数据访问。Field Trial：FT195（`../NENE2-FT/vaultlog/`）。包含 VULN-A 至 VULN-L 安全审计。
 
 ---
 
 ## 模式摘要
 
-| 关注点 | 方式 |
+| 关注点 | 方案 |
 |---|---|
 | 用户隔离 | 每个查询都有 `WHERE user_id = :uid`——不可能发生 IDOR |
 | 管理员永远看不到值 | 管理员端点只返回 `user_id + key` |
@@ -18,9 +18,9 @@
 
 ---
 
-## 路由
+## 端点
 
-| 方法 | 路径 | 认证 | 说明 |
+| 方法 | 路径 | 认证 | 描述 |
 |---|---|---|---|
 | `POST` | `/vault` | `X-User-Id` | 存储或更新密钥 |
 | `GET` | `/vault` | `X-User-Id` | 列出用户的键名（无值） |
@@ -79,7 +79,7 @@ if (!$this->repo->verifyIntegrity($entry)) {
 SELECT * FROM vault_entries WHERE user_id = :uid AND key_name = :key
 ```
 
-用户 200 查询用户 100 拥有的键 `private-key` 会得到 404——与"未找到"完全相同，从而防止攻击者枚举其他用户拥有哪些键。
+用户 200 查询用户 100 拥有的键 `private-key` 会得到 404——与“未找到”完全相同，从而防止攻击者枚举其他用户拥有哪些键。
 
 管理员端点从不返回 `value`：
 
@@ -153,9 +153,9 @@ public function store(int $userId, string $key, string $value): string
 
 ---
 
-## VULN-A~L 结果
+## VULN-A 至 VULN-L 结果
 
-| 检查 | 测试 | 结果 |
+| 检查项 | 测试 | 结果 |
 |---|---|---|
 | VULN-A | 键参数/请求体中的 SQL 注入 | PASS——键名校验在执行查询前就会拒绝该输入 |
 | VULN-B | IDOR：用户读取/删除其他用户的键 | PASS——跨用户访问返回 404 |
@@ -174,7 +174,7 @@ public function store(int $userId, string $key, string $value): string
 
 ## 测试说明
 
-- `AppFactory::create(?PDO, ?string adminKey, ?string hmacSecret)` — 所有参数均可注入，便于单元测试。
+- `AppFactory::create(?PDO, ?string adminKey, ?string hmacSecret)`——所有参数均可注入，便于单元测试。
 - `withParsedBody($body)` 在测试辅助方法中是必需的（Nyholm PSR-7 不自动解析 JSON）。
 - IDOR 测试：以用户 100 存储，尝试以用户 200 访问 → 必须返回 404。
 - 管理员测试：验证每个响应数组中都没有 `value` 键。

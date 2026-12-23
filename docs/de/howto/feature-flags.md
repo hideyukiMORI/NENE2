@@ -6,7 +6,7 @@ Feature-Flags ermöglichen das Umschalten von Funktionalität zur Laufzeit ohne 
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode   | Pfad | Beschreibung |
 |----------|---------------------------------------|------------------------------------------|
@@ -94,7 +94,7 @@ Prioritätsreihenfolge (höchste gewinnt):
 1. Benutzer-Level-Target (`target_type = 'user'`)
 2. Mandanten-Level-Target (`target_type = 'tenant'`)
 3. `globally_enabled = 1`
-4. `rollout_pct > 0` mit hash-basiertem Bucket
+4. `rollout_pct > 0` mit hashbasiertem Bucket
 5. `false`
 
 ## Rollout-Prozentsatz — deterministischer Bucket
@@ -210,11 +210,11 @@ Ein Flag-System ohne Kill-Switches ist unvollständig. `enabled = false` ist der
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
-| Zufällige Zahl pro Request für Rollout verwenden | Derselbe Benutzer wechselt von Anfrage zu Anfrage zwischen aktiviert und deaktiviert — inkonsistente UX |
+| Zufällige Zahl pro Anfrage für Rollout verwenden | Derselbe Benutzer wechselt von Anfrage zu Anfrage zwischen aktiviert und deaktiviert — inkonsistente UX |
 | `abs()` auf `crc32()` vergessen | crc32 kann auf 32-Bit-PHP negative Werte zurückgeben — Modulo ergibt falschen Bucket |
 | Beliebige `target_type`-Werte erlauben | Ein unkontrolliertes Enum lässt die Auswertungslogik ausufern; auf `'user'` und `'tenant'` beschränken |
 | Kein `UNIQUE (flag_id, target_type, target_id)` | Doppelte Targets machen Auswertung mehrdeutig — welche Zeile gewinnt, ist willkürlich |
 | Flag-Name als `target_id` verwenden | Flag-Name kann sich ändern; stabile IDs für Benutzer-/Mandanten-Targeting verwenden |
-| 500 bei doppeltem Flag-Namen zurückgeben | Die Namens-Eindeutigkeitsverletzung ist ein Domain-Fehler, kein Server-Fehler; auf 409 Conflict abbilden |
+| 500 bei doppeltem Flag-Namen zurückgeben | Die Namens-Eindeutigkeitsverletzung ist ein Domänenfehler, kein Server-Fehler; auf 409 Conflict abbilden |

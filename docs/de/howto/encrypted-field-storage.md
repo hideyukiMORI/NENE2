@@ -8,7 +8,7 @@
 
 ---
 
-## Was abgedeckt wird
+## Übersicht
 
 Sensible Felder (Name, E-Mail, SSN, Kreditkarte) verschlüsselt im Ruhezustand speichern, während sie durchsuchbar bleiben:
 
@@ -218,7 +218,7 @@ if ($pt === false) {
 $encKey   = random_bytes(32); // 32 Bytes = AES-256
 $indexKey = random_bytes(32); // separater Schlüssel — andere HMAC-Domain
 
-// Schlüssel NIEMALS in Quellcode hartcodieren; Env-Vars oder Key-Ableitung verwenden:
+// Schlüssel NIEMALS in Quellcode hartcodieren; Umgebungsvariablen oder Schlüssel-Ableitung verwenden:
 $encKey   = hex2bin(getenv('VAULT_ENC_KEY'));   // 64 Hex-Zeichen → 32 Bytes
 $indexKey = hex2bin(getenv('VAULT_INDEX_KEY')); // 64 Hex-Zeichen → 32 Bytes
 ```
@@ -239,7 +239,7 @@ PHP CS Fixer — sauber
 
 | Testbereich | Abdeckung |
 |---|---|
-| FieldCrypto-Unit | Ver-/Entschlüsselungs-Roundtrip, Nonce-Einzigartigkeit, Blind-Index-Determinismus, Manipulationserkennung, Ablehnung zu kurzer Schlüssel |
+| FieldCrypto-Unit | Ver-/Entschlüsselungs-Round-Trip, Nonce-Einzigartigkeit, Blind-Index-Determinismus, Manipulationserkennung, Ablehnung zu kurzer Schlüssel |
 | Happy Path | create/get/list/update/delete/search |
 | Chiffretext-Isolation | `name_enc`, `email_enc`, `email_idx`, `notes_enc` nicht in der Antwort |
 | IDOR-Prävention | Cross-User get/update/delete geben alle 404 zurück |
@@ -251,7 +251,7 @@ Quelle: [`../NENE2-FT/encryptlog/`](https://github.com/hideyukiMORI/NENE2-exampl
 
 ---
 
-## VULN-Bewertung (FT267)
+## Schwachstellenbewertung (FT267)
 
 Sicherheitsbewertung von `NENE2-FT/encryptlog` anhand des Bedrohungsmodells für Feldverschlüsselung.
 
@@ -298,8 +298,8 @@ Sicherheitsbewertung von `NENE2-FT/encryptlog` anhand des Bedrohungsmodells für
 ### V-06 — Keine Authentifizierung / Autorisierung auf Endpunkten ⚠️ EXPOSED
 
 **Bedrohung**: Jeder unauthentifizierte Aufrufer kann Vault-Einträge für beliebige `user_id`-Werte erstellen, lesen, aktualisieren und löschen.
-**Befund**: Das FT stellt `/vault/{userId}/records` ohne API-Key-, JWT- oder Session-Prüfung bereit. Der `user_id`-Pfadparameter wird vom Aufrufer angegeben.
-**Empfehlung**: Authentifizierung (API-Key oder JWT) voraussetzen und `$userId` aus dem verifizierten Token ableiten — niemals einer vom Aufrufer gelieferten `user_id` vertrauen. `requireScope()` oder eine äquivalente Auth-Middleware hinzufügen.
+**Befund**: Das FT stellt `/vault/{userId}/records` ohne API-Schlüssel-, JWT- oder Session-Prüfung bereit. Der `user_id`-Pfadparameter wird vom Aufrufer angegeben.
+**Empfehlung**: Authentifizierung (API-Schlüssel oder JWT) voraussetzen und `$userId` aus dem verifizierten Token ableiten — niemals einer vom Aufrufer gelieferten `user_id` vertrauen. `requireScope()` oder eine äquivalente Auth-Middleware hinzufügen.
 **FT-Hinweis**: Absichtliche Umfangsbeschränkung für das FT. Produktionsnutzung erfordert Auth.
 
 ---

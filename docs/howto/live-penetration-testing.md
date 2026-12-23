@@ -109,7 +109,7 @@ curl -si -H "Authorization: Bearer $H.$P." http://localhost:8299/examples/protec
 
 ### Phase 2 — SQL Injection
 
-All repositories use parameterised queries with `?` placeholders and no raw string interpolation.
+All repositories use parameterized queries with `?` placeholders and no raw string interpolation.
 
 | ID | Attack | Expected | v1.5.329 |
 |----|--------|----------|----------|
@@ -181,7 +181,7 @@ time curl -si -X POST -H "Content-Type: application/json" \
 | A-01 | No key | 401 | ✅ BLOCKED |
 | A-02 | Key in query string (`?key=`, `?api_key=`) | 401 | ✅ BLOCKED |
 | A-03 | Key in request body | 401 | ✅ BLOCKED |
-| A-04 | Header name case variations | 200 (PSR-7 normalises) | ✅ SAFE |
+| A-04 | Header name case variations | 200 (PSR-7 normalizes) | ✅ SAFE |
 | A-05 | Leading/trailing whitespace in value | 200 (PSR-7 trims) | ✅ SAFE |
 | A-06 | `//machine/health` double slash | 401 without key, 200 with | ✅ SAFE |
 | A-07 | `X-Original-URL` / `X-Rewrite-URL` | 200 (header ignored) | ✅ SAFE |
@@ -205,17 +205,17 @@ done)
 
 | ID | Attack | Expected | v1.5.329 |
 |----|--------|----------|----------|
-| I-01 | XSS `<script>alert(1)</script>` stored | 201, returned as JSON string | ✅ SAFE — JSON encoding neutralises |
+| I-01 | XSS `<script>alert(1)</script>` stored | 201, returned as JSON string | ✅ SAFE — JSON encoding neutralizes |
 | I-02 | SSTI `{{7*7}}` / `${7*7}` | 201, stored literally | ✅ SAFE — no template engine |
 | I-03 | PHP `<?php system("id"); ?>` | 201, stored as literal | ✅ SAFE |
 | I-04 | Log4Shell `${jndi:ldap://...}` | 200 (header ignored) | ✅ SAFE — PHP, not Java |
 | I-05 | 1000-level nested JSON | 400 (PHP parse limit) | ✅ BLOCKED |
 | I-06 | Unicode BiDi control characters | 201 (stored) | ✅ SAFE — display-only risk |
-| I-07 | Duplicate JSON keys | last value wins (PHP behaviour) | ℹ️ INFO-01 |
+| I-07 | Duplicate JSON keys | last value wins (PHP behavior) | ℹ️ INFO-01 |
 
-> **Stored XSS note**: XSS payloads are stored and returned verbatim in JSON responses. Since the API is JSON-only (`Content-Type: application/json` + `X-Content-Type-Options: nosniff`), browsers will not execute the script. The risk only materialises if another application renders this data in an HTML context without escaping.
+> **Stored XSS note**: XSS payloads are stored and returned verbatim in JSON responses. Since the API is JSON-only (`Content-Type: application/json` + `X-Content-Type-Options: nosniff`), browsers will not execute the script. The risk only materializes if another application renders this data in an HTML context without escaping.
 
-### Phase 8 — Deserialisation / PHP Object Injection
+### Phase 8 — Deserialization / PHP Object Injection
 
 | ID | Attack | Expected | v1.5.329 |
 |----|--------|----------|----------|
@@ -228,7 +228,7 @@ done)
 | ID | Attack | Expected | v1.5.329 |
 |----|--------|----------|----------|
 | R-01 | Location header injection via created note id | `/examples/notes/<int>` | ✅ SAFE — int-only |
-| R-02 | CRLF in WWW-Authenticate via JWT error | sanitised fixed message | ✅ SAFE |
+| R-02 | CRLF in WWW-Authenticate via JWT error | sanitized fixed message | ✅ SAFE |
 | R-03 | Content-Type sniffing | `X-Content-Type-Options: nosniff` | ✅ SAFE |
 | R-04 | Clickjacking | `X-Frame-Options: SAMEORIGIN` | ✅ SAFE |
 
@@ -237,7 +237,7 @@ done)
 | ID | Attack | Expected | v1.5.329 |
 |----|--------|----------|----------|
 | C-01 | `Origin: null` (sandboxed iframe) | Vary: Origin, no ACAO header | ✅ SAFE |
-| C-02 | CRLF in Origin header | sanitised by curl/http layer | ✅ SAFE |
+| C-02 | CRLF in Origin header | sanitized by curl/http layer | ✅ SAFE |
 | C-03 | Vary header cache poisoning | `Vary: Origin` present | ✅ SAFE |
 | C-04 | Preflight with injected method | method ignored by PHP | ✅ SAFE |
 | C-05 | `Access-Control-Allow-Origin: *` | header absent (allowlist empty) | ✅ SAFE |
@@ -293,7 +293,7 @@ GET / HTTP/1.1\r\nHost: localhost\r\nX-NENE2-API-Key:\r\n <key>\r\n\r\n
 ### INFO-01 — Duplicate JSON keys: last value wins
 
 `{"title":"first","title":"INJECTED"}` → `title = "INJECTED"`  
-Standard PHP `json_decode` behaviour. Validation applies to the final (last) value, so there is no validation-bypass path. Noted for awareness.
+Standard PHP `json_decode` behavior. Validation applies to the final (last) value, so there is no validation-bypass path. Noted for awareness.
 
 ---
 
@@ -303,7 +303,7 @@ These guarantees held across all 150+ test cases:
 
 | Invariant | Verification |
 |-----------|-------------|
-| All SQL queries parameterised | SLEEP not executed; injection payloads stored as literals |
+| All SQL queries parameterized | SLEEP not executed; injection payloads stored as literals |
 | JWT must be HS256 + valid sig + integer exp | All 17 JWT attack variants blocked or safely ignored |
 | API key checked with `hash_equals` | Timing difference < 5ms over 10 iterations |
 | `Content-Length` overflow handled | 413 with correct headers, no PHP warning leak |

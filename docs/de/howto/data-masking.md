@@ -21,13 +21,13 @@ CREATE TABLE mask_audit_log (
 );
 ```
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |---------|------|--------------|
 | `POST` | `/customers` | Kunden erstellen (Antwort ist maskiert) |
 | `GET` | `/customers/{id}` | Kunden abrufen (standardmäßig maskiert, demaskiert für Admin) |
-| `GET` | `/customers/{id}/audit` | Auditprotokoll anzeigen (nur Admin) |
+| `GET` | `/customers/{id}/audit` | Audit-Log anzeigen (nur Admin) |
 
 ## Maskierungsmuster
 
@@ -95,9 +95,9 @@ if ($role === 'admin') {
 return $this->json->create($this->masker->applyMask($customer));  // Maskiert
 ```
 
-## Auditprotokoll
+## Audit-Log
 
-Jede Demaskierung durch einen Admin wird in `mask_audit_log` protokolliert. Das Auditprotokoll hat keine DELETE- oder UPDATE-Route — es ist bewusst als append-only ausgelegt.
+Jede Demaskierung durch einen Admin wird in `mask_audit_log` protokolliert. Das Audit-Log hat keine DELETE- oder UPDATE-Route — es ist bewusst als append-only ausgelegt.
 
 ```php
 public function logAccess(int $customerId, string $accessor, string $now): void

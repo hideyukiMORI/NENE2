@@ -1,9 +1,9 @@
-# How-to: Abonnement-/Plan-Verwaltungs-API (VULN-A bis L)
+# How-to: Abonnement-/Plan-Verwaltungs-API (VULN-A bis VULN-L)
 
 Diese Anleitung demonstriert eine Abonnement-Verwaltungs-API, bei der Benutzer Pläne abonnieren,
-mit Duplikat-Prävention, Kündigung und IDOR-Schutz.
+mit Duplikat-Prävention, Kündigung und IDOR-Prävention.
 
-## Musterübersicht
+## Übersicht
 
 - Seed-Pläne werden beim Erstellen des Schemas eingefügt (`free`, `starter`, `pro`, `annual`).
 - Benutzer abonnieren via `POST /subscriptions` mit einer `plan_id`.
@@ -47,7 +47,7 @@ if (!$isAdmin && (int) $sub['user_id'] !== $uid) {
 }
 ```
 
-## VULN-D: Admin Fail-Closed
+## VULN-D: Admin fail-closed
 
 ```php
 private function isAdmin(ServerRequestInterface $req): bool
@@ -61,7 +61,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 
 ## VULN-G: ReDoS
 
-Pfad-IDs werden mit `ctype_digit()` und einer Längenbegrenzung validiert. Nicht-numerische Pfade (`/subscriptions/abc`)
+Pfad-IDs werden mit `ctype_digit()` und einer Längenbegrenzung validiert. Nicht numerische Pfade (`/subscriptions/abc`)
 geben sofort 404 zurück.
 
 ## VULN-J: Typverwechslung
@@ -100,7 +100,7 @@ FROM subscriptions s JOIN plans p ON p.id = s.plan_id
 WHERE s.id = :id
 ```
 
-## Routen
+## Endpunkte
 
 ```
 GET    /plans                           Verfügbare Pläne auflisten (öffentlich)
@@ -110,7 +110,7 @@ POST   /subscriptions/{id}/cancel       Abonnement kündigen (Eigentümer oder A
 GET    /users/{userId}/subscriptions    Abonnements eines Benutzers auflisten (Eigentümer oder Admin)
 ```
 
-## Siehe auch
+## Verwandte Themen
 
 - FT213-Quelle: `../NENE2-FT/subscriptionlog/`
 - Verwandt: `docs/howto/coupon-redemption.md` (FT204, behandelt ebenfalls zustandsbehaftete Limits pro Benutzer)

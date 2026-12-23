@@ -141,7 +141,7 @@ Verbotene Operationen für den lokalen MCP-Client:
 - Schreib-, Admin- oder destruktive Tools ohne fokussiertes Issue und Design hinzufügen
 - Benutzerspezifische MCP-Client-Konfigurationen committen
 
-## Verwandte Dokumentation
+## Verwandte Themen
 
 - Lokale MCP-Server-Anleitung: `docs/integrations/local-mcp-server.md`
 - MCP-Tool-Richtlinie: `docs/integrations/mcp-tools.md`

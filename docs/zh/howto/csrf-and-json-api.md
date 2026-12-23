@@ -27,7 +27,7 @@ curl -X POST https://api.example.com/orders \
 
 经典 CSRF 利用 HTML 表单（`<form method="POST">`）。浏览器以 `Content-Type: application/x-www-form-urlencoded` 或 `multipart/form-data` 提交表单，并自动附带会话 cookie。
 
-带有 `Content-Type: application/json` 的请求在 CORS 规范下**不是"简单请求"**。浏览器会先发送预检 `OPTIONS` 请求。如果你的 CORS 配置没有列出攻击者的来源，预检就会失败，浏览器也就不会发送实际请求。
+带有 `Content-Type: application/json` 的请求在 CORS 规范下**不是“简单请求”**。浏览器会先发送预检 `OPTIONS` 请求。如果你的 CORS 配置没有列出攻击者的来源，预检就会失败，浏览器也就不会发送实际请求。
 
 但是，**这只能防御基于浏览器的攻击**。服务器或服务器端的 `fetch()` 调用可以不受限制地向你的 API 发送 `Content-Type: application/json`。CORS 预检由浏览器强制执行，而非服务器。
 
@@ -57,7 +57,7 @@ Set-Cookie: session=...; SameSite=Strict; Secure; HttpOnly
 
 ### 方案二：Origin 头校验中间件
 
-拒绝 `Origin` 不在允许列表中的请求：
+拒绝 `Origin` 不在白名单中的请求：
 
 ```php
 final class OriginEnforcementMiddleware implements MiddlewareInterface

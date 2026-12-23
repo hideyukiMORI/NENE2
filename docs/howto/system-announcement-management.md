@@ -12,7 +12,7 @@ related: [notification-inbox, notification-queue]
 
 ---
 
-## What This Covers
+## Overview
 
 A system announcement API for broadcasting maintenance notices, feature updates, and alerts:
 
@@ -49,7 +49,7 @@ CREATE TABLE announcement_dismissals (
 
 ---
 
-## API
+## Endpoints
 
 | Method | Path | Auth | Description |
 |---|---|---|---|

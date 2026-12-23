@@ -155,7 +155,7 @@ protected function tearDown(): void
 `DatabaseTestKit::sqlite(':memory:')` と、それと同等の内部の設定の組み合わせは、いずれもファクトリーの
 段階で拒否されます。
 
-> **`DatabaseConfig::sqlite(string $path)`** は、配線を明示的に保ちたい場合（例えば
+> **`DatabaseConfig::sqlite(string $path)`** は、配線を明示的に保ちたい場合（たとえば
 > `PdoConnectionFactory` の独自サブクラスを注入したい場合）の同等のショートカットです。
 > 古いガイドに出てくる 9 引数の `new DatabaseConfig(...)` 形式に代わるものです。
 
@@ -209,7 +209,7 @@ public function testTransactionRollsBackOnDomainException(): void
     // 2 つの製品をシードする
     // ...
 
-    // 2 番目の製品で失敗するオーダー（在庫不足）
+    // 2 番目の製品で失敗する注文（在庫不足）
     $response = $this->request('POST', '/orders', [
         'items' => [
             ['product_id' => $p1Id, 'qty' => 3],   // 成功するはず

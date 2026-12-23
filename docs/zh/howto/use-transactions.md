@@ -2,7 +2,7 @@
 
 本指南说明如何在 NENE2 中使用 `DatabaseTransactionManagerInterface` 执行原子性多步操作。
 
-**前置条件**：你已有一个基于 `DatabaseQueryExecutorInterface` 的 repository。
+**前置条件**：你已有一个基于 `DatabaseQueryExecutorInterface` 的仓储。
 如果没有，请先阅读[添加数据库端点](./add-database-endpoint.md)。
 
 > **🚫 SQLite 的 `:memory:` 与 `transactional()` 不兼容。**
@@ -32,15 +32,15 @@ public function transactional(callable $callback): mixed;
 
 ---
 
-## 事务性 repository 模式
+## 事务性仓储模式
 
-> **警告——不要在回调内部复用已注入的 repository。**
+> **警告——不要在回调内部复用已注入的仓储。**
 >
-> 在构造时注入的 repository 持有与事务运行所在连接**不同的连接**。在回调内使用它们意味着其查询在事务之外执行：回滚不会撤销这些变更，而回调内部写入的未提交行对它们也可能不可见。
+> 在构造时注入的仓储持有与事务运行所在连接**不同的连接**。在回调内使用它们意味着其查询在事务之外执行：回滚不会撤销这些变更，而回调内部写入的未提交行对它们也可能不可见。
 >
 > 带有这个错误的代码能通过编译，测试也可能通过——该 bug 只在并发写入或依赖回滚行为时才会暴露。
 
-因为回调提供了自己的 executor，所以必须在回调内部**使用回调提供的 executor 来实例化 repository 类**。
+因为回调提供了自己的 executor，所以必须在回调内部**使用回调提供的 executor 来实例化仓储类**。
 
 ```php
 <?php
@@ -83,11 +83,11 @@ final class CreateOrderUseCase
 }
 ```
 
-### 为什么不复用已注入的 repository？
+### 为什么不复用已注入的仓储？
 
 `PdoDatabaseTransactionManager::transactional()` 通过 `DatabaseConnectionFactoryInterface::create()` 打开一个**新连接**，并在其上开启事务。回调的 executor 绑定到该特定连接。
 
-已注入的 `SqliteProductRepository` 持有一个独立的 `PdoDatabaseQueryExecutor`，它会在首次使用时才延迟打开自己的连接。通过已注入 repository 的查询运行在那个独立的连接上——在事务之外——因此回滚不会撤销它们，而通过已注入 repository 的读取也可能看不到回调内的未提交行。
+已注入的 `SqliteProductRepository` 持有一个独立的 `PdoDatabaseQueryExecutor`，它会在首次使用时才延迟打开自己的连接。通过已注入仓储的查询运行在那个独立的连接上——在事务之外——因此回滚不会撤销它们，而通过已注入仓储的读取也可能看不到回调内的未提交行。
 
 ---
 
@@ -152,7 +152,7 @@ protected function tearDown(): void
 同一个文件上，因此测试无需按名称引用任何 `@internal` 类。
 `DatabaseTestKit::sqlite(':memory:')` 以及与之等价的底层配置组合，都会被工厂拒绝。
 
-> **`DatabaseConfig::sqlite(string $path)`** 是希望保持显式接线时（例如注入自定义的
+> **`DatabaseConfig::sqlite(string $path)`** 是希望保持显式装配时（例如注入自定义的
 > `PdoConnectionFactory` 子类）的等价快捷方式。它取代了旧版指南中 9 个参数的
 > `new DatabaseConfig(...)` 写法。
 
@@ -191,7 +191,7 @@ public function testRollbackUndoesStockDecrementWhenOrderInsertFails(): void
 }
 ```
 
-如果 use case 调用的是 `$this->products->decrementStock()` 而不是从 `$tx` 构建 repository，
+如果 use case 调用的是 `$this->products->decrementStock()` 而不是从 `$tx` 构建仓储，
 这个测试会立刻失败——库存扣减不会随回滚撤销，断言会捕捉到这一点。
 
 ### HTTP 级回滚
@@ -224,6 +224,6 @@ public function testTransactionRollsBackOnDomainException(): void
 
 ## 未来方向
 
-当前模式要求在回调内部实例化具体的 repository 类，这意味着 use case 需要了解 repository 的实现（`SqliteProductRepository`）而非其接口。这是一个已知的局限。
+当前模式要求在回调内部实例化具体的仓储类，这意味着 use case 需要了解仓储的实现（`SqliteProductRepository`）而非其接口。这是一个已知的局限。
 
-`RepositoryFactory` 抽象——use case 接受的接口，能够为给定的 executor 生成 repository——可以让 use case 重新做到只依赖接口。这将在未来的 NENE2 版本中考虑实现。
+`RepositoryFactory` 抽象——use case 接受的接口，能够为给定的 executor 生成仓储——可以让 use case 重新做到只依赖接口。这将在未来的 NENE2 版本中考虑实现。

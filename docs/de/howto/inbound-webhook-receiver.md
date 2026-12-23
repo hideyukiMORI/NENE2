@@ -19,7 +19,7 @@ CREATE TABLE inbound_events (
 );
 ```
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |--------|------|-------------|

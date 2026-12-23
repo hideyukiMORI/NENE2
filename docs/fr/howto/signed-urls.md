@@ -1,6 +1,6 @@
-# URLs signées
+# URL signées
 
-Les URL signées fournissent un accès temporaire à une ressource spécifique sans que l'appelant ait à s'authentifier avec un compte. Ce pattern est utilisé pour les téléchargements de fichiers, les slots d'upload pré-signés, et tout cas où vous devez partager un accès temporaire avec un tiers.
+Les URL signées fournissent un accès temporaire à une ressource spécifique sans que l'appelant ait à s'authentifier avec un compte. Ce pattern est utilisé pour les téléchargements de fichiers, les slots de téléversement pré-signés, et tout cas où vous devez partager un accès temporaire avec un tiers.
 
 ## Concept de base
 
@@ -87,9 +87,9 @@ if ($resourceId === null) {
 2. Un attaquant ne peut pas forger un token valide avec une expiration manipulée car `verify()` le rejettera.
 3. La réponse 410 ne fournit aucune information qui aide à forger des tokens.
 
-Ne PAS exposer des messages d'erreur différents pour "HMAC non correspondant" vs "expiration dépassée" — cela permettrait à un attaquant de construire d'abord des signatures valides pour des valeurs d'expiration arbitraires, puis de les utiliser pour sonder le timing.
+Ne PAS exposer des messages d'erreur différents pour « HMAC non correspondant » vs « expiration dépassée » — cela permettrait à un attaquant de construire d'abord des signatures valides pour des valeurs d'expiration arbitraires, puis de les utiliser pour sonder le temps de réponse.
 
-## Générer des URLs signées
+## Générer des URL signées
 
 ```php
 // POST /files/{id}/sign
@@ -130,7 +130,7 @@ public function verifyWithRotation(string $token, string $now, array $secrets): 
 }
 ```
 
-## URLs signées sans état vs avec état
+## URL signées sans état vs avec état
 
 Ce pattern est **sans état** — le serveur ne suit pas les tokens émis. C'est le principal avantage (pas de recherche DB à chaque téléchargement), mais cela signifie :
 
@@ -146,6 +146,6 @@ Pour les tokens révocables, maintenir une table de blocage (`revoked_tokens`) e
 | Utiliser `===` ou `strcmp()` pour la comparaison HMAC | Attaque temporelle — permet de forger des signatures |
 | Signer uniquement `resource_id` sans expiration | Les tokens sont permanents — ils ne peuvent pas expirer |
 | Signer uniquement `expires_at` sans resource_id | Un token accorde l'accès à toutes les ressources |
-| Utiliser l'expiration pour distinguer "altéré" vs "expiré" | Permet une attaque oracle sur le HMAC |
+| Utiliser l'expiration pour distinguer « altéré » vs « expiré » | Permet une attaque oracle sur le HMAC |
 | Intégrer la clé secrète brute dans le token | Va à l'encontre du but recherché — le token doit être opaque |
 | TTL longs (jours/semaines) | Augmente la fenêtre d'exposition en cas de fuite du token |

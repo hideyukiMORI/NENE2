@@ -6,7 +6,7 @@ Demonstriert die Multi-Tag-Filterung einer Posts-API mit einer normalisierten M:
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad          | Beschreibung                                       |
 |---------|---------------|---------------------------------------------------|
@@ -53,7 +53,7 @@ $tags    = array_values(array_filter(array_map(
 ), static fn (string $s): bool => $s !== ''));
 ```
 
-Tags werden aus dem Request extrahiert, getrimmt und auf nicht-leere Strings gefiltert. Nicht-String-Werte (Zahlen, Nulls) werden in leere Strings umgewandelt und verworfen.
+Tags werden aus der Anfrage extrahiert, getrimmt und auf nicht leere Strings gefiltert. Nicht-String-Werte (Zahlen, Nulls) werden in leere Strings umgewandelt und verworfen.
 
 Innerhalb einer Transaktion:
 
@@ -242,6 +242,6 @@ Eine leere Tag-Liste (`tags=[]` oder fehlende `tags`) gibt in beiden Modi immer 
 ## Verwandte Anleitungen
 
 - [`tagging-system.md`](tagging-system.md) — Tag-/Label-Verwaltung mit entitätsbezogenen M:N-Beziehungen
-- [`tag-label-api.md`](tag-label-api.md) — Tag-Taxonomie mit Tag-Entity-CRUD und Listenfilterung
+- [`tag-label-api.md`](tag-label-api.md) — Tag-Taxonomie mit Tag-Entitäts-CRUD und Listenfilterung
 - [`note-management-with-tags.md`](note-management-with-tags.md) — Notiz-Tags mit Eigentümer-Scoping
 - [`cursor-pagination.md`](cursor-pagination.md) — Cursor-Paginierung mit Tag-Filter kombinieren

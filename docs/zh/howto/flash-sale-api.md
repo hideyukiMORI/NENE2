@@ -58,9 +58,9 @@ if ($endsAt <= $startsAt) {
 ```
 
 应用层校验强制执行的三条规则（前两条同时由 DB `CHECK` 约束保证）：
-- `price >= 0` — 允许免费特卖（`0`），不允许负价格
-- `quantity > 0` — 无法创建零数量特卖
-- `ends_at > starts_at` — 拒绝时间倒置或相等
+- `price >= 0`——允许免费特卖（`0`），不允许负价格
+- `quantity > 0`——无法创建零数量特卖
+- `ends_at > starts_at`——拒绝时间倒置或相等
 
 ## 购买——时间窗口检查
 
@@ -121,89 +121,89 @@ if ($user === null) {
 
 ---
 
-## ATK 评估——破解者思维攻击测试
+## ATK 评估——攻击者思维攻击测试
 
 ### ATK-01 — 商品名称 SQL 注入 🚫 BLOCKED
 
 **攻击**：`POST /products`，`name: "'; DROP TABLE products; --"`。
-**结果**：BLOCKED — 参数化查询将注入字符串原样存储（201）。后续请求正常工作；products 表完好无损。
+**结果**：BLOCKED——参数化查询将注入字符串原样存储（201）。后续请求正常工作；products 表完好无损。
 
 ---
 
 ### ATK-02 — 无 X-User-Id 请求头购买 🚫 BLOCKED
 
 **攻击**：`POST /sales/{id}/purchase`，不携带 `X-User-Id` 请求头。
-**结果**：BLOCKED — 缺少请求头返回 400。
+**结果**：BLOCKED——缺少请求头返回 400。
 
 ---
 
 ### ATK-03 — 非数字 X-User-Id 请求头 🚫 BLOCKED
 
 **攻击**：`X-User-Id: admin`（字符串值）。
-**结果**：BLOCKED — `ctype_digit()` 检查拒绝非数字值 → 400。
+**结果**：BLOCKED——`ctype_digit()` 检查拒绝非数字值 → 400。
 
 ---
 
 ### ATK-04 — URL 中的负数特卖 ID 🚫 BLOCKED
 
 **攻击**：`POST /sales/-1/purchase`。
-**结果**：BLOCKED — 负数 ID 查不到任何特卖，因此购买会被拒绝（不会返回 201）。
+**结果**：BLOCKED——负数 ID 查不到任何特卖，因此购买会被拒绝（不会返回 201）。
 
 ---
 
 ### ATK-05 — 特卖开始前购买 🚫 BLOCKED
 
 **攻击**：创建 1 小时后开始的特卖；立即尝试购买。
-**结果**：BLOCKED — `$now < $sale['starts_at']` 检查 → 422。
+**结果**：BLOCKED——`$now < $sale['starts_at']` 检查 → 422。
 
 ---
 
 ### ATK-06 — 特卖结束后购买 🚫 BLOCKED
 
 **攻击**：创建 1 小时前已结束的特卖；尝试购买。
-**结果**：BLOCKED — `$now > $sale['ends_at']` 检查 → 422。
+**结果**：BLOCKED——`$now > $sale['ends_at']` 检查 → 422。
 
 ---
 
 ### ATK-07 — 同一特卖重复购买 🚫 BLOCKED
 
 **攻击**：同一用户快速连续购买同一特卖两次。
-**结果**：BLOCKED — 首次购买 201；第二次购买 409（UNIQUE 约束或应用层检查）。
+**结果**：BLOCKED——首次购买 201；第二次购买 409（UNIQUE 约束或应用层检查）。
 
 ---
 
 ### ATK-08 — 耗尽库存后购买 🚫 BLOCKED
 
 **攻击**：创建 `quantity=1` 的特卖；Alice 购买后，Bob 尝试购买。
-**结果**：BLOCKED — 库存检查 `purchaseCount >= quantity` → Bob 收到 422 `"sold out"`。
+**结果**：BLOCKED——库存检查 `purchaseCount >= quantity` → Bob 收到 422 `"sold out"`。
 
 ---
 
 ### ATK-09 — 创建 quantity=0 的特卖 🚫 BLOCKED
 
 **攻击**：`POST /sales`，`quantity: 0`。
-**结果**：BLOCKED — `quantity <= 0` 校验 + DB `CHECK (quantity > 0)` → 422。
+**结果**：BLOCKED——`quantity <= 0` 校验 + DB `CHECK (quantity > 0)` → 422。
 
 ---
 
 ### ATK-10 — 创建负价格特卖 🚫 BLOCKED
 
 **攻击**：`POST /sales`，`price: -999`。
-**结果**：BLOCKED — `price < 0` 校验 + DB `CHECK (price >= 0)` → 422。
+**结果**：BLOCKED——`price < 0` 校验 + DB `CHECK (price >= 0)` → 422。
 
 ---
 
 ### ATK-11 — 以不存在的用户身份购买 🚫 BLOCKED
 
 **攻击**：`X-User-Id: 99999`（users 表中不存在的 ID）。
-**结果**：BLOCKED — `findUser($actorId) === null` → 404。
+**结果**：BLOCKED——`findUser($actorId) === null` → 404。
 
 ---
 
 ### ATK-12 — 特卖日期倒置（ends_at 早于 starts_at） 🚫 BLOCKED
 
 **攻击**：`starts_at: "+2 hours"`，`ends_at: "+1 hour"`。
-**结果**：BLOCKED — `$endsAt <= $startsAt` 校验 → 422。
+**结果**：BLOCKED——`$endsAt <= $startsAt` 校验 → 422。
 
 ---
 
@@ -238,7 +238,7 @@ if ($user === null) {
 | 无竞态条件防护的库存检查 | 在库存检查和插入之间，另一个请求可能耗尽库存 |
 | 允许 API 创建 quantity=0 的特卖 | 零数量特卖永远无法购买；容易造成混淆的边界情况 |
 | 允许 price=-999 | 负价格购买会向买家付款而非收款 |
-| 不检查用户是否存在 | 幽灵用户 ID（不在 DB 中）绕过审计追踪 |
+| 不检查用户是否存在 | 幽灵用户 ID（不在 DB 中）绕过审计跟踪 |
 | `$endsAt >= $startsAt`（允许相等） | 开始/结束相等会创建零时长窗口——立即过期 |
 | 接受非数字 X-User-Id | 字符串 `"admin"` 经 `(int)` 转换后变为 `0`，从而绕过认证 |
 | 时间窗口错误返回 409 | 时间违规是业务校验失败（422），而非状态冲突 |

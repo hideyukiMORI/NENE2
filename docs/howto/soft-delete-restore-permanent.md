@@ -140,7 +140,7 @@ DELETE FROM notes WHERE id = ? AND deleted_at IS NOT NULL
 -- If 0 rows affected → note is active or doesn't exist → 404
 ```
 
-## State Diagram
+## State Machine
 
 ```
 Active

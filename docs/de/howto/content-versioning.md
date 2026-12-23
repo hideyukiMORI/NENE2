@@ -1,13 +1,13 @@
 # Implementierungsleitfaden für Content-Versionierung
 
-## Überblick
+## Übersicht
 
 Dieser Leitfaden erklärt, wie mit NENE2 Content-Versionierung (vollständige Verlaufsprotokollierung, Referenzierung bestimmter Versionen, Rollback) implementiert wird.
 Bei Artikeländerungen werden alle Versionen append-only aufbewahrt; ein Rollback auf jede beliebige Revision ist möglich.
 
 ---
 
-## DB-Schema
+## Schema
 
 ```sql
 CREATE TABLE articles (
@@ -36,7 +36,7 @@ CREATE TABLE article_versions (
 
 ---
 
-## Endpunkt-Design
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |---------|------|--------------|
@@ -49,9 +49,9 @@ CREATE TABLE article_versions (
 
 ---
 
-## Design-Kernpunkte
+## Designhinweise
 
-### Append-Only-Versionierung
+### Append-only-Versionierung
 
 Sowohl update als auch rollback **hängen eine neue Version an**. Bestehende Zeilen werden nicht überschrieben:
 
@@ -168,4 +168,4 @@ return $this->json->create(array_merge($this->formatArticle($this->repo->find($i
 
 ## Referenzimplementierung
 
-`../NENE2-FT/contentvlog/` — FT162 Field Trial (18 Tests, Append-Only-Verlauf, Rollback)
+`../NENE2-FT/contentvlog/` — FT162 Field Trial (18 Tests, Append-only-Verlauf, Rollback)

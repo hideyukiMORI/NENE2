@@ -2,7 +2,7 @@
 
 本指南演示按资源划分的评论线程，包含分页、仅作者可删除，以及管理员可删除任意评论。
 
-## 模式概述
+## 概述
 
 - 评论属于某个资源（通过整数 ID 标识）。
 - 任何已认证用户都可以在任意资源上发表评论。
@@ -45,9 +45,9 @@ $stmt->bindValue(':off', $offset, PDO::PARAM_INT);
 }
 ```
 
-## 限制值裁剪
+## limit 范围限制
 
-无效的 limit/offset 值会静默回退为默认值，超出范围的值则会被裁剪到允许的边界：
+无效的 limit/offset 值会静默回退为默认值，超出范围的值则会被限制到允许的边界：
 
 ```php
 private function clampInt(string $raw, int $default, int $min, int $max): int
@@ -86,7 +86,7 @@ if (!$isAdmin && (int) $comment['user_id'] !== $userId) {
 | `limit` 查询参数 | 整数 1–100；默认 20 |
 | `offset` 查询参数 | 非负整数；默认 0 |
 
-## 路由
+## 端点
 
 ```
 POST   /resources/{resourceId}/comments  发表评论（需要 X-User-Id）
@@ -94,7 +94,7 @@ GET    /resources/{resourceId}/comments  列出评论（分页，公开）
 DELETE /comments/{id}                   删除评论（作者或管理员）
 ```
 
-## 参见
+## 相关内容
 
 - FT211 源码：`../NENE2-FT/commentlog/`
 - 相关：`docs/howto/note-taking.md`（FT202，笔记 CRUD）

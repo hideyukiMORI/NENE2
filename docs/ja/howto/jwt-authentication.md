@@ -1,7 +1,7 @@
 # ハウツー: JWT 認証
 
 > **FT リファレンス**: FT261 (`NENE2-FT/jwtlog`) — Argon2id パスワードハッシュと BearerTokenMiddleware を使った JWT 認証
-> **VULN**: FT261 — 脆弱性評価（V-01 〜 V-10）
+> **VULN**: FT261 — 脆弱性アセスメント（V-01〜V-10）
 
 このガイドでは、`LocalBearerTokenVerifier` と `BearerTokenMiddleware` を使った JWT Bearer トークンの発行と検証を解説します。
 
@@ -56,7 +56,7 @@ private function me(ServerRequestInterface $request): ResponseInterface
     /** @var array<string, mixed>|null $claims */
     $claims = $request->getAttribute('nene2.auth.claims');
 
-    // この null ガードはトリガーされないはず — ミドルウェアが既に欠落トークンを拒否している。
+    // この null ガードはトリガーされないはず — ミドルウェアがすでに欠落トークンを拒否している。
     // PHPStan level 8 と防御的な明確さのために含める。
     if (!is_array($claims)) {
         return $this->problems->create($request, 'unauthorized', 'Unauthorized', 401);
@@ -100,7 +100,7 @@ new BearerTokenMiddleware($problems, $verifier, protectedPathPrefixes: ['/api/']
 
 ---
 
-## `alg: none` 攻撃 — 既に拒否済み
+## `alg: none` 攻撃 — すでに拒否済み
 
 `LocalBearerTokenVerifier` は署名を検証する前にトークンヘッダーの `alg == 'HS256'` をチェックします。`none` を含む他のアルゴリズムの場合は `TokenVerificationException` がスローされます:
 
@@ -197,7 +197,7 @@ if (!password_verify($body['password'], $hashToCheck) || $user === null) {
 
 ---
 
-## VULN — 脆弱性評価（FT261）
+## 脆弱性アセスメント（FT261）
 
 ### V-01 — ログインにブルートフォース保護なし
 
@@ -318,5 +318,5 @@ if (strlen($jwtSecret) < 32) {
 
 - [`pin-verification-lockout.md`](pin-verification-lockout.md) — PIN 検証のブルートフォースロックアウト
 - [`fixed-window-rate-limiter.md`](fixed-window-rate-limiter.md) — レート制限ミドルウェア
-- [`webhook-signature-verification.md`](webhook-signature-verification.md) — HMAC-SHA256 + タイミングセーフ比較
+- [`webhook-signature-verification.md`](webhook-signature-verification.md) — HMAC-SHA256 + タイミング安全比較
 - [`mass-assignment-defence.md`](mass-assignment-defence.md) — 明示的な DTO 許可リスト

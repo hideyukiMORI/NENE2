@@ -2,7 +2,7 @@
 
 Ce guide présente une file de notifications où les admins envoient des notifications ciblées aux utilisateurs, qui peuvent les lister, les lire et les supprimer.
 
-## Vue d'ensemble du pattern
+## Vue d'ensemble
 
 - Les admins envoient des notifications à des utilisateurs spécifiques via `POST /notifications` (admin uniquement).
 - Les utilisateurs reçoivent et gèrent leurs propres notifications via `GET`, `POST /read`, `DELETE`.
@@ -62,7 +62,7 @@ if ($unreadOnly === true) {
 }
 ```
 
-Le paramètre de requête `?unread=1` active ce chemin ; toute autre valeur renvoie toutes les notifications.
+Le paramètre de requête `?unread=1` active ce chemin ; toute autre valeur retourne toutes les notifications.
 
 ## IDOR : Scoping par utilisateur
 
@@ -90,7 +90,7 @@ private function send(ServerRequestInterface $req): ResponseInterface
 
 Le `user_id` cible est spécifié dans le corps de la requête et validé avec `is_int() && >= 1`.
 
-## Résumé des validations
+## Règles de validation
 
 | Champ | Règle |
 |-------|-------|
@@ -100,7 +100,7 @@ Le `user_id` cible est spécifié dans le corps de la requête et validé avec `
 | En-tête `X-User-Id` | Requis pour lecture/suppression ; `ctype_digit`, >0 |
 | En-tête `X-Admin-Key` | Requis pour l'envoi ; accès refusé si vide (fail-closed) |
 
-## Routes
+## Endpoints
 
 ```
 POST   /notifications                  Envoyer une notification (admin uniquement)

@@ -10,7 +10,7 @@ related: [notification-inbox, job-queue]
 
 This guide demonstrates a notification queue where admins send targeted notifications to users, who can list, read, and delete them.
 
-## Pattern Overview
+## Overview
 
 - Admins send notifications to specific users via `POST /notifications` (admin-only).
 - Users receive and manage their own notifications via `GET`, `POST /read`, and `DELETE`.
@@ -98,7 +98,7 @@ private function send(ServerRequestInterface $req): ResponseInterface
 
 The target `user_id` is specified in the request body and validated as `is_int() && >= 1`.
 
-## Validation Summary
+## Validation Rules
 
 | Field | Rule |
 |---|---|
@@ -108,7 +108,7 @@ The target `user_id` is specified in the request body and validated as `is_int()
 | `X-User-Id` header | Required for read/delete; `ctype_digit`, >0 |
 | `X-Admin-Key` header | Required for send; fail-closed when empty |
 
-## Routes
+## Endpoints
 
 ```
 POST   /notifications                  Send notification (admin only)
@@ -117,7 +117,7 @@ POST   /notifications/{id}/read        Mark as read (owner only)
 DELETE /notifications/{id}             Delete notification (owner or admin)
 ```
 
-## See Also
+## Related
 
 - FT214 source: `../NENE2-FT/notiflog/`
 - Related: `docs/howto/session-token-management.md` (FT208, admin-key pattern)

@@ -2,15 +2,15 @@
 
 **FT179 — isolationlog**
 
-Ce guide montre comment prévenir les fuites de données cross-tenant dans les APIs multi-tenant :
-requêtes SQL scopées, identité basée sur les en-têtes, et prévention d'injection dans le body.
+Ce guide montre comment prévenir les fuites de données cross-tenant dans les API multi-tenant :
+requêtes SQL limitées au tenant, identité basée sur les en-têtes, et prévention d'injection dans le corps.
 
 ---
 
 ## La menace : IDOR cross-tenant
 
 Dans un système multi-tenant, chaque ressource appartient à un tenant.
-Un attaquant qui contrôle un compte tenant sonde des IDs appartenant à d'autres tenants :
+Un attaquant qui contrôle un compte tenant sonde des ID appartenant à d'autres tenants :
 
 ```
 GET /notes/42          X-Tenant-Id: 2   ← l'attaquant est le tenant 2
@@ -24,7 +24,7 @@ une **Insecure Direct Object Reference (IDOR)** à la frontière entre tenants.
 
 ## Le pattern d'isolation
 
-### 1. Scoper toutes les lectures au niveau SQL
+### 1. Limiter toutes les lectures au tenant au niveau SQL
 
 Ne jamais interroger par ID seul. Toujours ajouter `AND tenant_id = ?` :
 
@@ -39,13 +39,13 @@ Ne jamais interroger par ID seul. Toujours ajouter `AND tenant_id = ?` :
 Cela retourne `null` pour un accès cross-tenant, ce qui se traduit par un 404.
 L'attaquant n'apprend rien sur la note 42 — pas même si elle existe.
 
-### 2. Les requêtes de liste sont toujours scopées
+### 2. Les requêtes de liste sont toujours limitées au tenant
 
 ```php
 // ❌ INCORRECT — pourrait être augmenté par injection ?tenant_id=...
 'SELECT * FROM notes ORDER BY id DESC LIMIT ?'
 
-// ✅ CORRECT — WHERE tenant_id = ? n'est jamais optionnel
+// ✅ CORRECT — WHERE tenant_id = ? n'est jamais facultatif
 'SELECT * FROM notes WHERE tenant_id = ? ORDER BY id DESC LIMIT ?'
 ```
 
@@ -61,7 +61,7 @@ DELETE FROM notes WHERE id = ? AND tenant_id = ?
 
 ## Identité de tenant basée sur les en-têtes
 
-Utiliser les en-têtes `X-Tenant-Id` + `X-User-Id` pour les endpoints scopés au tenant.
+Utiliser les en-têtes `X-Tenant-Id` + `X-User-Id` pour les endpoints limités au tenant.
 Valider les deux avec `V::userId()` (ctype_digit + garde de débordement + > 0) :
 
 ```php
@@ -84,9 +84,9 @@ private function resolveTenantUser(ServerRequestInterface $request): array
 
 ---
 
-## Prévention de l'injection dans le body
+## Prévention de l'injection dans le corps
 
-Les attaquants peuvent inclure `tenant_id` dans le body POST pour tenter
+Les attaquants peuvent inclure `tenant_id` dans le corps POST pour tenter
 d'assigner une ressource à un tenant différent :
 
 ```json
@@ -95,7 +95,7 @@ X-Tenant-Id: 1
 { "content": "Injection", "tenant_id": 99 }
 ```
 
-**Ne jamais lire `tenant_id` depuis le body.** Toujours utiliser l'en-tête validé par le serveur :
+**Ne jamais lire `tenant_id` depuis le corps.** Toujours utiliser l'en-tête validé par le serveur :
 
 ```php
 // ATK-04 : body['tenant_id'] n'est jamais lu — toujours utiliser $tenantId depuis l'en-tête
@@ -116,19 +116,19 @@ if (!$this->tenants->exists($tenantId)) {
 }
 ```
 
-Sans cette vérification, des notes seraient créées pour des IDs de tenant fantômes qui n'existent pas
+Sans cette vérification, des notes seraient créées pour des ID de tenant fantômes qui n'existent pas
 dans la table tenants, rompant l'intégrité référentielle.
 
 ---
 
-## Liste de vérification d'attaques (ATK-01 à ATK-12)
+## Liste de contrôle d'attaque (ATK-01 à ATK-12)
 
 | # | Test | Résultat attendu |
 |---|------|---------|
 | ATK-01 | Aucun en-tête d'authentification | 401 |
 | ATK-02 | GET cross-tenant (IDOR) | 404 — la note existe mais pas pour ce tenant |
 | ATK-03 | X-Tenant-Id : `"1"`, `1.5`, `+1`, `1 OR 1=1` | 401 — V::userId rejette |
-| ATK-04 | Body POST contient `tenant_id: 99` | 201 — tenant_id du body ignoré |
+| ATK-04 | Corps POST contient `tenant_id: 99` | 201 — tenant_id du corps ignoré |
 | ATK-05 | DELETE cross-tenant | 404 — note non supprimée |
 | ATK-06 | X-Tenant-Id : `0`, `-1` | 401 |
 | ATK-07 | X-Tenant-Id : débordement 20 chiffres | 401 |
@@ -144,7 +144,7 @@ dans la table tenants, rompant l'intégrité référentielle.
 
 En cas de tentative d'accès cross-tenant, retourner **404** — pas 403 Forbidden.
 
-- `403` révèle l'existence de la ressource : "la ressource existe mais vous ne pouvez pas y accéder"
-- `404` ne révèle rien : "cette ressource n'existe pas pour ce tenant"
+- `403` révèle l'existence de la ressource : « la ressource existe mais vous ne pouvez pas y accéder »
+- `404` ne révèle rien : « cette ressource n'existe pas pour ce tenant »
 
 Cela empêche les attaquants d'énumérer les ressources des autres tenants.

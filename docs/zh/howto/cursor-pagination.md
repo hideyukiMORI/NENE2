@@ -6,7 +6,7 @@
 
 ---
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 描述 |
 |------|------|------|
@@ -154,14 +154,14 @@ private function list(ServerRequestInterface $request): ResponseInterface
 ```
 
 `ctype_digit($cursorRaw)` 在转换为 `int` 之前校验游标字符串：
-- `ctype_digit()` 对空字符串、负号、浮点数和非数字字符串返回 `false`——全部视为"无游标"（第一页）。
+- `ctype_digit()` 对空字符串、负号、浮点数和非数字字符串返回 `false`——全部视为“无游标”（第一页）。
 - 无效游标回退到第一页而非返回错误——传入过期或垃圾游标的调用者看到第一页，而非 `400`。
 
 这是一个务实的选择：无效游标被静默视为缺失。对于更严格的 API，当 `$cursorRaw` 非空但 `ctype_digit()` 失败时返回 `422 Unprocessable Entity`。
 
 ---
 
-## Limit 裁剪
+## limit 范围限制
 
 ```php
 $limit = max(1, min(100, $limit));
@@ -170,7 +170,7 @@ $limit = max(1, min(100, $limit));
 - 最小值 `1`：防止零行查询。
 - 最大值 `100`：限制页大小以避免一次获取过多数据。
 
-裁剪在仓储而非控制器中进行，确保 `paginate()` 的调用者无法绕过边界。控制器读取 `$query['limit']`，缺失时默认取 `10`。
+limit 范围限制在仓储而非控制器中进行，确保 `paginate()` 的调用者无法绕过边界。控制器读取 `$query['limit']`，缺失时默认取 `10`。
 
 ---
 
@@ -178,7 +178,7 @@ $limit = max(1, min(100, $limit));
 
 | 查询参数 | 类型 | 默认值 | 行为 |
 |---------|------|--------|------|
-| `?limit=N` | 整数 | 10 | 每页条目数（裁剪为 1–100） |
+| `?limit=N` | 整数 | 10 | 每页条目数（限制在 1–100） |
 | `?cursor=ID` | 整数字符串 | 缺失 | 获取 `id < ID` 的条目；缺失 = 第一页 |
 
 | 响应字段 | 类型 | 含义 |
@@ -205,6 +205,6 @@ NENE2 内置的 `PaginationQueryParser` / `PaginationResponse` 使用 `LIMIT ? O
 
 ## 相关操作指南
 
-- [`pagination.md`](pagination.md) ——带 `PaginationQueryParser` 和 `PaginationResponse` 的偏移量分页
-- [`activity-feed.md`](activity-feed.md) ——实时信息流模式
-- [`add-pagination.md`](add-pagination.md) ——向现有端点添加分页
+- [`pagination.md`](pagination.md)——带 `PaginationQueryParser` 和 `PaginationResponse` 的偏移量分页
+- [`activity-feed.md`](activity-feed.md)——实时信息流模式
+- [`add-pagination.md`](add-pagination.md)——向现有端点添加分页

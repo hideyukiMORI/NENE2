@@ -115,7 +115,7 @@ private function sanitizeFtsQuery(string $query): string
 
 选项：
 
-| 方式 | 如何实现 |
+| 方案 | 如何实现 |
 |---|---|
 | 精确匹配 | 在文档和查询中都使用完整词形 |
 | 前缀匹配 | 在查询词后追加 `*`：`framework*` 匹配 `framework`、`frameworks`、`framework-agnostic` |
@@ -171,7 +171,7 @@ $count = $this->executor->fetchOne(
 
 ---
 
-## 5. 完整 Repository 示例
+## 5. 完整仓储示例
 
 ```php
 final readonly class ArticleRepository

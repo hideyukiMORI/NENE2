@@ -191,7 +191,7 @@ public function update(int $id, array $fields): ?Entry
 
 ---
 
-## 6. Related how-tos
+## 6. Related howtos
 
 - [`add-pagination.md`](add-pagination.md) — GET with `PaginationQueryParser`
 - [`add-domain-exception-handler.md`](add-domain-exception-handler.md) — 404 handler for missing resources

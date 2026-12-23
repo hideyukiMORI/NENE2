@@ -19,7 +19,7 @@ CREATE TABLE bookings (
     user_id     INTEGER NOT NULL,
     starts_at   TEXT    NOT NULL,   -- ISO 8601 UTC
     ends_at     TEXT    NOT NULL,
-    note        TEXT,               -- optionnel
+    note        TEXT,               -- facultatif
     created_at  TEXT    NOT NULL
 );
 ```
@@ -74,7 +74,7 @@ X-User-Id: 101
   }
 }
 
-// Note optionnelle
+// Note facultative
 POST /resources/1/book  X-User-Id: 101
 {"starts_at": "2026-06-01T09:00:00Z", "ends_at": "2026-06-01T10:00:00Z", "note": "Réunion d'équipe"}
 → 201  {"booking": {..., "note": "Réunion d'équipe"}}
@@ -170,7 +170,7 @@ DELETE /bookings/1  X-User-Id: 101  → 200
 POST /resources/1/book  X-User-Id: 102  {"starts_at": "09:00", "ends_at": "10:00"}  → 201
 ```
 
-### Validation des IDs
+### Validation des ID
 
 ```php
 DELETE /bookings/0                    → 422  // zéro est invalide
@@ -228,4 +228,4 @@ L'admin reçoit `user_id` dans la réponse ; les endpoints destinés aux utilisa
 | Retourner 404 lorsqu'un utilisateur tente d'annuler la réservation d'un autre | Masque au client que l'utilisateur n'est pas le propriétaire ; utiliser 403 pour le signaler |
 | Accepter `starts_at >= ends_at` | Les réservations à durée nulle ou négative corrompent les calculs de disponibilité |
 | Pas de filtrage par resource_id dans la requête de chevauchement | La réservation de l'utilisateur A sur la Ressource 1 bloque la Ressource 2 (faux conflit) |
-| Faire confiance au `user_id` du body de la requête | L'attaquant fait des réservations au nom de n'importe quel utilisateur ; toujours lire l'identité depuis l'en-tête `X-User-Id` |
+| Faire confiance au `user_id` du corps de la requête | L'attaquant fait des réservations au nom de n'importe quel utilisateur ; toujours lire l'identité depuis l'en-tête `X-User-Id` |

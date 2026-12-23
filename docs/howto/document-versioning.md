@@ -16,7 +16,7 @@ and all multi-step writes are wrapped in transactions via `DatabaseTransactionMa
 
 ---
 
-## Routes
+## Endpoints
 
 | Method | Path                                      | Description                                          |
 |--------|-------------------------------------------|------------------------------------------------------|
@@ -27,7 +27,7 @@ and all multi-step writes are wrapped in transactions via `DatabaseTransactionMa
 | `POST` | `/documents/{id}/versions`                | Add a new version                                    |
 | `POST` | `/documents/{id}/revert/{version}`        | Revert to a specific version number                  |
 
-Static sub-routes (`/documents/{id}/versions`) are registered before the parameterised
+Static sub-routes (`/documents/{id}/versions`) are registered before the parameterized
 `/documents/{id}` route to ensure correct dispatch.
 
 ---

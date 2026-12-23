@@ -6,7 +6,7 @@
 
 ---
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 描述 |
 |------|------|------|
@@ -104,7 +104,7 @@ public function earn(string $userId, int $amount, string $description, ?string $
 }
 ```
 
-`idempotency_key` 上的 `UNIQUE` 约束使数据库成为最终判定依据——应用捕获 `DatabaseConstraintException` 并重新获取已有行。这避免了先查询后插入的竞争条件：两个使用相同键的并发重试中，只有一个 INSERT 会成功。
+`idempotency_key` 上的 `UNIQUE` 约束使数据库成为最终判定依据——应用捕获 `DatabaseConstraintException` 并重新获取已有行。这避免了先查询后插入的竞态条件：两个使用相同键的并发重试中，只有一个 INSERT 会成功。
 
 ---
 
@@ -187,7 +187,7 @@ private function transactions(ServerRequestInterface $request): ResponseInterfac
 |----|------|
 | `amount` | 始终为正；`CHECK(amount > 0)` 强制执行 |
 | `direction` | `+1`（积累）或 `-1`（消费）；`CHECK(direction IN (1, -1))` |
-| `type` | 人类可读标签：`earn`、`spend`、`adjust`；`CHECK` 允许列表 |
+| `type` | 人类可读标签：`earn`、`spend`、`adjust`；`CHECK` 白名单 |
 | `idempotency_key` | 可选的 `UNIQUE` 键，使积累操作可以安全重试 |
 | `description` | 交易的自由文本备注 |
 
@@ -197,8 +197,8 @@ private function transactions(ServerRequestInterface $request): ResponseInterfac
 
 ## 相关操作指南
 
-- [`idempotency.md`](idempotency.md) ——通用幂等键模式
-- [`multi-currency-wallet.md`](multi-currency-wallet.md) ——多币种余额管理
-- [`point-loyalty-system.md`](point-loyalty-system.md) ——带等级的积分积累/兑换
-- [`add-optimistic-locking.md`](add-optimistic-locking.md) ——带版本保护的缓存余额
-- [`transactions.md`](transactions.md) ——将余额检查和插入包裹在事务中
+- [`idempotency.md`](idempotency.md)——通用幂等键模式
+- [`multi-currency-wallet.md`](multi-currency-wallet.md)——多币种余额管理
+- [`point-loyalty-system.md`](point-loyalty-system.md)——带等级的积分积累/兑换
+- [`add-optimistic-locking.md`](add-optimistic-locking.md)——带版本保护的缓存余额
+- [`transactions.md`](transactions.md)——将余额检查和插入包裹在事务中

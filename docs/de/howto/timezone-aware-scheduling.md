@@ -1,4 +1,4 @@
-# Anleitung: Zeitzonen-bewusste Ereignisplanung
+# How-to: Zeitzonenbewusste Ereignisplanung
 
 > **FT-Referenz**: FT286 (`NENE2-FT/schedulelog`) — Zeitzonenbewusste Planung: UTC-Speicherung + Lokalzeit-Konvertierung, IANA-Zeitzonen-Validierung via DateTimeZone::listIdentifiers(), InvalidTimezoneException, dynamischer ?timezone-Abfrageparameter, 19 Tests / 39 Assertions PASS.
 
@@ -146,7 +146,7 @@ UTC:   2026-01-20T15:00:00Z
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | Lokalzeit ohne Zeitzonen-Spalte speichern | Kann später nicht in UTC konvertiert werden; historische Daten werden nach Sommerzeitwechseln mehrdeutig |
 | `EST`, `PST`, `GMT+5` als Zeitzone akzeptieren | Mehrdeutige Abkürzungen; einige sind mehreren IANA-Zonen zugeordnet; `DateTimeZone::listIdentifiers()` lehnt diese ab |

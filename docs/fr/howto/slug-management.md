@@ -30,7 +30,7 @@ CREATE TABLE slug_history (
 
 ---
 
-## Génération de slug
+## Génération du slug
 
 ```php
 final class SlugHelper
@@ -62,7 +62,7 @@ final class SlugHelper
 
 ### Vérification d'unicité — Inclure les deux tables
 
-Pour savoir si un slug est "pris", vérifier **à la fois** `articles.slug` et `slug_history.old_slug`. Sinon, un nouvel article pourrait revendiquer un slug encore utilisé comme source de redirection :
+Pour savoir si un slug est « pris », vérifier **à la fois** `articles.slug` et `slug_history.old_slug`. Sinon, un nouvel article pourrait revendiquer un slug encore utilisé comme source de redirection :
 
 ```php
 private function slugExists(string $slug): bool
@@ -180,8 +180,8 @@ src/Article/
 
 ---
 
-## Voir aussi
+## Guides associés
 
-- [Suppression douce](./soft-delete.md) — combiner l'historique des slugs avec les enregistrements supprimés logiquement
-- [Versionnement de contenu](./content-versioning.md) — historique des versions aux côtés de l'historique des slugs
+- [Suppression logique](./soft-delete.md) — combiner l'historique des slugs avec les enregistrements supprimés logiquement
+- [Versionnage de contenu](./content-versioning.md) — historique des versions aux côtés de l'historique des slugs
 - [Cycle de vie des brouillons](./content-draft-lifecycle.md) — comportement des slugs selon les états du brouillon

@@ -1,12 +1,12 @@
-# Implementierungsleitfaden: OAuth2 Social Login
+# Implementierungsleitfaden: OAuth2-Social-Login
 
 ## Übersicht
 
-Diese Anleitung erklärt, wie mit NENE2 ein Social Login über den OAuth2 Authorization Code Flow implementiert wird. Sie behandelt CSRF-Schutz (state-Parameter), Code-Replay-Prävention, Session-Invalidierung und Cracker-Angriffstests (ATK-01~12).
+Diese Anleitung erklärt, wie mit NENE2 ein Social Login über den OAuth2-Authorization-Code-Flow implementiert wird. Sie behandelt CSRF-Schutz (state-Parameter), Code-Replay-Prävention, Session-Invalidierung und Cracker-Angriffstests (ATK-01 bis ATK-12).
 
 ---
 
-## DB-Schema
+## Schema
 
 ```sql
 CREATE TABLE users (
@@ -48,7 +48,7 @@ CREATE TABLE used_oauth_codes (
 
 ---
 
-## Endpunkt-Design
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |---|---|---|
@@ -59,7 +59,7 @@ CREATE TABLE used_oauth_codes (
 
 ---
 
-## Authorization Code Flow
+## Authorization-Code-Flow
 
 ```
 Client                 Server                   OAuth-Provider
@@ -82,7 +82,7 @@ Client                 Server                   OAuth-Provider
 
 ---
 
-## Designpunkte
+## Designhinweise
 
 ### CSRF-Schutz (state-Parameter)
 
@@ -100,7 +100,7 @@ if (!$this->repo->isStateValid($state, $now)) {
 
 ### Code-Replay-Prävention
 
-Authorization Codes sind nur einmal verwendbar (RFC 6749 §4.1.2). Verwendete Codes in der `used_oauth_codes`-Tabelle aufzeichnen und Wiederverwendung ablehnen:
+Authorization-Codes sind nur einmal verwendbar (RFC 6749 4.1.2). Verwendete Codes in der `used_oauth_codes`-Tabelle aufzeichnen und Wiederverwendung ablehnen:
 
 ```php
 if ($this->repo->isCodeUsed($code)) {
@@ -162,7 +162,7 @@ public function isStateValid(string $state, string $now): bool
 
 ---
 
-## Cracker-Angriffstests ATK-01~12 (alle Pass)
+## Cracker-Angriffstests ATK-01 bis ATK-12 (alle Pass)
 
 | # | Angriffsszenario | Gegenmaßnahme | Erwarteter Status |
 |---|---|---|---|
@@ -170,8 +170,8 @@ public function isStateValid(string $state, string $now): bool
 | ATK-02 | CSRF: Gefälschter State-Wert | DB-Abgleich → unbekannter State abgelehnt | 400 |
 | ATK-03 | Wiederverwendung eines verwendeten States | Nach `used_at`-Aufzeichnung nicht wiederverwendbar | 400 |
 | ATK-04 | Abfangen und Wiederverwenden eines legitimen States | Sofort ungültig nach einmaliger Verwendung | 400 |
-| ATK-05 | Replay des Authorization Codes | Aufzeichnung in `used_oauth_codes` | 400 |
-| ATK-06 | Ungültiger Authorization Code | Mock-Provider gibt null zurück | 401 |
+| ATK-05 | Replay des Authorization-Codes | Aufzeichnung in `used_oauth_codes` | 400 |
+| ATK-06 | Ungültiger Authorization-Code | Mock-Provider gibt null zurück | 401 |
 | ATK-07 | Open-Redirect-Injection | Start akzeptiert keine redirect_uri | evil-Domain nicht in auth_url |
 | ATK-08 | Session-Wiederverwendung nach Logout | `revoked_at` gesetzt → findSession schlägt fehl | 401 |
 | ATK-09 | Ungültiges Session-Token | DB-Abgleich → unregistriertes Token abgelehnt | 401 |

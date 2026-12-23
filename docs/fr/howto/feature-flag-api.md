@@ -1,8 +1,8 @@
-# How-to : API de drapeaux de fonctionnalités
+# How-to : API de feature flags
 
-> **Référence FT** : FT313 (`NENE2-FT/flaglog`) — Gestion des drapeaux de fonctionnalités : drapeaux par environnement, déploiement progressif avec rollout_percent, remplacements par utilisateur, endpoint d'évaluation avec résolution des remplacements, validation des clés en snake_case, 18 tests / 29 assertions PASS.
+> **Référence FT** : FT313 (`NENE2-FT/flaglog`) — Gestion des feature flags : flags par environnement, déploiement progressif avec rollout_percent, remplacements par utilisateur, endpoint d'évaluation avec résolution des remplacements, validation des clés en snake_case, 18 tests / 29 assertions PASS.
 
-Ce guide montre comment construire un système de drapeaux de fonctionnalités prenant en charge la configuration par environnement, les déploiements progressifs par pourcentage, et les remplacements par utilisateur.
+Ce guide montre comment construire un système de feature flags prenant en charge la configuration par environnement, les déploiements progressifs par pourcentage, et les remplacements par utilisateur.
 
 ## Schéma
 
@@ -35,20 +35,20 @@ CREATE TABLE flag_overrides (
 
 | Méthode    | Chemin                                   | Description                                          |
 |------------|------------------------------------------|------------------------------------------------------|
-| `PUT`      | `/flags/{key}`                           | Créer ou mettre à jour un drapeau                    |
-| `GET`      | `/flags`                                 | Lister tous les drapeaux (`?environment=` optionnel) |
-| `GET`      | `/flags/{key}/evaluate`                  | Évaluer un drapeau pour un utilisateur (`?user_id=`) |
+| `PUT`      | `/flags/{key}`                           | Créer ou mettre à jour un flag                    |
+| `GET`      | `/flags`                                 | Lister tous les flags (`?environment=` facultatif) |
+| `GET`      | `/flags/{key}/evaluate`                  | Évaluer un flag pour un utilisateur (`?user_id=`) |
 | `PUT`      | `/flags/{key}/overrides/{userId}`        | Définir un remplacement par utilisateur              |
 | `DELETE`   | `/flags/{key}/overrides/{userId}`        | Supprimer un remplacement par utilisateur            |
 
-## Upsert de drapeau — PUT /flags/{key}
+## Upsert de flag — PUT /flags/{key}
 
 ```php
 // Corps de la requête
 {
     "enabled": true,
-    "rollout_percent": 50,   // optionnel, défaut 100
-    "environment": "staging" // optionnel, défaut "production"
+    "rollout_percent": 50,   // facultatif, défaut 100
+    "environment": "staging" // facultatif, défaut "production"
 }
 
 // Réponse 200
@@ -62,9 +62,9 @@ CREATE TABLE flag_overrides (
 }
 ```
 
-Le même endpoint crée ou met à jour (UPSERT par `key + environment`). Envoyer `PUT` deux fois avec des valeurs différentes met à jour le drapeau.
+Le même endpoint crée ou met à jour (UPSERT par `key + environment`). Envoyer `PUT` deux fois avec des valeurs différentes met à jour le flag.
 
-## Validation des clés
+## Validation de la clé
 
 ```php
 // Clés valides (snake_case : a-z, 0-9, underscore, commence par une lettre)
@@ -94,7 +94,7 @@ if ($rolloutPercent < 0 || $rolloutPercent > 100) {
 }
 ```
 
-## Drapeaux par environnement
+## Flags par environnement
 
 ```php
 // Même clé, environnements différents
@@ -114,7 +114,7 @@ GET /flags/{key}/evaluate?user_id={userId}
 
 Ordre de résolution :
 1. **Le remplacement est prioritaire** : si une ligne `flag_overrides` existe pour `(key, environment, user_id)` → utiliser la valeur du remplacement
-2. **Drapeau désactivé** : si `enabled = false` → retourner `false` indépendamment du déploiement
+2. **Flag désactivé** : si `enabled = false` → retourner `false` indépendamment du déploiement
 3. **Vérification du déploiement** : hacher `user_id` de manière déterministe → comparer à `rollout_percent`
 
 ```php
@@ -124,7 +124,7 @@ if ($override !== null) {
     return new EvaluateResult(enabled: $override->enabled, override: $override->enabled);
 }
 
-// 2. Drapeau désactivé
+// 2. Flag désactivé
 if (!$flag->enabled) {
     return new EvaluateResult(enabled: false, override: null);
 }
@@ -145,29 +145,29 @@ Réponse :
 ## Remplacements par utilisateur
 
 ```php
-// Activer pour un utilisateur spécifique (même si le drapeau est désactivé / déploiement 0%)
+// Activer pour un utilisateur spécifique (même si le flag est désactivé / déploiement 0%)
 PUT /flags/beta_feature/overrides/alice  {"enabled": true}
 
-// Désactiver pour un utilisateur spécifique (même si le drapeau est activé / déploiement 100%)
+// Désactiver pour un utilisateur spécifique (même si le flag est activé / déploiement 100%)
 PUT /flags/global_flag/overrides/bob  {"enabled": false}
 
-// Supprimer le remplacement — revient à la logique de drapeau global + déploiement
+// Supprimer le remplacement — revient à la logique du flag global + déploiement
 DELETE /flags/my_flag/overrides/alice
 ```
 
 Le remplacement nécessite le champ `enabled` (booléen). Champ manquant → 422.
-Remplacement sur un drapeau inexistant → 404.
+Remplacement sur un flag inexistant → 404.
 Supprimer un remplacement inexistant → 404.
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|
 | Autoriser un format de clé arbitraire (ex. traits d'union, majuscules) | Clés incohérentes entre équipes ; difficiles à rechercher (grep) et à référencer dans le code |
 | Pourcentage de déploiement > 100 | Erreur logique ; un déploiement à 110% signifie toujours activé même s'il était prévu comme progressif |
-| Pas de séparation d'environnement | Les drapeaux staging se répercutent en production ; les déploiements canary sont compromis |
+| Pas de séparation d'environnement | Les flags staging se répercutent en production ; les déploiements canary sont compromis |
 | Évaluer sans vérification de `user_id` | `crc32(null)` ou chaîne vide donne une répartition déterministe mais incorrecte |
-| Retourner 200 pour l'évaluation d'un drapeau manquant | L'appelant suppose que le drapeau existe ; il le traite silencieusement comme désactivé plutôt que de déclencher une alerte |
-| État global des drapeaux en mémoire/cache sans TTL | Drapeaux périmés après changement du pourcentage de déploiement ; les changements ne se propagent pas |
+| Retourner 200 pour l'évaluation d'un flag manquant | L'appelant suppose que le flag existe ; il le traite silencieusement comme désactivé plutôt que de déclencher une alerte |
+| État global des flags en mémoire/cache sans TTL | Flags périmés après changement du pourcentage de déploiement ; les changements ne se propagent pas |

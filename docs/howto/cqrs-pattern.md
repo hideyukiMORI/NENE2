@@ -12,7 +12,7 @@ related: [event-sourcing, event-sourcing-cqrs-api, event-sourcing-ledger]
 
 This guide demonstrates Command Query Responsibility Segregation (CQRS): the write side accepts
 Commands and mutates the write model; the read side accepts Queries and reads from a
-denormalised read model (SQL VIEW). The two sides share the same SQLite database but
+denormalized read model (SQL VIEW). The two sides share the same SQLite database but
 have separate handler classes, separate model objects, and no shared in-memory state.
 
 ---
@@ -23,14 +23,14 @@ have separate handler classes, separate model objects, and no shared in-memory s
 |---------|-------------|
 | **Command** | An intent to change state — `PlaceOrderCommand`, `UpdateOrderStatusCommand` |
 | **Query** | A request for data — `GetOrderSummaryQuery`, `ListOrderSummariesQuery` |
-| **CommandHandler** | Executes a command against the write model (normalised tables) |
-| **QueryHandler** | Executes a query against the read model (denormalised view) |
-| **Write model** | Normalised tables optimised for transactional writes |
-| **Read model** | Denormalised view optimised for query output shape |
+| **CommandHandler** | Executes a command against the write model (normalized tables) |
+| **QueryHandler** | Executes a query against the read model (denormalized view) |
+| **Write model** | Normalized tables optimized for transactional writes |
+| **Read model** | Denormalized view optimized for query output shape |
 
 ---
 
-## Routes
+## Endpoints
 
 | Method  | Path                  | Side  | Description                    |
 |---------|-----------------------|-------|--------------------------------|
@@ -75,7 +75,7 @@ validated input. Using `readonly` prevents mutation after construction.
 
 ## Command handler (write model)
 
-`OrderCommandHandler` owns all mutations. It writes to normalised tables:
+`OrderCommandHandler` owns all mutations. It writes to normalized tables:
 
 ```php
 final readonly class OrderCommandHandler
@@ -140,7 +140,7 @@ avoids primitive obsession across handler signatures.
 
 ## Query handler (read model)
 
-`OrderQueryHandler` reads from `order_summary`, a SQL VIEW that denormalises the
+`OrderQueryHandler` reads from `order_summary`, a SQL VIEW that denormalizes the
 joined data at the DB layer:
 
 ```php
@@ -197,7 +197,7 @@ read-side concerns from leaking into the write model.
 
 ---
 
-## Read model: SQL VIEW as denormalised projection
+## Read model: SQL VIEW as denormalized projection
 
 The read model is a SQLite `VIEW` that encapsulates the join and aggregation:
 
@@ -216,7 +216,7 @@ GROUP BY o.id;
 ```
 
 The view provides a stable query surface — the query handler doesn't need to know
-about the normalised `orders`/`order_items` join. If the write model changes its
+about the normalized `orders`/`order_items` join. If the write model changes its
 table structure, only the view definition needs updating, not the query handler.
 
 `total_cents` expresses the monetary total in integer cents (no floating-point rounding
@@ -244,7 +244,7 @@ CREATE TABLE IF NOT EXISTS order_items (
 );
 ```
 
-The write model is normalised: `orders` + `order_items` in a 1:N relationship. It has no
+The write model is normalized: `orders` + `order_items` in a 1:N relationship. It has no
 computed columns — the read projection is in the view.
 
 ---
@@ -300,7 +300,7 @@ CQRS adds structural overhead. Use it when:
   write model doesn't store)
 - Read load far exceeds write load and you want to scale them independently
 - The domain has complex write invariants (transactions, validation, domain events) that
-  should be isolated from read optimisations
+  should be isolated from read optimizations
 - You are building toward event sourcing (CQRS pairs naturally with event-sourced write
   models)
 

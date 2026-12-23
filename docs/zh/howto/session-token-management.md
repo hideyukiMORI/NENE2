@@ -1,13 +1,13 @@
-# 操作指南：Session/令牌管理 API（ATK-01~12）
+# 操作指南：会话/令牌管理 API（ATK-01 至 ATK-12）
 
-本指南演示一个安全的 session 令牌 API，它覆盖全部 12 个从攻击者视角设计的攻击向量（ATK-01 到 ATK-12）。
+本指南演示一个安全的会话令牌 API，它覆盖全部 12 个从攻击者视角设计的攻击向量（ATK-01 至 ATK-12）。
 
-## 模式概述
+## 概述
 
-- `POST /sessions` — 为用户签发新的不透明令牌（需要 `X-User-Id`）。
-- `GET /sessions/{token}` — 校验令牌（已吊销或已过期返回 404）。
-- `DELETE /sessions/{token}` — 吊销令牌（所有者或管理员）。
-- `GET /users/{userId}/sessions` — 列出活跃 session（所有者或管理员）。
+- `POST /sessions`——为用户签发新的不透明令牌（需要 `X-User-Id`）。
+- `GET /sessions/{token}`——校验令牌（已吊销或已过期返回 404）。
+- `DELETE /sessions/{token}`——吊销令牌（所有者或管理员）。
+- `GET /users/{userId}/sessions`——列出活跃会话（所有者或管理员）。
 
 令牌为 `bin2hex(random_bytes(32))`——64 个小写十六进制字符。
 
@@ -52,7 +52,7 @@ private function pathToken(ServerRequestInterface $req): ?string
 }
 ```
 
-这样，在执行任何 DB 查询之前，就能拒绝 SQL 注入负载、过长的输入、大写十六进制以及非十六进制字符串。
+这样，在执行任何 DB 查询之前，就能拒绝 SQL 注入载荷、过长的输入、大写十六进制以及非十六进制字符串。
 
 ## ATK-01：令牌路径中的 SQL 注入
 
@@ -63,7 +63,7 @@ $stmt = $this->pdo->prepare('SELECT * FROM sessions WHERE token = :token');
 $stmt->execute([':token' => $token]);
 ```
 
-## ATK-02~04：令牌格式攻击
+## ATK-02 至 ATK-04：令牌格式攻击
 
 全部被正则 `/\A[0-9a-f]{64}\z/` 拒绝：
 - 空字符串（长度 0 ≠ 64）
@@ -132,7 +132,7 @@ if (!is_int($ttlRaw) || $ttlRaw < 1 || $ttlRaw > self::MAX_TTL) {
 
 ## ATK-11：双重吊销返回 404
 
-repository 在更新前检查 `revoked === 1`：
+仓储在更新前检查 `revoked === 1`：
 
 ```php
 if ($session === null || (int) $session['revoked'] === 1) {
@@ -140,7 +140,7 @@ if ($session === null || (int) $session['revoked'] === 1) {
 }
 ```
 
-已被吊销的 session 无法通过重新发送 DELETE 来"取消吊销"。
+已被吊销的会话无法通过重新发送 DELETE 来“取消吊销”。
 
 ## ATK-12：按令牌格式拒绝暴力破解
 
@@ -148,10 +148,10 @@ if ($session === null || (int) $session['revoked'] === 1) {
 
 ## IDOR：所有者与管理员
 
-- 非所有者吊销或列出其他用户的 session 时得到 404（而非 403）。
+- 非所有者吊销或列出其他用户的会话时得到 404（而非 403）。
 - 管理员使用 `X-Admin-Key` 请求头；未配置密钥时一律拒绝管理员访问（fail-closed）。
 
-## 参见
+## 相关内容
 
 - FT208 源码：`../NENE2-FT/sessionlog/`
 - 相关：`docs/howto/rate-limiting.md`（FT200，ATK）

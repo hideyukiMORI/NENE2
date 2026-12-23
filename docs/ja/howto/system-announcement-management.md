@@ -4,7 +4,7 @@
 
 ---
 
-## このガイドで扱うこと
+## 概要
 
 メンテナンス通知、機能更新、アラートをブロードキャストするシステムアナウンス API:
 
@@ -41,7 +41,7 @@ CREATE TABLE announcement_dismissals (
 
 ---
 
-## API
+## エンドポイント
 
 | メソッド | パス | 認証 | 説明 |
 |--------|------|------|------|
@@ -58,7 +58,7 @@ CREATE TABLE announcement_dismissals (
 ```php
 private function isAdmin(ServerRequestInterface $request): bool
 {
-    // 空の adminKey 設定は管理者アクセスなしを意味する — フェイルクローズド
+    // 空の adminKey 設定は管理者アクセスなしを意味する — フェイルクローズ
     if ($this->adminKey === '') {
         return false;
     }
@@ -70,9 +70,9 @@ private function isAdmin(ServerRequestInterface $request): bool
 }
 ```
 
-**`===` を使わない理由:** 文字列比較は最初の不一致でショートサーキットします。攻撃者はタイミングの差を測定して部分的なプレフィックスマッチを見つけ、キーを 1 文字ずつブルートフォースできます。`hash_equals()` は不一致がどこにあっても処理時間が一定です。
+**`===` を使わない理由:** 文字列比較は最初の不一致で短絡します。攻撃者はタイミングの差を測定して部分的なプレフィックスマッチを見つけ、キーを 1 文字ずつブルートフォースできます。`hash_equals()` は不一致がどこにあっても処理時間が一定です。
 
-**フェイルクローズド:** 空の `adminKey` 設定は常に `false` を返します — 誤って「オープン管理者」モードになることはありません。
+**フェイルクローズ:** 空の `adminKey` 設定は常に `false` を返します — 誤って「オープン管理者」モードになることはありません。
 
 ---
 
@@ -102,7 +102,7 @@ VALUES (:user_id, :announcement_id, :now)
 ON CONFLICT(user_id, announcement_id) DO NOTHING
 ```
 
-`POST /announcements/5/dismiss` を 2 回呼び出しても安全です — 2 回目の呼び出しはサイレントに成功します。クライアントが事前に確認する必要はありません。
+`POST /announcements/5/dismiss` を 2 回呼び出しても安全です — 2 回目の呼び出しは黙って成功します。クライアントが事前に確認する必要はありません。
 
 ---
 
@@ -135,7 +135,7 @@ if ($body['ends_at'] <= $body['starts_at']) {
 }
 ```
 
-`ends_at <= starts_at` のアナウンスは作成直後であっても一度も表示されません — 壊れたデータをサイレントに受け入れるのではなく、バリデーションして拒否してください。
+`ends_at <= starts_at` のアナウンスは作成直後であっても一度も表示されません — 壊れたデータを黙って受け入れるのではなく、バリデーションして拒否してください。
 
 ---
 
@@ -152,7 +152,7 @@ if ($body['ends_at'] <= $body['starts_at']) {
 | 見つからない | 404 | `{error: "Announcement not found."}` |
 | バリデーション失敗 | 422 | `{error: "..."}` |
 
-`created_at` / `updated_at` はパブリックレスポンスに含まれません — 内部メタデータです。
+`created_at` / `updated_at` は公開レスポンスに含まれません — 内部メタデータです。
 
 ---
 

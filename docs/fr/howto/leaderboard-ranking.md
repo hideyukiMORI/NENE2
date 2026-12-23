@@ -1,8 +1,8 @@
 # How-to : API de classement de jeu
 
-Ce guide montre comment construire une API de leaderboard où les joueurs soumettent des scores par jeu, et le système suit les meilleurs scores personnels et produit des classements.
+Ce guide montre comment construire une API de classement où les joueurs soumettent des scores par jeu, et le système suit les meilleurs scores personnels et produit des classements.
 
-## Vue d'ensemble du pattern
+## Vue d'ensemble
 
 - Les joueurs soumettent des scores via `POST /scores` (identifiés par l'en-tête `X-User-Id`).
 - Chaque soumission est stockée ; le meilleur score personnel (le score le plus élevé jamais obtenu) est retourné.
@@ -46,13 +46,13 @@ public function bestScore(int $userId, string $game): ?int
 }
 ```
 
-Le gestionnaire retourne le meilleur score personnel avec la confirmation :
+Le handler retourne le meilleur score personnel avec la confirmation :
 
 ```json
 { "message": "Score recorded.", "best_score": 2000 }
 ```
 
-## Requête de leaderboard
+## Requête de classement
 
 Meilleur score par utilisateur, trié par ordre décroissant, avec le rang ajouté en PHP :
 
@@ -105,17 +105,17 @@ Les scores de type chaîne (`"100"`) sont rejetés avec 422 car `is_int()` retou
 
 Zéro est un score valide — utile pour les jeux où un joueur peut ne marquer aucun point.
 
-## Routes
+## Endpoints
 
 ```
 POST   /scores              Soumettre un score (X-User-Id requis)
-GET    /leaderboard         Top-N joueurs classés (?game= requis, ?limit= optionnel)
+GET    /leaderboard         Top-N joueurs classés (?game= requis, ?limit= facultatif)
 GET    /scores/{userId}     Tous les scores pour un joueur (?game= requis)
 ```
 
 ## Isolation des jeux
 
-La colonne `game` agit comme espace de noms. Inclure `WHERE game = :game` dans chaque requête. Un joueur qui n'a de scores que dans "tetris" n'apparaîtra jamais sur le leaderboard "snake".
+La colonne `game` agit comme espace de noms. Inclure `WHERE game = :game` dans chaque requête. Un joueur qui n'a de scores que dans "tetris" n'apparaîtra jamais sur le classement "snake".
 
 ## Voir aussi
 

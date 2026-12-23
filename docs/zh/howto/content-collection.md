@@ -22,7 +22,7 @@
 | `POST` | `/collections/{id}/items` | 添加文章（幂等） |
 | `DELETE` | `/collections/{id}/items/{articleId}` | 从收藏集中移除文章 |
 
-## 数据库设计
+## 数据库结构
 
 ```sql
 CREATE TABLE collections (
@@ -49,7 +49,7 @@ CREATE TABLE collection_items (
 
 ## 隐藏存在性模式（IDOR 防护）
 
-访问私有收藏集时返回 **404** 而非 403。返回 403 会泄露"存在但无权限"的信息。
+访问私有收藏集时返回 **404** 而非 403。返回 403 会泄露“存在但无权限”的信息。
 
 ```php
 if (!$isOwner && !$isPublic) {

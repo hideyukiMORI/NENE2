@@ -8,7 +8,7 @@ Ce guide explique comment construire une API de sondage en direct avec NENE2, y 
 
 ---
 
-## Conception du schéma
+## Schéma
 
 ```sql
 CREATE TABLE IF NOT EXISTS polls (
@@ -43,7 +43,7 @@ Contraintes clés :
 
 ---
 
-## Table des routes
+## Endpoints
 
 | Méthode | Chemin | Auth | Description |
 |---------|--------|------|-------------|
@@ -165,7 +165,7 @@ ORDER BY po.id ASC
 
 ---
 
-## Checklist de validation
+## Règles de validation
 
 - `question` : chaîne non vide
 - `options` : tableau de ≥ 2 chaînes non vides

@@ -10,7 +10,7 @@ Diese Anleitung zeigt, wie Sie mit NENE2 ein Activity-Feed-System mit typisierte
 
 - Typisierte Activity-Events posten (nur Typen aus einer strikten Allowlist)
 - JSON-Payload-Speicherung (beliebige Metadaten pro Event-Typ)
-- Benutzerbezogener Feed mit IDOR-Schutz (gibt 404 bei unberechtigtem Zugriff zurück)
+- Benutzerbezogener Feed mit IDOR-Prävention (gibt 404 bei unberechtigtem Zugriff zurück)
 - Event-Typ-Filterung über Query-Parameter
 - Nach Zeitstempel absteigend sortierte Paginierung (neueste zuerst)
 - Admin kann Events im Namen von Benutzern posten
@@ -74,7 +74,7 @@ private function decode(array $row): array
 }
 ```
 
-## IDOR-Schutz (VULN-C)
+## IDOR-Prävention (VULN-C)
 
 Der Feed-Zugriff gibt 404 (nicht 403) zurück, wenn ein unberechtigter Benutzer versucht, den Feed eines anderen Benutzers anzusehen:
 
@@ -96,7 +96,7 @@ $offset = $this->clampInt((string) ($qs['offset'] ?? ''), 0, 0, PHP_INT_MAX);
 
 Unbekannte Typen im `?type=`-Parameter werden stillschweigend ignoriert (null = kein Filter angewendet).
 
-## VULN-Bewertungsergebnisse (FT219)
+## Ergebnisse der Schwachstellenbewertung (FT219)
 
 - **VULN-B**: `in_array(..., strict: true)` verhindert jeden nicht gelisteten Event-Typ
 - **VULN-C**: Bei IDOR-Versuchen wird 404 zurückgegeben, um die Existenz des Feeds vor unberechtigten Aufrufern zu verbergen
@@ -107,14 +107,14 @@ Unbekannte Typen im `?type=`-Parameter werden stillschweigend ignoriert (null = 
 
 ## Sicherheitsmuster
 
-- **`ctype_digit()`**: ReDoS-sichere Ganzzahlvalidierung für Pfadparameter
+- **`ctype_digit()`**: ReDoS-sichere Integer-Validierung für Pfadparameter
 - **`is_array()`**: Payload muss ein JSON-Objekt oder -Array sein (beides sind Arrays in PHP) — kein String, keine Zahl und nicht null
 - **Parametrisierte Abfragen**: Alle SQL-Abfragen verwenden `:named`-Parameter — keine String-Konkatenation
 - **`in_array(..., true)`**: Strikter Vergleich verhindert eine Umgehung durch Typumwandlung
 
 ---
 
-## Was Sie NICHT tun sollten
+## Was man NICHT tun sollte
 
 | Anti-Pattern | Risiko |
 |---|---|

@@ -1,12 +1,12 @@
 # 添加 MCP 工具
 
-本指南展示如何将 NENE2 应用程序的 API 端点公开为 MCP 工具，使 AI 助手（Claude、Cursor 等）能够通过模型上下文协议调用您的 API。
+本指南展示如何将 NENE2 应用程序的 API 端点公开为 MCP 工具，使 AI 助手（Claude、Cursor 等）能够通过模型上下文协议调用你的 API。
 
-**前提条件**：您已有一个可运行的 NENE2 应用程序，其中至少包含一个路由和 `docs/openapi/openapi.yaml` 文件。如果还没有，请从 [添加自定义路由](./add-custom-route.md) 开始。
+**前提条件**：你已有一个可运行的 NENE2 应用程序，其中至少包含一个路由和 `docs/openapi/openapi.yaml` 文件。如果还没有，请从 [添加自定义路由](./add-custom-route.md) 开始。
 
 ---
 
-## 概览
+## 概述
 
 NENE2 提供本地 MCP 服务器（`LocalMcpServer`），将 JSON-RPC MCP 消息转换为对 API 的 HTTP 调用。工具目录（`docs/mcp/tools.json`）声明哪些端点作为 MCP 工具公开，以及每个工具的安全级别。
 
@@ -14,11 +14,11 @@ NENE2 提供本地 MCP 服务器（`LocalMcpServer`），将 JSON-RPC MCP 消息
 AI 助手 → JSON-RPC (stdio) → LocalMcpServer → HTTP → NENE2 应用
 ```
 
-使用 `composer mcp` 可根据您的 OpenAPI 规范验证该目录。
+使用 `composer mcp` 可根据你的 OpenAPI 规范校验该目录。
 
 ---
 
-## 1. 添加验证器脚本
+## 1. 添加校验器脚本
 
 在 `composer.json` 中添加：
 
@@ -123,15 +123,15 @@ composer require --dev symfony/yaml
 
 ---
 
-## 3. 验证目录
+## 3. 校验目录
 
 ```bash
 composer mcp
 ```
 
-验证器会检查：
+校验器会检查：
 
-- 每个工具的 `operationId` 都存在于您的 OpenAPI 规范中。
+- 每个工具的 `operationId` 都存在于你的 OpenAPI 规范中。
 - 每个工具的路径都与 OpenAPI 路径定义匹配。
 - `safety` 字段是四个允许值之一。
 - `responseSchemaRef`（非 null 时）能解析到真实的组件 schema。
@@ -181,9 +181,9 @@ composer mcp
 NENE2_LOCAL_JWT_SECRET=your-local-secret
 ```
 
-未设置此变量时，写入工具调用会返回 MCP 错误，而不会转发到您的 API。
+未设置此变量时，写入工具调用会返回 MCP 错误，而不会转发到你的 API。
 
-在您的应用程序中，使用 `BearerTokenMiddleware` 保护相应的端点：
+在你的应用程序中，使用 `BearerTokenMiddleware` 保护相应的端点：
 
 ```php
 use Nene2\Auth\BearerTokenMiddleware;
@@ -306,13 +306,13 @@ public function testCreateNoteToolIsWrite(): void
 ## 设计说明
 
 - `LocalMcpServer` 和 `LocalMcpToolCatalog` 跟随 MCP 规范。如果 MCP 协议引入破坏性变更，NENE2 会进行适配，并将其记录为 API 稳定性规则的例外（参见 ADR 0009 第 5 节）。
-- 目录有意与 OpenAPI 规范分离，因此默认不会向 AI 工具公开任何 API 端点——您需要明确选择公开。
+- 目录有意与 OpenAPI 规范分离，因此默认不会向 AI 工具公开任何 API 端点——你需要明确选择公开。
 - `safety: "read"` 工具不要求认证。将公开的 GET 端点列为 MCP 工具之前，请确保它们不会暴露敏感数据。
 
 ---
 
-## 后续步骤
+## 下一步
 
-- [添加 JWT 认证](./add-jwt-authentication.md) — 保护写入工具的端点
-- [添加速率限制](./add-rate-limiting.md) — 防止 AI 助手使您的 API 过载
-- [添加健康检查](./add-health-check.md) — `getHealth` 工具是标准的首个 MCP 工具
+- [添加 JWT 认证](./add-jwt-authentication.md)——保护写入工具的端点
+- [添加限流](./add-rate-limiting.md)——防止 AI 助手使你的 API 过载
+- [添加健康检查](./add-health-check.md)——`getHealth` 工具是标准的首个 MCP 工具

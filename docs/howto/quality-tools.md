@@ -29,7 +29,7 @@ parameters:
 
 ### Memory limit
 
-PHPStan may run out of memory when analysing a project that imports many vendor packages (nene2 + psr/* + nyholm/psr7 + phpunit stubs add up quickly). The default PHP memory limit is 128 MB, which is often too low.
+PHPStan may run out of memory when analyzing a project that imports many vendor packages (nene2 + psr/* + nyholm/psr7 + phpunit stubs add up quickly). The default PHP memory limit is 128 MB, which is often too low.
 
 **In PHPStan 2.x, `memory_limit` is a CLI-only option — it cannot be set in `phpstan.neon`.**
 
@@ -110,7 +110,7 @@ public function __construct(private Foo $foo)
 
 Run `composer cs:fix` after writing new classes to avoid manual corrections.
 
-**`declare(strict_types=1)` placement**: The `declare_strict_types` rule adds this declaration automatically. If you write it manually, CS-Fixer will normalise whitespace around it.
+**`declare(strict_types=1)` placement**: The `declare_strict_types` rule adds this declaration automatically. If you write it manually, CS-Fixer will normalize whitespace around it.
 
 ### Dry-run vs fix
 

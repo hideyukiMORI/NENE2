@@ -2,7 +2,7 @@
 
 NENE2 traite l'authentification comme une frontière d'application explicite, et non comme de la magie de framework cachée.
 
-Cette politique définit l'orientation initiale concernant les clés API et les jetons utilisés par les clients machine, les outils MCP et les futurs middleware d'authentification.
+Cette politique définit l'orientation initiale concernant les clés d'API et les tokens utilisés par les clients machine, les outils MCP et les futurs middleware d'authentification.
 
 ## Positionnement
 
@@ -10,13 +10,13 @@ L'authentification et l'autorisation sont des frontières de middleware explicit
 
 L'orientation par défaut est la suivante :
 
-- Les clés API sont destinées aux clients machine et aux outils MCP.
-- Les jetons Bearer servent à l'authentification d'un utilisateur ou d'un service lorsqu'une application les adopte.
+- Les clés d'API sont destinées aux clients machine et aux outils MCP.
+- Les tokens Bearer servent à l'authentification d'un utilisateur ou d'un service lorsqu'une application les adopte.
 - L'authentification par session appartient aux applications qui ont besoin de sessions navigateur côté serveur.
 - Les schémas de sécurité OpenAPI ne doivent être ajoutés que lorsque le comportement middleware correspondant existe.
 - Les secrets ne doivent jamais être committés, journalisés ou exposés via les métadonnées MCP.
 
-Le premier parcours de middleware implémenté est une vérification de clé API, sur les endpoints destinés aux clients machine, au moyen de :
+Le premier parcours de middleware implémenté est une vérification de clé d'API, sur les endpoints destinés aux clients machine, au moyen de :
 
 ```text
 X-NENE2-API-Key
@@ -24,40 +24,40 @@ X-NENE2-API-Key
 
 La valeur de la clé est chargée depuis `NENE2_MACHINE_API_KEY` lorsqu'elle est configurée. Laissez-la non définie pour un développement local limité aux routes publiques, et définissez-la en dehors du dépôt lors du test des routes protégées. Le workflow de smoke test local de ce premier chemin protégé est documenté dans `docs/development/machine-client-smoke.md`.
 
-## Clés API
+## Clés d'API
 
-Les clés API sont des credentials de longue durée destinés aux clients non humains.
+Les clés d'API sont des identifiants de longue durée destinés aux clients non humains.
 
-Utiliser les clés API pour :
+Utiliser les clés d'API pour :
 
 - les outils MCP locaux qui appellent des API HTTP locales
 - les outils d'inspection de service à service
-- les clients machine nécessitant un accès stable et limité à des portées définies
+- les clients machine nécessitant un accès stable et limité à des scopes définis
 
-Les clés API doivent avoir :
+Les clés d'API doivent avoir :
 
 - un propriétaire
 - un environnement
-- une liste de portées
+- une liste de scopes
 - la date et l'heure de création
 - la date et l'heure de dernière utilisation lorsque le stockage existe
 - une procédure de rotation ou de révocation
 
-Ne pas mettre de clés API brutes dans les exemples OpenAPI, les catalogues d'outils MCP, les logs, les captures d'écran ou la configuration versionnée.
+Ne pas mettre de clés d'API brutes dans les exemples OpenAPI, les catalogues d'outils MCP, les journaux, les captures d'écran ou la configuration versionnée.
 
-## Jetons Bearer
+## Tokens Bearer
 
-Les jetons Bearer sont des credentials de requête envoyés dans l'en-tête `Authorization`.
+Les tokens Bearer sont des identifiants de requête envoyés dans l'en-tête `Authorization`.
 
-Utiliser les jetons Bearer pour :
+Utiliser les tokens Bearer pour :
 
 - l'authentification de courte durée des utilisateurs
-- l'authentification de services avec des portées explicites
-- les futurs flux OAuth ou flux de jetons first-party
+- l'authentification de services avec des scopes explicites
+- les futurs flux OAuth ou flux de tokens first-party
 
-Les jetons Bearer doivent être traités comme des secrets même lorsqu'ils sont de courte durée.
+Les tokens Bearer doivent être traités comme des secrets même lorsqu'ils sont de courte durée.
 
-Le framework ne doit pas imposer de format de jeton particulier tant qu'il n'existe pas d'adaptateur d'authentification. Des adaptateurs pourront plus tard prendre en charge les JWT, les jetons opaques ou les jetons d'un fournisseur d'identité externe.
+Le framework ne doit pas imposer de format de token particulier tant qu'il n'existe pas d'adaptateur d'authentification. Des adaptateurs pourront plus tard prendre en charge les JWT, les tokens opaques ou les tokens d'un fournisseur d'identité externe.
 
 ## Authentification JWT (ADR 0008)
 
@@ -105,15 +105,15 @@ $pipeline->pipe(new BearerTokenMiddleware($problemDetails, $verifier));
 
 ### Réponses en cas d'échec
 
-Les jetons manquants ou invalides retournent HTTP 401 avec `application/problem+json` et un en-tête de challenge `WWW-Authenticate: Bearer` (RFC 6750).
+Les tokens manquants ou invalides retournent HTTP 401 avec `application/problem+json` et un en-tête de challenge `WWW-Authenticate: Bearer` (RFC 6750).
 
 Voir `docs/adr/0008-jwt-authentication.md` pour le compte rendu complet de la décision.
 
-## Portées
+## Scopes
 
-Les portées décrivent les capacités autorisées.
+Les scopes décrivent les capacités autorisées.
 
-La nomenclature initiale des portées doit rester restreinte et lisible :
+La nomenclature initiale des scopes doit rester restreinte et lisible :
 
 - `read:system`
 - `read:health`
@@ -121,59 +121,59 @@ La nomenclature initiale des portées doit rester restreinte et lisible :
 - `write:*` uniquement après la conception des outils d'écriture
 - `admin:*` uniquement une fois la politique d'administration documentée
 
-Les outils MCP doivent déclarer les portées minimales requises avant l'utilisation en production.
+Les outils MCP doivent déclarer les scopes minimaux requis avant l'utilisation en production.
 
 ## Développement local
 
-Le développement local peut utiliser des credentials fictifs uniquement lorsqu'ils sont clairement non secrets et documentés comme exemples.
+Le développement local peut utiliser des identifiants fictifs uniquement lorsqu'ils sont clairement non secrets et documentés comme exemples.
 
 Les outils locaux peuvent :
 
-- appeler des endpoints HTTP locaux sans credentials lorsque l'endpoint est volontairement public
-- utiliser des clés API de test générées en dehors du dépôt
+- appeler des endpoints HTTP locaux sans identifiants lorsque l'endpoint est volontairement public
+- utiliser des clés d'API de test générées en dehors du dépôt
 - documenter les noms des variables d'environnement requises, sans leurs valeurs
 
 Les outils locaux ne doivent pas :
 
 - lire les valeurs `.env` via des outils MCP
-- afficher des credentials dans la sortie des commandes
-- dépendre de l'espace privé où un développeur stocke ses credentials
+- afficher des identifiants dans la sortie des commandes
+- dépendre de l'espace privé où un développeur stocke ses identifiants
 - contourner l'authentification d'une manière qui pourrait être confondue avec le comportement de production
 
 ## Attentes de production
 
 L'authentification en production nécessite une conception explicite avant l'implémentation.
 
-Avant d'activer les credentials de production, documentez :
+Avant d'activer les identifiants de production, documentez :
 
-- le type de credential
+- le type d'identifiants
 - le propriétaire et le processus de rotation
 - les environnements autorisés
-- les portées requises
+- les scopes requis
 - le backend de stockage
 - les champs d'audit
-- le comportement en cas d'échec pour les credentials manquants, invalides, expirés ou insuffisants
+- le comportement en cas d'échec pour les identifiants manquants, invalides, expirés ou insuffisants
 
-Les échecs de validation des credentials doivent utiliser des réponses Problem Details et ne doivent pas révéler si une valeur secrète existe.
+Les échecs de validation des identifiants doivent utiliser des réponses Problem Details et ne doivent pas révéler si une valeur secrète existe.
 
 ## Journalisation et observabilité
 
-Les logs peuvent inclure :
+Les journaux peuvent inclure :
 
 - l'identifiant de requête
-- le type de credential
-- l'identifiant du propriétaire du credential lorsque cela ne présente aucun risque
-- les noms de portées
+- le type d'identifiants
+- l'ID du propriétaire des identifiants lorsque cela ne présente aucun risque
+- les noms de scopes
 - le résultat de l'authentification
 - la catégorie du motif d'échec
 
-Les logs ne doivent pas inclure :
+Les journaux ne doivent pas inclure :
 
-- les clés API brutes
-- les jetons Bearer
+- les clés d'API brutes
+- les tokens Bearer
 - les cookies
 - les en-têtes d'autorisation
-- les hachages de credentials lorsqu'ils pourraient faciliter des attaques
+- les hashes d'identifiants lorsqu'ils pourraient faciliter des attaques
 
 ## OpenAPI et MCP
 
@@ -181,11 +181,11 @@ Les schémas de sécurité OpenAPI doivent correspondre au middleware implément
 
 Lorsque ces schémas sont ajoutés, OpenAPI doit décrire :
 
-- l'emplacement du credential
-- les portées requises
+- l'emplacement des identifiants
+- les scopes requis
 - les réponses Problem Details `401` et `403`
 - des exemples sans secrets réels
 
-Les métadonnées MCP doivent référencer les portées requises, pas les credentials bruts.
+Les métadonnées MCP doivent référencer les scopes requis, pas les identifiants bruts.
 
 Les outils MCP d'écriture, d'administration et destructifs ne doivent pas être implémentés tant que l'authentification, l'autorisation, l'audit, la propagation de l'identifiant de requête et le comportement de confirmation ne sont pas en place.

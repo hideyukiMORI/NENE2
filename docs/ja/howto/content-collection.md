@@ -1,14 +1,14 @@
 # コンテンツコレクション
 
 記事のキュレーションコレクション（公開/非公開）システムの実装ガイド。
-公開設定・IDOR 防止（存在非公開）・冪等追加・位置の自動詰め直しを解説する。
+公開設定・IDOR 防止（存在非公開）・冪等追加・位置の自動詰め直しを解説します。
 
 ## 概要
 
 - ユーザーが名前付きコレクション（リスト）を作成
 - 各コレクションに記事を追加（最大 50 件）
 - `is_public` フラグ: 公開コレクションは誰でも閲覧可能
-- 非公開コレクションはオーナー以外に 404 を返す（存在非公開パターン）
+- 非公開コレクションは所有者以外に 404 を返す（存在非公開パターン）
 - 記事追加は冪等（既存なら 200、新規なら 201）
 - アイテム削除後に position を自動で詰め直す
 
@@ -23,7 +23,7 @@
 | `POST` | `/collections/{id}/items` | 記事を追加（冪等） |
 | `DELETE` | `/collections/{id}/items/{articleId}` | 記事を削除 |
 
-## データベース設計
+## スキーマ
 
 ```sql
 CREATE TABLE collections (
@@ -50,7 +50,7 @@ CREATE TABLE collection_items (
 
 ## 存在非公開パターン（IDOR 防止）
 
-非公開コレクションへのアクセスは 403 でなく **404** を返す。
+非公開コレクションへのアクセスは 403 でなく **404** を返します。
 403 を返すと「存在するが権限がない」という情報が漏れるため。
 
 ```php
@@ -76,7 +76,7 @@ $this->repository->addItem($id, $articleId, date('c'));
 return $this->responseFactory->create(['message' => 'article added', 'article_id' => $articleId], 201);
 ```
 
-上限チェックは「まだ追加されていない記事」の場合のみ実行する。
+上限チェックは「まだ追加されていない記事」の場合のみ実行します。
 追加済みの記事は上限に影響しない（冪等呼び出し）。
 
 ## アイテム削除後の位置整合
@@ -94,7 +94,7 @@ public function removeItem(int $collectionId, int $articleId): void
 }
 ```
 
-削除された位置より後ろのアイテムを 1 つ前にシフトしてギャップを埋める。
+削除された位置より後ろのアイテムを 1 つ前にシフトしてギャップを埋めます。
 
 ## GET /collections/{id} レスポンス例
 
@@ -116,7 +116,7 @@ public function removeItem(int $collectionId, int $articleId): void
 
 ## 所有権チェックパターン
 
-全ての変更エンドポイント（PUT/DELETE/POST items）でオーナーチェックを行う:
+すべての変更エンドポイント（PUT/DELETE/POST items）で所有者チェックを行う:
 
 ```php
 if ((int) $collection['user_id'] !== $actorId) {
@@ -124,4 +124,4 @@ if ((int) $collection['user_id'] !== $actorId) {
 }
 ```
 
-GET の場合は公開/非公開と所有権で 404/200 を分岐させ、403 を使わない。
+GET の場合は公開/非公開と所有権で 404/200 を分岐させ、403 を使いません。

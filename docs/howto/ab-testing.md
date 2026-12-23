@@ -42,7 +42,7 @@ CREATE TABLE experiment_events (
 );
 ```
 
-## Routes
+## Endpoints
 
 | Method | Path | Description |
 |--------|------|-------------|
@@ -55,7 +55,7 @@ CREATE TABLE experiment_events (
 | `POST` | `/experiments/{id}/events` | Record a conversion event |
 | `GET` | `/experiments/{id}/results` | Aggregated CVR per variant |
 
-## Status Lifecycle
+## State Machine
 
 ```
 draft → active → stopped

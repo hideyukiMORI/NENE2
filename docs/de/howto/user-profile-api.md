@@ -30,7 +30,7 @@ CREATE TABLE profiles (
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |---------|------|--------------|
@@ -118,7 +118,7 @@ if ($actorId !== $userId) {
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |-------------|--------|
 | Keine E-Mail-Format-Validierung | Ungültige E-Mail-Adressen werden gespeichert; nachgelagerte Sendevorgänge schlagen unbemerkt fehl |
 | Kein UNIQUE auf `user_id` in Profilen | Doppelte Profile möglich; GET gibt unvorhersehbare Zeile zurück |

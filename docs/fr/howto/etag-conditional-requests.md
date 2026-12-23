@@ -1,6 +1,6 @@
 # ETag et requêtes conditionnelles
 
-> **Référence FT** : FT307 (`NENE2-FT/etaglog`) — Requêtes conditionnelles ETag : `If-None-Match`→304, `If-Modified-Since`→304, `If-Match`→412 périmé / 428 absent, wildcard `If-Match: *` passe, ETag change après chaque mise à jour, 15 tests PASS.
+> **Référence FT** : FT307 (`NENE2-FT/etaglog`) — Requêtes conditionnelles ETag : `If-None-Match`→304, `If-Modified-Since`→304, `If-Match`→412 périmé / 428 absent, joker `If-Match: *` passe, ETag change après chaque mise à jour, 15 tests PASS.
 
 Les ETags permettent aux clients d'éviter de re-télécharger du contenu inchangé et de détecter l'état périmé avant d'écrire. NENE2 fournit deux helpers pour les patterns les plus courants.
 
@@ -11,7 +11,7 @@ Les ETags permettent aux clients d'éviter de re-télécharger du contenu inchan
 | Écriture sans en-tête | — | `ConditionalWriteHelper` | 428 Precondition Required |
 | Écriture avec un ETag périmé | `If-Match` | `ConditionalWriteHelper` | 412 Precondition Failed |
 
-## Génération d'ETag
+## Génération de l'ETag
 
 Générer un ETag fort depuis le contenu de la ressource sous forme de hash MD5 entre guillemets doubles :
 
@@ -61,7 +61,7 @@ Toujours inclure la même valeur `$etag` dans l'appel `check()` et dans l'appel 
 
 ### Format Last-Modified
 
-La vérification `If-Modified-Since` est une **comparaison de chaîne**, pas une comparaison de date parsée. Utiliser un format qui se trie lexicographiquement — ISO 8601 est recommandé :
+La vérification `If-Modified-Since` est une **comparaison de chaîne**, pas une comparaison de date analysée. Utiliser un format qui se trie lexicographiquement — ISO 8601 est recommandé :
 
 ```php
 $now = (new \DateTimeImmutable())->format('Y-m-d\TH:i:s\Z'); // ✅ 2026-05-21T12:00:00Z
@@ -99,11 +99,11 @@ private function update(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-### Wildcard `If-Match: *`
+### Joker `If-Match: *`
 
-Un client peut envoyer `If-Match: *` pour dire "procéder si la ressource existe". `ConditionalWriteHelper` laisse passer cette valeur sans condition. **L'appelant est responsable de retourner 404 quand la ressource n'existe pas** — récupérer d'abord l'enregistrement et retourner un 404 s'il n'existe pas.
+Un client peut envoyer `If-Match: *` pour dire « procéder si la ressource existe ». `ConditionalWriteHelper` laisse passer cette valeur sans condition. **L'appelant est responsable de retourner 404 quand la ressource n'existe pas** — récupérer d'abord l'enregistrement et retourner un 404 s'il n'existe pas.
 
-### Rendre If-Match optionnel
+### Rendre If-Match facultatif
 
 Par défaut (`$require = true`), l'absence de l'en-tête `If-Match` entraîne une réponse 428. Pour autoriser les écritures sans en-tête de précondition :
 
@@ -111,7 +111,7 @@ Par défaut (`$require = true`), l'absence de l'en-tête `If-Match` entraîne un
 ConditionalWriteHelper::check($request, $this->problems, $article->etag(), require: false);
 ```
 
-N'assouplir cette règle que lorsque le verrouillage optimiste est véritablement optionnel pour la ressource.
+N'assouplir cette règle que lorsque le verrouillage optimiste est véritablement facultatif pour la ressource.
 
 ## Flux client
 
@@ -133,7 +133,7 @@ PATCH /articles/1         → 428 Precondition Required
   (pas d'en-tête If-Match)
 
 PATCH /articles/1         → 200 { ... }
-  If-Match: *              (wildcard — toute version existante)
+  If-Match: *              (joker — toute version existante)
 ```
 
 ## Toujours inclure ETag dans chaque réponse
@@ -160,7 +160,7 @@ Ils peuvent être utilisés ensemble : ETag pour la mise en cache HTTP, version 
 ## Liste de contrôle de revue de code
 
 - [ ] La chaîne ETag inclut les guillemets doubles qui l'entourent (`'"' . md5(...) . '"'`)
-- [ ] La génération d'ETag est en un seul endroit (méthode d'entité), pas dupliquée entre les gestionnaires
+- [ ] La génération d'ETag est en un seul endroit (méthode d'entité), pas dupliquée entre les handlers
 - [ ] `ConditionalGetHelper::check()` est appelé avant de construire la réponse 200
 - [ ] La même valeur `$etag` est passée à `check()` et à `withHeader('ETag', $etag)`
 - [ ] `ConditionalWriteHelper::check()` est appelé avant l'écriture

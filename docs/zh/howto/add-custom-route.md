@@ -2,7 +2,7 @@
 
 本指南展示如何在 NENE2 应用程序中添加带路径参数的 GET 和 POST 路由。
 
-**前提条件**：您已有一个可运行的 NENE2 应用程序。如果没有，请从[教程](../tutorial/first-api.md)开始。
+**前提条件**：你已有一个可运行的 NENE2 应用程序。如果没有，请从[教程](../tutorial/first-api.md)开始。
 
 ---
 
@@ -98,24 +98,24 @@ $router->post('/items', static function (ServerRequestInterface $req) use ($json
     $name  = (string) ($body['name'] ?? '');
 
     if ($name === '') {
-        // 返回 422 Validation Failed——完整的验证模式请参见
+        // 返回 422 Validation Failed——完整的校验模式请参见
         // docs/development/endpoint-scaffold.md
         return $json->create(['error' => 'name is required'], 422);
     }
 
-    // 在真实端点中，您会在这里保存到数据库。
+    // 在真实端点中，你会在这里保存到数据库。
     return $json->create(['name' => $name], 201);
 });
 ```
 
 > 对于生产端点，请使用 `ValidationException` 和领域层模式
-> 而非内联验证。参见[添加数据库端点](./add-database-endpoint.md)。
+> 而非内联校验。参见[添加数据库端点](./add-database-endpoint.md)。
 
 ---
 
 ## 在一个 registrar 中注册多个路由
 
-您可以在单个 registrar 函数中注册任意数量的路由：
+你可以在单个 registrar 函数中注册任意数量的路由：
 
 ```php
 routeRegistrars: [
@@ -213,10 +213,10 @@ $router->post('/items/{id}/reject', static function (ServerRequestInterface $req
 
 ## 框架保留路径
 
-以下路径由 `RuntimeApplicationFactory` 在您的路由 registrar 运行**之前**注册。
+以下路径由 `RuntimeApplicationFactory` 在你的路由 registrar 运行**之前**注册。
 由于框架的路由会先被检查，用户为这些路径注册的路由永远不会匹配。
 
-| 路径 | 方法 | 说明 |
+| 路径 | 方法 | 描述 |
 |---|---|---|
 | `/` | GET | 框架冒烟测试端点（名称、描述、状态） |
 | `/health` | GET | 健康检查 |
@@ -224,7 +224,7 @@ $router->post('/items/{id}/reject', static function (ServerRequestInterface $req
 | `/examples/ping` | GET | 示例 ping |
 | `/examples/protected` | GET | 示例受保护端点（配置 JWT 时） |
 
-如果您的应用需要首页，请使用其他路径（例如 `/welcome`、`/home`）。
+如果你的应用需要首页，请使用其他路径（例如 `/welcome`、`/home`）。
 
 ---
 
@@ -249,5 +249,5 @@ private function delete(ServerRequestInterface $request): ResponseInterface
 
 ## 下一步
 
-如果您的路由需要从数据库读取或写入，请参见
+如果你的路由需要从数据库读取或写入，请参见
 [添加数据库端点](./add-database-endpoint.md)。

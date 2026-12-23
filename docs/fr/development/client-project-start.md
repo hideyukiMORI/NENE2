@@ -16,14 +16,14 @@ Utilisez ce guide lorsqu'un projet a besoin de :
 - une authentification de base pour les clients machine
 - un parcours de vérification de la base de données fondé sur Docker
 
-NENE2 est une fondation `v1.x`. Le cœur du runtime HTTP, les middleware et les frontières de configuration sont stables (voir [ADR 0009](../../adr/0009-v1.0-public-api-scope.md)). Le code d'exemple Note/Tag sous `src/Example/` est fourni uniquement à titre de référence.
+NENE2 est une fondation `v1.x`. Le cœur du runtime HTTP, les middlewares et les frontières de configuration sont stables (voir [ADR 0009](../../adr/0009-v1.0-public-api-scope.md)). Le code d'exemple Note/Tag sous `src/Example/` est fourni uniquement à titre de référence.
 
-## Sandbox public de référence issu d'un essai sur le terrain (facultatif)
+## Sandbox public de référence issu d'un Field Trial (facultatif)
 
 Après le premier jalon local, il peut être utile d'inspecter une **démo publique achevée** qui a suivi la procédure d'échafaudage documentée :
 
 - Dépôt : [`hideyukiMORI/sakura-exhibition-nene2-field-trial`](https://github.com/hideyukiMORI/sakura-exhibition-nene2-field-trial) (basé sur NENE2 **`v0.1.1`**).
-- Contenu : API JSON en lecture seule sur le thème d'une exposition, OpenAPI, PHPUnit, outils MCP locaux et notes d'essai sur le terrain en Markdown.
+- Contenu : API JSON en lecture seule sur le thème d'une exposition, OpenAPI, PHPUnit, outils MCP locaux et notes de Field Trial en Markdown.
 
 Ce n'est **pas** un dépôt de produit officiel et il **n'implique aucune approbation** d'une quelconque exposition réelle. Toutes les données sont des **données de sandbox fictives** — lisez le `README.md` et `SECURITY.md` de ce projet avant de considérer les noms ou les années comme des faits.
 
@@ -160,7 +160,7 @@ Pour le premier endpoint client :
 5. Laisser `tests/OpenApi/RuntimeContractTest.php` vérifier les exemples de succès documentés.
 6. Exécuter un smoke check HTTP local via Docker.
 
-Gardez les premiers endpoints minces. Déplacez le comportement vers des cas d'utilisation ou de petits services dès qu'une route dépasse la simple démonstration du runtime. Voir `docs/development/domain-layer.md` pour la convention UseCase → RepositoryInterface → adaptateur PDO et le pattern de câblage du conteneur.
+Gardez les premiers endpoints minces. Déplacez le comportement vers des cas d'usage ou de petits services dès qu'une route dépasse la simple démonstration du runtime. Voir `docs/development/domain-layer.md` pour la convention UseCase → RepositoryInterface → adaptateur PDO et le pattern de câblage du conteneur.
 
 ## Garder OpenAPI comme contrat de livraison
 
@@ -207,7 +207,7 @@ NENE2_MACHINE_API_KEY=local-dev-key docker compose up -d app
 curl -i -H 'X-NENE2-API-Key: local-dev-key' http://localhost:8200/machine/health
 ```
 
-Ne committez pas de vraies clés API, de secrets générés ni de fichiers `.env` locaux.
+Ne committez pas de vraies clés d'API, de secrets générés ni de fichiers `.env` locaux.
 
 La politique d'authentification se trouve dans `docs/development/authentication-boundary.md`.
 Le workflow de smoke test de la route protégée en local se trouve dans `docs/development/machine-client-smoke.md`.
@@ -284,7 +284,7 @@ Avant de livrer un projet de type client, vérifiez les points suivants :
 - `docs/openapi/openapi.yaml` correspond au comportement JSON livré.
 - L'interface Swagger se charge localement.
 - Les nouveaux endpoints ont des tests runtime et des exemples OpenAPI.
-- Les routes protégées documentent les credentials requis sans exposer les valeurs secrètes.
+- Les routes protégées documentent les identifiants requis sans exposer les valeurs secrètes.
 - Les outils MCP, s'il y en a, appellent uniquement les frontières API documentées.
 - `docker compose run --rm app composer check` réussit.
 - Les vérifications du frontend réussissent lorsque le starter React fait partie de la livraison.

@@ -8,7 +8,7 @@
 
 ---
 
-## 数据库结构设计
+## 数据库结构
 
 ```sql
 CREATE TABLE IF NOT EXISTS notes (
@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS note_tags (
 
 ---
 
-## 路由表
+## 端点
 
 | 方法 | 路径 | 认证 | 描述 |
 |--------|------|------|-------------|
@@ -110,9 +110,9 @@ if ((int) $note['user_id'] !== $userId) {
 
 ---
 
-## 局部更新（PUT）
+## 部分更新（PUT）
 
-字段省略或为 `null` 时均表示"不修改"：
+字段省略或为 `null` 时均表示“不修改”：
 
 ```php
 $title    = isset($body['title']) ? trim((string) $body['title']) : null;

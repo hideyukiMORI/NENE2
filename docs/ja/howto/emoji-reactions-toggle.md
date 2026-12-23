@@ -2,11 +2,11 @@
 
 > **FT リファレンス**: FT263 (`NENE2-FT/reactionlog`) — 絵文字リアクション: トグル（追加/削除）、グループ化カウント、ユーザーごとのリアクション一覧
 
-ユーザーが任意のターゲット（投稿、コメントなど）に任意の絵文字やリアクションタイプでリアクションできる API の例を示します。単一の `PUT` エンドポイントがリアクションをトグルします: 存在しなければ追加し、既に存在すれば削除します。リアクションタイプごとのグループ化カウントがサマリークエリで返されます。複合 `UNIQUE` 制約が、ターゲットごと・ユーザーごと・タイプごとにリアクションを 1 件に制限し、`DatabaseConstraintException` が並行トグル競合を処理します。
+ユーザーが任意のターゲット（投稿、コメントなど）に任意の絵文字やリアクションタイプでリアクションできる API の例を示します。単一の `PUT` エンドポイントがリアクションをトグルします: 存在しなければ追加し、すでに存在すれば削除します。リアクションタイプごとのグループ化カウントがサマリークエリで返されます。複合 `UNIQUE` 制約が、ターゲットごと・ユーザーごと・タイプごとにリアクションを 1 件に制限し、`DatabaseConstraintException` が並行トグル競合を処理します。
 
 ---
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |----------|----------------------------------------------------|------------------------------------------|
@@ -75,7 +75,7 @@ public function toggle(string $targetId, string $targetType, string $reactionTyp
 3. 見つからない場合: `INSERT` → `true` を返す（追加された）。
 4. `INSERT` が UNIQUE 違反（`DatabaseConstraintException`）で失敗した場合: `SELECT` と `INSERT` の間に並行リクエストが同じ行を挿入した。「削除された」として扱う（並行したトグルが先に成立したため）→ `false` を返す。
 
-**なぜ `SELECT` してから `INSERT` するか?** 代替案は `INSERT OR IGNORE` を使い、`changes() == 0` を確認して行が既に存在していたケースを検出する方法です。明示的な `SELECT` アプローチは意図をより明確にし、後続クエリなしでクリーンな戻り値（追加か削除か）を生成します。
+**なぜ `SELECT` してから `INSERT` するか?** 代替案は `INSERT OR IGNORE` を使い、`changes() == 0` を確認して行がすでに存在していたケースを検出する方法です。明示的な `SELECT` アプローチは意図をより明確にし、後続クエリなしでクリーンな戻り値（追加か削除か）を生成します。
 
 ---
 
@@ -193,7 +193,7 @@ public function remove(string $targetId, string $targetType, string $reactionTyp
 
 ---
 
-## 設計上の決定
+## 設計上の注意
 
 | 決定 | 選択 | 根拠 |
 |---|---|---|
@@ -201,12 +201,12 @@ public function remove(string $targetId, string $targetType, string $reactionTyp
 | リアクション識別子 | 4 カラム複合キー | 別のリアクションタイプテーブル不要 |
 | `target_type` | パスパラメーター | 1 つのエンドポイントで複数のエンティティタイプを扱える |
 | リクエストボディの `user_id` | 必須フィールド | この FT では認証ミドルウェアを不要にする |
-| サマリーの `user_id` | クエリパラメーター | オプション — サマリーはパブリック。ユーザーごとの詳細はオプトイン |
+| サマリーの `user_id` | クエリパラメーター | オプション — サマリーは公開。ユーザーごとの詳細はオプトイン |
 
 ---
 
 ## 関連ハウツー
 
 - [`multi-value-tag-filter.md`](multi-value-tag-filter.md) — タグの重複排除に INSERT OR IGNORE を使った M:N 結合テーブル
-- [`mass-assignment-defence.md`](mass-assignment-defence.md) — DB レベルの安全策としての複合ユニークキー
+- [`mass-assignment-defence.md`](mass-assignment-defence.md) — DB レベルの安全策としての複合一意キー
 - [`transaction-scope-pattern.md`](transaction-scope-pattern.md) — 複数の書き込みが一緒に成功または失敗する必要がある場合のアトミック操作

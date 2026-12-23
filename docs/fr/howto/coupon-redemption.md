@@ -1,12 +1,12 @@
 # How-to : API d'utilisation de coupons / codes de réduction
 
 Ce guide montre comment construire avec NENE2 un système d'utilisation de coupons avec des limites d'usage et une date d'expiration.
-Ce pattern est illustré par le field trial **couponlog** (FT218).
+Ce pattern est illustré par le Field Trial **couponlog** (FT218).
 
 ## Fonctionnalités
 
 - Créer des codes coupon avec un montant de réduction, une limite d'usage et une expiration (admin uniquement)
-- Génération automatique optionnelle de codes aléatoires (`bin2hex(random_bytes(6))`)
+- Génération automatique facultative de codes aléatoires (`bin2hex(random_bytes(6))`)
 - Une seule utilisation par utilisateur et par coupon (`UNIQUE(coupon_id, user_id)`)
 - Application de la limite d'usage (`max_uses`)
 - Vérification de l'expiration par rapport à l'heure UTC actuelle
@@ -98,7 +98,7 @@ public function redeem(string $code, int $userId): string
 }
 ```
 
-Le gestionnaire de route utilise une expression `match` pour traiter clairement chaque cas :
+Le handler de route utilise une expression `match` pour traiter clairement chaque cas :
 
 ```php
 return match ($result) {

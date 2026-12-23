@@ -1,4 +1,4 @@
-# How-to: Follow / Unfollow API
+# How-to: Follow-/Unfollow-API
 
 > **FT-Referenz**: FT314 (`NENE2-FT/followlog`) — Social-Follow-Graph: idempotentes Follow (POST 201 beim ersten Mal, 200 bei Wiederholung), Selbst-Follow-Prävention (422), Unfollow (DELETE 204), Follower-/Following-Zahlen über Stats, paginierte Listen, neueste zuerst, Is-Following-Prüfung, gegenseitiges Follow unterstützt, 20 Tests / 72 Assertions PASS.
 
@@ -148,11 +148,11 @@ Gegenseitige Follows sind einfach zwei separate Follow-Zeilen — keine speziell
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | 409 für doppeltes Follow zurückgeben | Die Retry-Logik des Clients funktioniert nicht mehr; idempotente Operationen sollten 200 zurückgeben, keinen Fehler |
 | Selbst-Follow erlauben | Verfälscht die Stats (`followers_count` zählt den Benutzer selbst mit); Feeds zeigen falsche Inhalte |
-| Kein UNIQUE-Constraint auf (follower_id, followee_id) | Race Condition bei gleichzeitigen Follow-Klicks erzeugt doppelte Zeilen |
-| DELETE von nicht-existierendem Follow gibt 204 zurück | Client kann nicht zwischen "entfolgt" und "nie gefolgt" unterscheiden; 404 verwenden |
+| Kein UNIQUE-Constraint auf (follower_id, followee_id) | Race-Condition bei gleichzeitigen Follow-Klicks erzeugt doppelte Zeilen |
+| DELETE von nicht existierendem Follow gibt 204 zurück | Client kann nicht zwischen "entfolgt" und "nie gefolgt" unterscheiden; 404 verwenden |
 | Nach Name oder Benutzer-ID statt nach Aktualität sortieren | Die neuesten Follows gehen in einer langen Liste unter; Benutzer erwarten zu sehen, wer ihnen zuletzt gefolgt ist |
 | Benutzerübergreifend geteilte Follow-Zählungen | Follower-Zahlen vermischen sich zwischen Benutzern, die nichts miteinander zu tun haben; immer auf user_id eingrenzen |

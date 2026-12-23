@@ -9,7 +9,7 @@ Der VULN-Abschnitt bewertet systematisch jede Angriffsfläche und dokumentiert j
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode   | Pfad                          | Beschreibung                                    |
 |-----------|-------------------------------|-------------------------------------------------|
@@ -37,7 +37,7 @@ $body = [
 ];
 ```
 
-Es werden strikte JSON-Typprüfungen (`is_int()` / `is_string()`) angewendet. Leere Zeichenketten
+Es werden strikte JSON-Typprüfungen (`is_int()` / `is_string()`) angewendet. Leere Strings
 werden nach `trim()` abgelehnt.
 
 ```php
@@ -55,7 +55,7 @@ if (!isset($body['hourly_rate'])
 
 ## Schichten mit Überschneidungserkennung einplanen
 
-Die Überschneidungserkennung läuft innerhalb einer Datenbanktransaktion, um Race Conditions zu verhindern:
+Die Überschneidungserkennung läuft innerhalb einer Datenbanktransaktion, um Race-Conditions zu verhindern:
 
 ```php
 return $this->txManager->transactional(
@@ -113,7 +113,7 @@ stellen sicher, dass ungültige Bereiche nie den Datenspeicher erreichen.
 
 ## ISO-8601-Datumszeichenketten-Vergleich
 
-Schichtzeiten werden als ISO-8601-Zeichenketten (`2026-05-27T09:00:00+09:00`) gespeichert und
+Schichtzeiten werden als ISO-8601-Strings (`2026-05-27T09:00:00+09:00`) gespeichert und
 in SQL lexikografisch verglichen. Dies funktioniert korrekt **nur, wenn alle Zeiten denselben
 Zeitzonenversatz oder UTC verwenden**. Vergleiche mit gemischten Offsets können falsche Ergebnisse liefern:
 
@@ -132,7 +132,7 @@ $startsAt = (new \DateTimeImmutable($raw))->setTimezone($utc)->format(\DateTimeI
 
 ## Benutzerdefinierte Exception → HTTP-Response-Zuordnung
 
-Domänen-Exceptions werden über Handler auf strukturierte Problem-Details-Responses abgebildet:
+Domänen-Exceptions werden über Handler auf strukturierte Problem-Details-Antworten abgebildet:
 
 ```php
 final readonly class ShiftOverlapExceptionHandler implements DomainExceptionHandlerInterface
@@ -177,7 +177,7 @@ if ($threshold <= 0) {
 }
 ```
 
-Hinweis: `QueryStringParser::int()` wird zuerst verwendet (lehnt nicht numerische Zeichenketten ab),
+Hinweis: `QueryStringParser::int()` wird zuerst verwendet (lehnt nicht numerische Strings ab),
 dann wird das Ergebnis auf `float` gecastet. Dies verhindert, dass `NaN` / `Infinity` die Geschäftslogik erreichen.
 
 ---
@@ -210,7 +210,7 @@ Validierungsebene — die Validierung auf Anwendungsebene muss 422 zurückgeben,
 
 ---
 
-## VULN — Sicherheitsbewertung (FT225)
+## Schwachstellenbewertung (FT225)
 
 Jeder Befund dokumentiert den Angriffsvektor, das beobachtete Ergebnis und das Urteil:
 **BLOCKED** (sicher), **EXPOSED** (echte Schwachstelle), **PARTIALLY EXPOSED**
@@ -218,7 +218,7 @@ oder **ACCEPTED BY DESIGN**.
 
 ### V-01 — Kein Endpunkt erfordert Authentifizierung
 
-**Angriff**: Ohne Anmeldedaten Mitarbeiter erstellen sowie Schichten einplanen oder löschen.
+**Angriff**: Ohne Zugangsdaten Mitarbeiter erstellen sowie Schichten einplanen oder löschen.
 
 ```http
 POST /employees
@@ -227,7 +227,7 @@ POST /employees
 DELETE /shifts/1
 ```
 
-**Beobachtet**: Beide Anfragen sind erfolgreich. Kein Token, keine Session und kein API-Key ist erforderlich.
+**Beobachtet**: Beide Anfragen sind erfolgreich. Kein Token, keine Session und kein API-Schlüssel ist erforderlich.
 
 **Urteil**: **EXPOSED** (für die FT43-Demo beabsichtigt).
 Produktive Planungssysteme MÜSSEN Mutationen durch Authentifizierung absichern.
@@ -259,15 +259,15 @@ Vor dem Löschen eine Prüfung auf die Manager-/Admin-Rolle hinzufügen oder jed
 {"starts_at": "2026-01-01' OR '1'='1", "ends_at": "2026-01-02", "employee_id": 1}
 ```
 
-**Beobachtet**: Der Mitarbeiter wird mit der Injection-Zeichenkette als Namen erstellt. `starts_at` der Schicht
+**Beobachtet**: Der Mitarbeiter wird mit dem Injection-String als Namen erstellt. `starts_at` der Schicht
 wird in einer parametrisierten Abfrage verwendet, so dass keine SQL-Injection stattfindet.
 
-**Urteil**: **BLOCKED** — alle Abfragen verwenden parametrisierte PDO-Statements. Die gespeicherte
-Zeichenkette ist in der DB harmlos; das einzige Risiko wäre, wenn sie später als HTML gerendert würde.
+**Urteil**: **BLOCKED** — alle Abfragen verwenden parametrisierte PDO-Anweisungen. Der gespeicherte
+String ist in der DB harmlos; das einzige Risiko wäre, wenn er später als HTML gerendert würde.
 
 ---
 
-### V-04 — Race Condition bei der Schicht-Überschneidungserkennung
+### V-04 — Race-Condition bei der Schicht-Überschneidungserkennung
 
 **Angriff**: Zwei gleichzeitige `POST /shifts`-Anfragen mit überlappenden Fenstern für
 denselben Mitarbeiter senden.
@@ -292,7 +292,7 @@ SQLite ist für Single-Node-Deployments ausreichend.
 {"employee_id": 1, "starts_at": "2026-05-27T10:00:00Z", "ends_at": "2026-05-27T10:00:00Z"}
 ```
 
-**Beobachtet**: `422 Unprocessable Entity` — die Anwendung vergleicht Zeichenketten (`$endsAt <= $startsAt`)
+**Beobachtet**: `422 Unprocessable Entity` — die Anwendung vergleicht Strings (`$endsAt <= $startsAt`)
 vor dem Einfügen. Das DB-`CHECK(ends_at > starts_at)` ist eine Absicherung.
 
 **Urteil**: **BLOCKED** — zweistufige Validierung (Anwendung + DB-Constraint).
@@ -390,9 +390,9 @@ if (mb_strlen($name) > 100) {
 
 ---
 
-### V-10 — Unbegrenzte Standort-Zeichenkette
+### V-10 — Unbegrenzter Standort-String
 
-**Angriff**: Eine Schicht mit einer Standort-Zeichenkette beliebiger Länge einplanen.
+**Angriff**: Eine Schicht mit einem Standort-String beliebiger Länge einplanen.
 
 ```json
 {"employee_id": 1, "starts_at": "...", "ends_at": "...", "location": "BBBB... (50000 Zeichen)"}
@@ -453,7 +453,7 @@ wenn der Unterschied wichtig ist.
 | V-07 | Semantisch ungültige ISO-8601-Datetime | EXPOSED |
 | V-08 | Unbegrenzter Datumsbereich in Aggregatabfragen | EXPOSED |
 | V-09 | Unbegrenzte Länge von Mitarbeitername/Rolle | EXPOSED |
-| V-10 | Unbegrenzte Standort-Zeichenkette | EXPOSED |
+| V-10 | Unbegrenzter Standort-String | EXPOSED |
 | V-11 | XSS-Payload-Speicherung | ACCEPTED BY DESIGN |
 | V-12 | Nicht numerische Pfad-IDs | BLOCKED |
 
@@ -468,7 +468,7 @@ wenn der Unterschied wichtig ist.
 
 ## Verwandte Anleitungen
 
-- [`notification-inbox.md`](notification-inbox.md) — IDOR-Schutzmuster (404 bei unbefugtem Lesen/Schreiben)
+- [`notification-inbox.md`](notification-inbox.md) — IDOR-Präventionsmuster (404 bei unbefugtem Lesen/Schreiben)
 - [`prevent-double-booking.md`](prevent-double-booking.md) — Transaktionale Vermeidung von Doppelbuchungen
 - [`expense-tracker.md`](expense-tracker.md) — ISO-8601-Round-Trip-Datumsvalidierung
 - [`resource-booking.md`](resource-booking.md) — Datumsbereichsbegrenzung und Zeitfenster-Abfragen

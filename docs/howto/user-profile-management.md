@@ -18,7 +18,7 @@ A profile management API involves:
 - **Get profile** — retrieve current profile data
 - **Update profile** — replace profile fields (ownership enforced)
 
-## Database Schema
+## Schema
 
 ```sql
 CREATE TABLE users (
@@ -134,7 +134,7 @@ This prevents a second `POST /users/{userId}/profile` from silently overwriting 
 | Ownership | `X-User-Id` header (replace with JWT claim in production) |
 | One profile per user | `UNIQUE (user_id)` DB constraint + 409 check in handler |
 
-## Route Summary
+## Endpoints
 
 | Method | Path | Description |
 |---|---|---|

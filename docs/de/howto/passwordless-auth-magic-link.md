@@ -1,13 +1,13 @@
-# Passwortlose Authentifizierung (Magic Link)
+# Passwortlose Authentifizierung (Magic-Link)
 
-Implementierungsanleitung für passwortlose Authentifizierung (Magic Link). Beschreibt sichere Designmuster für ein System mit Einmal-Links, bei dem zur Authentifizierung allein die E-Mail-Adresse genügt.
+Implementierungsleitfaden für passwortlose Authentifizierung (Magic-Link). Beschreibt sichere Designmuster für ein System mit Einmal-Links, bei dem zur Authentifizierung allein die E-Mail-Adresse genügt.
 
 ## Übersicht
 
 Magic-Link-Authentifizierung läuft wie folgt ab:
 
 1. Benutzer sendet E-Mail-Adresse
-2. Server generiert ein Einmal-Token (Magic Link) und sendet es per E-Mail
+2. Server generiert ein Einmal-Token (Magic-Link) und sendet es per E-Mail
 3. Benutzer sendet das Token und erhält ein Session-Token
 4. Mit dem Session-Token wird auf die API zugegriffen
 
@@ -15,12 +15,12 @@ Magic-Link-Authentifizierung läuft wie folgt ab:
 
 | Methode | Pfad | Beschreibung |
 |---|---|---|
-| `POST` | `/auth/request` | E-Mail-Adresse angeben → Magic Link generieren (immer 202) |
+| `POST` | `/auth/request` | E-Mail-Adresse angeben → Magic-Link generieren (immer 202) |
 | `POST` | `/auth/verify` | Magic-Link-Token verifizieren → Session-Token ausstellen |
 | `POST` | `/auth/logout` | Session ungültig machen (immer 204) |
 | `GET` | `/me` | Informationen zum authentifizierten Benutzer abrufen |
 
-## Datenbankdesign
+## Schema
 
 ```sql
 CREATE TABLE users (
@@ -63,13 +63,13 @@ $tokenHash = hash('sha256', $rawToken);
 // rawToken wird nur per E-Mail gesendet (Sicherheit bei DB-Kompromiss)
 ```
 
-Selbst wenn die DB kompromittiert wird, lassen sich die Token nicht aus den Hashes rekonstruieren. Gleiches Prinzip wie Passwort-Hashing.
+Selbst wenn die DB kompromittiert wird, lassen sich die Tokens nicht aus den Hashes rekonstruieren. Gleiches Prinzip wie Passwort-Hashing.
 
 ### Benutzer-Enumerations-Prävention
 
 ```php
 // POST /auth/request gibt immer 202 zurück
-// Antwort unterscheidet sich nicht für registrierte/nicht-registrierte E-Mails
+// Antwort unterscheidet sich nicht für registrierte/nicht registrierte E-Mails
 return $this->responseFactory->create([
     'message' => 'if this email is registered, a magic link has been sent',
 ], 202);
@@ -100,7 +100,7 @@ So lässt sich nicht erkennen, ob ein abgelaufenes Token bereits „verwendet“
 $this->repository->markMagicLinkUsed($linkId, $now);
 ```
 
-Derselbe Magic Link kann nicht zweimal verwendet werden. Verhindert die Wiederverwendung abgefangener Links.
+Derselbe Magic-Link kann nicht zweimal verwendet werden. Verhindert die Wiederverwendung abgefangener Links.
 
 ### Session-Ungültigmachung (Logout)
 
@@ -168,7 +168,7 @@ Benutzer werden beim ersten Login automatisch erstellt. Das ist ein Merkmal der 
 
 ## Magic-Link-Ablaufzeiten
 
-- **Magic Link**: 15 Minuten (900 Sekunden) — genug Zeit, um die E-Mail zu öffnen und zu klicken
+- **Magic-Link**: 15 Minuten (900 Sekunden) — genug Zeit, um die E-Mail zu öffnen und zu klicken
 - **Session-Token**: 24 Stunden (86400 Sekunden) — normale API-Session
 
 ```php
@@ -180,6 +180,6 @@ $sessionExpiresAt = date('c', time() + 86400);  // session: 24h
 
 - **E-Mail-Versand**: In diesem FT wird `token` in der Antwort zurückgegeben (für Tests).
   In der Produktion per SMTP an die E-Mail-Adresse des Benutzers senden und aus der Antwort entfernen.
-- **Rate Limiting**: Anfragen an `/auth/request` nach IP / E-Mail begrenzen.
+- **Rate-Limiting**: Anfragen an `/auth/request` nach IP / E-Mail begrenzen.
 - **Ungültigmachung alter unbenutzter Links**: Bei mehrmaligem Aufrufen von `/auth/request` mit derselben E-Mail erwägen, alte unbenutzte Links explizit ungültig zu machen.
 - **HTTPS erforderlich**: Magic-Link-Token befinden sich in URL-Parametern, daher ist HTTPS Pflicht (Schutz vor Man-in-the-Middle-Angriffen).

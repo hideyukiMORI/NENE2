@@ -8,7 +8,7 @@
 
 关键状态：`pending` → `running` → `completed` 或 `failed`（有剩余重试次数时自动重新入队）。
 
-## 数据库结构设计
+## 数据库结构
 
 ```sql
 CREATE TABLE IF NOT EXISTS jobs (

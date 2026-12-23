@@ -108,4 +108,4 @@ UPDATE préserve l'ID de ligne et est atomique. DELETE+INSERT créerait une brè
 `acquired_at` est l'horodatage du moment où la propriété a été établie pour la dernière fois (utile pour l'audit). `expires_at` change au renouvellement. Les garder séparés évite l'ambiguïté.
 
 **Non-bloquant par conception**
-L'endpoint de verrou retourne immédiatement avec `acquired: false` plutôt que de bloquer jusqu'à ce que le verrou soit disponible. Les appelants implémentent leur propre stratégie de nouvelle tentative (backoff exponentiel, file de lettres mortes, etc.) selon leurs contraintes de délai d'attente.
+L'endpoint de verrou retourne immédiatement avec `acquired: false` plutôt que de bloquer jusqu'à ce que le verrou soit disponible. Les appelants implémentent leur propre stratégie de nouvelle tentative (backoff exponentiel, file de messages morts, etc.) selon leurs contraintes de délai d'expiration.

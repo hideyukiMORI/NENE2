@@ -1,5 +1,5 @@
 ---
-title: "How-to: Mass Assignment Defence with Explicit DTO"
+title: "How-to: Mass Assignment Defense with Explicit DTO"
 category: security
 tags: [mass-assignment, dto, whitelist, input-validation]
 difficulty: intermediate
@@ -7,9 +7,9 @@ related: [mass-assignment, enforce-resource-ownership]
 ft: FT256
 ---
 
-# How-to: Mass Assignment Defence with Explicit DTO
+# How-to: Mass Assignment Defense with Explicit DTO
 
-> **FT reference**: FT256 (`NENE2-FT/masslog`) — Mass assignment defence pattern with explicit DTO whitelisting
+> **FT reference**: FT256 (`NENE2-FT/masslog`) — Mass assignment defense pattern with explicit DTO whitelisting
 > **ATK**: FT256 — cracker-mindset attack test (ATK-01 through ATK-12)
 
 Demonstrates how to prevent mass assignment vulnerabilities using an explicit readonly DTO
@@ -19,7 +19,7 @@ the repository. Includes a full cracker-mindset attack assessment.
 
 ---
 
-## Routes
+## Endpoints
 
 | Method | Path     | Description               |
 |--------|----------|---------------------------|
@@ -152,7 +152,7 @@ at the PHP type level.
 
 ---
 
-## ATK — Cracker-mindset attack test (FT256)
+## ATK assessment — cracker-mindset attack test (FT256)
 
 ### ATK-01 — Role escalation: inject `role: "admin"` in request body
 
@@ -371,7 +371,7 @@ or null has no effect on the created user.
 
 ## Related howtos
 
-- [`mass-assignment.md`](mass-assignment.md) — mass assignment defence patterns overview
+- [`mass-assignment.md`](mass-assignment.md) — mass assignment defense patterns overview
 - [`enforce-resource-ownership.md`](enforce-resource-ownership.md) — ownership-scoped queries to prevent IDOR
 - [`rbac.md`](rbac.md) — role-based access control with JWT claims
 - [`user-profile-management.md`](user-profile-management.md) — profile update with field whitelisting

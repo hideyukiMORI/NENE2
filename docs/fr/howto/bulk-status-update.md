@@ -3,18 +3,18 @@
 > **Référence FT** : FT85 (`NENE2-FT/bulkupdatelog`) — API de mise à jour de statut en lot
 > **VULN** : FT231 — évaluation sécurité / vulnérabilités (V-01 à V-10)
 
-Ce guide présente deux patterns pour mettre à jour des statuts en lot : mises à jour par élément (chaque élément reçoit son propre statut cible) et mise à jour homogène en lot (tous les éléments reçoivent le même statut). Les deux prennent en charge le succès partiel — la réponse indique quels IDs ont réussi, et l'endpoint par élément indique aussi lesquels ont échoué.
+Ce guide présente deux patterns pour mettre à jour des statuts en lot : mises à jour par élément (chaque élément reçoit son propre statut cible) et mise à jour homogène en lot (tous les éléments reçoivent le même statut). Les deux prennent en charge le succès partiel — la réponse indique quels ID ont réussi, et l'endpoint par élément indique aussi lesquels ont échoué.
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode  | Chemin             | Description                                                   |
 |----------|--------------------|---------------------------------------------------------------|
 | `POST`   | `/tasks`           | Créer une tâche                                               |
 | `GET`    | `/tasks`           | Lister toutes les tâches                                      |
 | `PATCH`  | `/tasks/status`    | Mise à jour de statut par élément (statuts cibles mixtes)    |
-| `PATCH`  | `/tasks/done`      | Marquer un ensemble d'IDs comme terminés (statut cible unique)|
+| `PATCH`  | `/tasks/done`      | Marquer un ensemble d'ID comme terminés (statut cible unique)|
 
 ---
 
@@ -90,7 +90,7 @@ Une fois la requête validée, le statut HTTP est toujours `200 OK` — même qu
 
 ## Mise à jour homogène (`PATCH /tasks/done`)
 
-Tous les IDs passent au même statut cible en un seul `UPDATE ... WHERE id IN (?)` :
+Tous les ID passent au même statut cible en un seul `UPDATE ... WHERE id IN (?)` :
 
 ```php
 // Corps : {"ids": [1, 2, 3]}
@@ -115,7 +115,7 @@ public function bulkSetStatus(array $ids, TaskStatus $status, string $now): arra
         [$status->value, $now, ...$ids],
     );
 
-    // Retourner les IDs qui existent et ont maintenant le statut cible
+    // Retourner les ID qui existent et ont maintenant le statut cible
     $rows = $this->executor->fetchAll(
         "SELECT id FROM tasks WHERE id IN ({$placeholders}) AND status = ?",
         [...$ids, $status->value],
@@ -143,7 +143,7 @@ enum TaskStatus: string
 }
 ```
 
-`TaskStatus::tryFrom($string)` retourne `null` pour les valeurs de statut inconnues, que le gestionnaire de lot traduit en un échec pour l'élément concerné. Le schéma ajoute `CHECK(status IN (...))` comme filet de sécurité au niveau de la base de données.
+`TaskStatus::tryFrom($string)` retourne `null` pour les valeurs de statut inconnues, que le handler de lot traduit en un échec pour l'élément concerné. Le schéma ajoute `CHECK(status IN (...))` comme filet de sécurité au niveau de la base de données.
 
 ---
 
@@ -162,7 +162,7 @@ CREATE TABLE tasks (
 
 ---
 
-## VULN — Évaluation de sécurité (FT231)
+## Évaluation des vulnérabilités (FT231)
 
 ### V-01 — Aucune authentification sur les endpoints
 
@@ -212,7 +212,7 @@ if (count($updates) > $maxBatchSize) {
 
 ---
 
-### V-04 — IDs non entiers dans les mises à jour par élément
+### V-04 — ID non entiers dans les mises à jour par élément
 
 **Attaque** : Envoyer des valeurs `id` non entières dans le tableau `updates`.
 
@@ -256,7 +256,7 @@ if (count($updates) > $maxBatchSize) {
 
 ---
 
-### V-07 — IDs en double dans le même lot
+### V-07 — ID en double dans le même lot
 
 **Attaque** : Inclure le même `id` plusieurs fois dans une seule requête.
 
@@ -270,9 +270,9 @@ if (count($updates) > $maxBatchSize) {
 
 ---
 
-### V-08 — IDs négatifs et zéro
+### V-08 — ID négatifs et zéro
 
-**Attaque** : Envoyer des IDs `0` ou `-1`.
+**Attaque** : Envoyer des ID `0` ou `-1`.
 
 ```json
 {"ids": [0, -1]}
@@ -282,13 +282,13 @@ if (count($updates) > $maxBatchSize) {
 L'UPDATE s'exécute avec `WHERE id IN (0, -1)`, qui ne correspond à aucune ligne. Réponse :
 `{"requested": 2, "updated": 0, "ids": []}`.
 
-**Verdict** : **BLOCKED** en pratique (aucune ligne affectée). Aucune erreur n'est retournée pour les IDs inexistants — c'est cohérent avec le pattern de succès partiel. Ajouter une vérification d'entier positif si les IDs négatifs doivent être rejetés avec 422.
+**Verdict** : **BLOCKED** en pratique (aucune ligne affectée). Aucune erreur n'est retournée pour les ID inexistants — c'est cohérent avec le pattern de succès partiel. Ajouter une vérification d'entier positif si les ID négatifs doivent être rejetés avec 422.
 
 ---
 
 ### V-09 — La mise à jour en lot ignore silencieusement les tâches inexistantes
 
-**Attaque** : Inclure des IDs qui n'existent pas dans la base de données.
+**Attaque** : Inclure des ID qui n'existent pas dans la base de données.
 
 ```json
 {"ids": [99999, 100000]}
@@ -300,13 +300,13 @@ L'UPDATE s'exécute avec `WHERE id IN (0, -1)`, qui ne correspond à aucune lign
 
 ---
 
-### V-10 — Mises à jour en lot concurrentes sur les mêmes IDs
+### V-10 — Mises à jour en lot concurrentes sur les mêmes ID
 
-**Attaque** : Envoyer deux requêtes `PATCH /tasks/done` simultanées pour le même ensemble d'IDs.
+**Attaque** : Envoyer deux requêtes `PATCH /tasks/done` simultanées pour le même ensemble d'ID.
 
 **Observé** : Les deux instructions UPDATE s'exécutent sur la DB. Le verrou d'écriture de SQLite au niveau de la base de données signifie qu'un UPDATE se termine en premier, puis le second UPDATE s'exécute sur des lignes déjà passées à `done`. Les deux réponses retournent les mêmes `ids` (puisque les lignes existent toujours avec `status = done`).
 
-**Verdict** : **BLOCKED** — écritures idempotentes. Les deux requêtes produisent le même résultat (tous les IDs passent à `done`). Pour les mises à jour de `status` où le statut cible diffère selon l'appelant, les écritures concurrentes suivent la règle last-write-wins.
+**Verdict** : **BLOCKED** — écritures idempotentes. Les deux requêtes produisent le même résultat (tous les ID passent à `done`). Pour les mises à jour de `status` où le statut cible diffère selon l'appelant, les écritures concurrentes suivent la règle last-write-wins.
 
 ---
 
@@ -317,11 +317,11 @@ L'UPDATE s'exécute avec `WHERE id IN (0, -1)`, qui ne correspond à aucune lign
 | V-01 | Pas d'authentification | EXPOSED (par conception) |
 | V-02 | DoS de mise à jour massive (tableau énorme) | EXPOSED |
 | V-03 | Injection SQL via la clause `IN` | BLOCKED |
-| V-04 | IDs non entiers | BLOCKED |
+| V-04 | ID non entiers | BLOCKED |
 | V-05 | Valeur de statut invalide | BLOCKED |
 | V-06 | Tableau vide | BLOCKED |
-| V-07 | IDs en double dans le lot | ACCEPTED BY DESIGN |
-| V-08 | IDs négatifs/zéro | BLOCKED |
+| V-07 | ID en double dans le lot | ACCEPTED BY DESIGN |
+| V-08 | ID négatifs/zéro | BLOCKED |
 | V-09 | Tâches inexistantes ignorées silencieusement | ACCEPTED BY DESIGN |
 | V-10 | Mises à jour en lot concurrentes | BLOCKED |
 

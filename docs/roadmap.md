@@ -266,7 +266,7 @@ Goal: consolidate v0.2.x patterns, resolve Field Trial 2 friction, and prepare f
 
 ## Phase 20: Packagist Field Trial
 
-Goal: validate the `composer require hideyukimori/nene2` path as a real starting point for new projects, distinct from the git-clone-based workflow used in all prior field trials.
+Goal: validate the `composer require hideyukimori/nene2` path as a real starting point for new projects, distinct from the git-clone-based workflow used in all prior Field Trials.
 
 - start a new project directory with `composer require hideyukimori/nene2`
 - build the minimum front controller, `.env`, and server setup manually
@@ -658,7 +658,7 @@ Goal: address the feature-level improvements found in Field Trial 10.
 - #426: Output the exception message to `detail` or the debug log when `APP_DEBUG=true` (F-5 high)
 - #429: Design and implement support for a `total` field in pagination responses (F-8)
 
-## Phase 62: Field Trial 11 — Verifying AI Implementability of the JWT Authentication Flow (#434) ✅
+## Phase 62: Field Trial 11 — Verifying That AI Can Implement the JWT Authentication Flow (#434) ✅
 
 Goal: validate that Claude can implement a full JWT authentication flow using only NENE2
 documentation, and record friction points in the authentication ergonomics area.
@@ -682,7 +682,7 @@ Goal: address the highest-impact friction points from Field Trial 11.
 - #441: Relax RuntimeApplicationFactory auth parameter type to MiddlewareInterface
 - Optional: add-jwt-authentication.md how-to guide (covers workarounds for F-1 to F-3)
 
-## Phase 65: Field Trial 12-A — Verifying AI Implementability of Many-to-Many Relations (#453) ✓
+## Phase 65: Field Trial 12-A — Verifying That AI Can Implement Many-to-Many Relations (#453) ✓
 
 Goal: validate that Claude can implement many-to-many relationships using only NENE2
 documentation, and record friction points in the relational data design area.
@@ -742,20 +742,20 @@ F-1 was the most important: CompositeAuthMiddleware was not included in v1.4.1 �
 ## Phase 70: Howto Library Sprint — Phase I: Documentation Catch-up ✓
 
 Goal: backfill howto guides for FT96–FT120, covering patterns implemented before
-the sprint formally began, to ensure every field trial has a self-contained guide.
+the sprint formally began, to ensure every Field Trial has a self-contained guide.
 
 - `docs/howto/` guides for content negotiation, SQL injection, file upload, CSRF/idempotency,
   pagination, nested JSON validation, transactions, mass assignment, webhook signature,
   optimistic locking, ETag, rate limiting, soft delete, password hashing, JWT auth, RBAC,
   multi-tenant isolation, JWT refresh token rotation, audit trail, API versioning,
   background job queue, API key management, signed URLs, circuit breaker, outbound webhook delivery
-- Each guide links to its field trial report and reference implementation
+- Each guide links to its Field Trial report and reference implementation
 
 Tracked by `docs/milestones/2026-05-howto-library-sprint.md`.
 
 ## Phase 71: Howto Library Sprint — Phase II: Implementation Sprint ✓
 
-Goal: run 36 full field trial implementations (FT121–FT156) with code, tests, and howto guides,
+Goal: run 36 full Field Trial implementations (FT121–FT156) with code, tests, and howto guides,
 maintaining the security-testing cadence throughout.
 
 - Feature flags, distributed locking, personal data export, user invitation, tagging (M:N),
@@ -837,7 +837,7 @@ until wired, without baking product-specific assumptions into the core.
 Goal: review the friction and gaps accumulated across FT96–FT352 and decide
 what moves into the framework core and what remains as howto-only patterns.
 
-- Collect top-friction patterns from field trial reports
+- Collect top-friction patterns from Field Trial reports
 - Write an ADR for each candidate framework-level change
 - Identify stable surface additions that the FT loop has validated
 - Draft v2.0 breaking change scope (if any)

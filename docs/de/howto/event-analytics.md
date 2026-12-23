@@ -10,7 +10,7 @@ Datumsgruppierung, statische Routen vor parametrisierten Routen und String-typis
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |--------|---------------------------|-----------------------------------------------------|
@@ -29,7 +29,7 @@ Datumsgruppierung, statische Routen vor parametrisierten Routen und String-typis
 ```php
 // POST /events
 $body = [
-    'event_type'  => 'page_view',          // erforderlich, nicht-leerer String
+    'event_type'  => 'page_view',          // erforderlich, nicht leerer String
     'user_id'     => 'usr_abc123',          // erforderlich, String (UUID oder opaque ID)
     'session_id'  => 'sess_xyz789',         // optional
     'properties'  => ['path' => '/pricing', 'referrer' => 'google'],  // optionales Objekt
@@ -142,7 +142,7 @@ ein stabiler externer Bezeichner ist (UUID, gehashte Geräte-ID usw.).
 unterstützt:
 
 - UUIDs (`usr_01HQ...`)
-- Opake String-Bezeichner eines Identity Providers
+- Opake String-Bezeichner eines Identity-Providers
 - Anonyme Session-Tokens vor der Kontoerstellung
 
 Da das Feld freier Text ist, ist die Analytics-Schicht nicht an das Benutzer-Datenmodell gekoppelt.

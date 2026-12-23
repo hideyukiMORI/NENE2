@@ -8,7 +8,7 @@ related: [iso-datetime-validation, timezone-aware-scheduling]
 
 # How to handle timezones
 
-PHP's timezone handling has several silent failure modes. This guide covers the patterns and pitfalls encountered in real NENE2 field trials.
+PHP's timezone handling has several silent failure modes. This guide covers the patterns and pitfalls encountered in real NENE2 Field Trials.
 
 ## Always specify the timezone when creating `DateTimeImmutable`
 

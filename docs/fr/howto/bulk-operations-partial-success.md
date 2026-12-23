@@ -6,7 +6,7 @@ Ce guide montre comment gérer les opérations d'API en lot où certains éléme
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
@@ -129,7 +129,7 @@ public function bulkDelete(array $ids): array
 }
 ```
 
-Les IDs introuvables sont consignés mais n'interrompent pas l'opération. La réponse permet à l'appelant de vérifier quels IDs ont été effectivement supprimés et lesquels étaient déjà absents. Retourner 200 (pas 207) est raisonnable ici car chaque élément demandé a été supprimé ou était déjà absent — il n'y a pas d'état "erreur".
+Les ID introuvables sont consignés mais n'interrompent pas l'opération. La réponse permet à l'appelant de vérifier quels ID ont été effectivement supprimés et lesquels étaient déjà absents. Retourner 200 (pas 207) est raisonnable ici car chaque élément demandé a été supprimé ou était déjà absent — il n'y a pas d'état « erreur ».
 
 ---
 
@@ -191,7 +191,7 @@ private function bulkDelete(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-`array_filter($body['ids'], 'is_int')` supprime silencieusement les valeurs non entières du tableau d'IDs. C'est un choix de conception : les IDs malformés sont ignorés plutôt que de provoquer une erreur 422. Une autre approche consiste à rejeter toute la requête si un ID n'est pas un entier.
+`array_filter($body['ids'], 'is_int')` supprime silencieusement les valeurs non entières du tableau d'ID. C'est un choix de conception : les ID malformés sont ignorés plutôt que de provoquer une erreur 422. Une autre approche consiste à rejeter toute la requête si un ID n'est pas un entier.
 
 ---
 
@@ -244,7 +244,7 @@ private function bulkDelete(ServerRequestInterface $request): ResponseInterface
 
 ## Compromis de conception
 
-| Approche | Comportement | Quand utiliser |
+| Approche | Comportement | Quand l'utiliser |
 |---|---|---|
 | Tout ou rien | Tout annuler si un seul élément échoue | Finance, stocks — cohérence requise |
 | Succès partiel (ce pattern) | Traiter chaque élément indépendamment | Import/export, ingestion de données |

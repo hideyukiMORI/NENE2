@@ -39,7 +39,7 @@ CREATE TABLE webhook_deliveries (
 
 Seul le hash SHA-256 du secret est stocké. Le secret brut n'est jamais persisté — si la base de données est compromise, un attaquant ne peut pas utiliser les hashes pour forger des signatures, car le hash SHA-256 d'un secret aléatoire de 32 octets ne peut pas être inversé en pratique.
 
-## Format de signature
+## Format de la signature
 
 ```
 X-Webhook-Signature: sha256={hex}
@@ -58,7 +58,7 @@ public function sign(string $rawSecret, string $body, string $timestamp): string
 }
 ```
 
-Inclure le timestamp dans le contenu signé prévient les attaques de rejeu : un attaquant qui capture un webhook valide ne peut pas le réutiliser plus tard car le timestamp serait périmé. Les destinataires doivent rejeter les signatures dont l'âge dépasse un certain seuil (ex. 5 minutes).
+Inclure l'horodatage dans le contenu signé prévient les attaques par rejeu : un attaquant qui capture un webhook valide ne peut pas le réutiliser plus tard car l'horodatage serait périmé. Les destinataires doivent rejeter les signatures dont l'âge dépasse un certain seuil (ex. 5 minutes).
 
 ## Prévention SSRF
 
@@ -109,7 +109,7 @@ public function toArray(): array
 
 Cela s'applique aux réponses de GET /webhooks/{id}, aux réponses de liste et à tout journal d'audit qui enregistre les métadonnées d'endpoint.
 
-## Logique de retry
+## Logique de nouvelle tentative
 
 ```php
 public function markFailed(int $id, string $error, ?int $httpStatus, string $now, int $maxRetries): ?WebhookDelivery
@@ -144,8 +144,8 @@ Cela donne aux abonnés un moyen de mettre la livraison en pause sans supprimer 
 **Pourquoi stocker `secret_hash` plutôt que le secret brut ?**
 Si la DB est compromise, l'attaquant ne peut pas extraire les secrets et s'en servir pour forger la signature de webhooks envoyés aux destinataires. Le secret brut est retourné une fois à la création et doit être stocké de manière sécurisée par l'appelant.
 
-**Pourquoi inclure le timestamp dans la signature ?**
-Les signatures sans timestamps sont rejouables indéfiniment. Inclure `{timestamp}.{body}` dans le HMAC signifie qu'un attaquant qui intercepte un webhook ne peut pas le renvoyer plus tard — les destinataires peuvent rejeter les timestamps en dehors d'une fenêtre de ±5 minutes.
+**Pourquoi inclure l'horodatage dans la signature ?**
+Les signatures sans horodatages sont rejouables indéfiniment. Inclure `{timestamp}.{body}` dans le HMAC signifie qu'un attaquant qui intercepte un webhook ne peut pas le renvoyer plus tard — les destinataires peuvent rejeter les horodatages en dehors d'une fenêtre de ±5 minutes.
 
 **Pourquoi valider l'URL à l'enregistrement, pas au dispatch ?**
-Bloquer les URLs invalides à l'enregistrement donne un retour immédiat à l'abonné et empêche les mauvaises données d'entrer dans la file de livraison. La prévention des attaques de DNS rebinding nécessite une validation supplémentaire au moment du dispatch.
+Bloquer les URL invalides à l'enregistrement donne un retour immédiat à l'abonné et empêche les mauvaises données d'entrer dans la file de livraison. La prévention des attaques de DNS rebinding nécessite une validation supplémentaire au moment du dispatch.

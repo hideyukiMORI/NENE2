@@ -61,7 +61,7 @@ private function get(ServerRequestInterface $request): ResponseInterface
 
 ### Last-Modified フォーマット
 
-`If-Modified-Since` チェックは**文字列比較**であり、日付として解析して比較するわけではありません。辞書的にソートできるフォーマットを使用してください — ISO 8601 を推奨します:
+`If-Modified-Since` チェックは**文字列比較**であり、日付としてパースして比較するわけではありません。辞書的にソートできるフォーマットを使用してください — ISO 8601 を推奨します:
 
 ```php
 $now = (new \DateTimeImmutable())->format('Y-m-d\TH:i:s\Z'); // ✅ 2026-05-21T12:00:00Z
@@ -103,7 +103,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 クライアントは `If-Match: *` を送信して「リソースが存在する限り続行する」という意味を表せます。`ConditionalWriteHelper` はこれを無条件に通過させます。**リソースが存在しない場合に 404 を返すのは呼び出し元の責任です** — まずレコードを取得して 404 でガードしてください。
 
-### If-Match をオプションにする
+### If-Match を任意にする
 
 デフォルト（`$require = true`）では、`If-Match` がない場合に 428 を返します。事前条件ヘッダーなしの書き込みを許可するには:
 

@@ -16,7 +16,7 @@ Die Standardrichtung ist:
 - OpenAPI-Sicherheitsschemata sollten nur hinzugefügt werden, wenn entsprechendes Middleware-Verhalten existiert.
 - Secrets dürfen niemals committet, geloggt oder über MCP-Metadaten offengelegt werden.
 
-Der erste implementierte Middleware-Pfad ist eine API-Schlüssel-Prüfung für Endpoints von Maschinen-Clients anhand dieses Headers:
+Der erste implementierte Middleware-Pfad ist eine API-Schlüssel-Prüfung für Endpunkte von Maschinen-Clients anhand dieses Headers:
 
 ```text
 X-NENE2-API-Key
@@ -28,12 +28,12 @@ Der lokale Smoke-Ablauf für den ersten geschützten Pfad ist in `docs/developme
 
 ## API-Schlüssel
 
-API-Schlüssel sind langlebige Anmeldedaten für nicht-menschliche Clients.
+API-Schlüssel sind langlebige Zugangsdaten für nicht menschliche Clients.
 
 Verwenden Sie API-Schlüssel für:
 
 - lokale MCP-Tools, die lokale HTTP-APIs aufrufen
-- Service-zu-Service-Inspektionstools
+- Service-zu-Service-Inspektions-Tools
 - Maschinen-Clients, die stabilen, auf Scopes beschränkten Zugriff benötigen
 
 API-Schlüssel sollten Folgendes haben:
@@ -49,7 +49,7 @@ Fügen Sie keine rohen API-Schlüssel in OpenAPI-Beispiele, MCP-Tool-Kataloge, L
 
 ## Bearer-Tokens
 
-Bearer-Tokens sind Anmeldedaten, die mit dem Request im `Authorization`-Header gesendet werden.
+Bearer-Tokens sind Zugangsdaten, die mit der Anfrage im `Authorization`-Header gesendet werden.
 
 Verwenden Sie Bearer-Tokens für:
 
@@ -59,11 +59,11 @@ Verwenden Sie Bearer-Tokens für:
 
 Bearer-Tokens sollten auch bei kurzer Lebensdauer als Secrets behandelt werden.
 
-Das Framework sollte kein Token-Format vorschreiben, bevor ein Authentifizierungs-Adapter existiert. JWT, opake Tokens oder Tokens externer Identity Provider können später durch Adapter unterstützt werden.
+Das Framework sollte kein Token-Format vorschreiben, bevor ein Authentifizierungs-Adapter existiert. JWT, opake Tokens oder Tokens externer Identity-Provider können später durch Adapter unterstützt werden.
 
 ## JWT-Authentifizierung (ADR 0008)
 
-NENE2 stellt `BearerTokenMiddleware` bereit, eine PSR-15-Middleware, die `Authorization: Bearer <token>` liest und die Verifikation an ein `TokenVerifierInterface` delegiert.
+NENE2 stellt `BearerTokenMiddleware` bereit, eine PSR-15-Middleware, die `Authorization: Bearer <token>` liest und die Verifizierung an ein `TokenVerifierInterface` delegiert.
 
 Das Framework liefert **keinen produktionstauglichen JWT-Verifier** mit (`LocalBearerTokenVerifier` ist nur für lokale Entwicklung und Tests gedacht). Anwendungen binden die Bibliothek ihrer Wahl über das Interface ein. Als Ausgangspunkt wird `firebase/php-jwt` empfohlen:
 
@@ -127,44 +127,44 @@ MCP-Tools sollten die mindestens erforderlichen Scopes deklarieren, bevor sie in
 
 ## Lokale Entwicklung
 
-In der lokalen Entwicklung dürfen Platzhalter-Anmeldedaten nur verwendet werden, wenn sie eindeutig nicht geheim und als Beispiele dokumentiert sind.
+In der lokalen Entwicklung dürfen Platzhalter-Zugangsdaten nur verwendet werden, wenn sie eindeutig nicht geheim und als Beispiele dokumentiert sind.
 
 Lokale Tools dürfen:
 
-- öffentliche lokale HTTP-Endpoints ohne Anmeldedaten aufrufen, wenn der Endpoint absichtlich öffentlich ist
+- öffentliche lokale HTTP-Endpunkte ohne Zugangsdaten aufrufen, wenn der Endpunkt absichtlich öffentlich ist
 - nur für Tests bestimmte API-Schlüssel verwenden, die außerhalb des Repositorys erzeugt wurden
 - die Namen der erforderlichen Umgebungsvariablen ohne Werte dokumentieren
 
 Lokale Tools dürfen nicht:
 
 - `.env`-Werte über MCP-Tools lesen
-- Anmeldedaten in Befehlsausgaben anzeigen
-- auf den privaten Anmeldedatenspeicher des Entwicklers angewiesen sein
+- Zugangsdaten in Befehlsausgaben anzeigen
+- auf den privaten Zugangsdatenspeicher des Entwicklers angewiesen sein
 - Authentifizierung auf eine Art umgehen, die mit Produktionsverhalten verwechselt werden könnte
 
 ## Produktionserwartungen
 
 Die Authentifizierung für die Produktion muss vor der Implementierung explizit entworfen werden.
 
-Dokumentieren Sie vor dem Aktivieren von Anmeldedaten für die Produktion:
+Dokumentieren Sie vor dem Aktivieren von Zugangsdaten für die Produktion:
 
-- Anmeldedatentyp
+- Zugangsdatentyp
 - Eigentümer und Rotationsprozess
 - erlaubte Umgebungen
 - erforderliche Scopes
 - Speicher-Backend
 - Audit-Felder
-- Fehlerverhalten bei fehlenden, ungültigen, abgelaufenen oder unzureichenden Anmeldedaten
+- Fehlerverhalten bei fehlenden, ungültigen, abgelaufenen oder unzureichenden Zugangsdaten
 
-Fehler bei der Validierung von Anmeldedaten sollten Problem-Details-Antworten verwenden und dürfen nicht preisgeben, ob ein Secret-Wert existiert.
+Fehler bei der Validierung von Zugangsdaten sollten Problem-Details-Antworten verwenden und dürfen nicht preisgeben, ob ein Secret-Wert existiert.
 
 ## Logging und Observability
 
 Logs dürfen enthalten:
 
 - Request-ID
-- Anmeldedatentyp
-- ID des Anmeldedaten-Eigentümers, sofern unbedenklich
+- Zugangsdatentyp
+- ID des Zugangsdaten-Eigentümers, sofern unbedenklich
 - Scope-Namen
 - Authentifizierungsergebnis
 - Kategorie der Fehlerursache
@@ -175,7 +175,7 @@ Logs dürfen nicht enthalten:
 - Bearer-Tokens
 - Cookies
 - Authorization-Header
-- Anmeldedaten-Hashes, wenn sie Angriffe erleichtern könnten
+- Zugangsdaten-Hashes, wenn sie Angriffe erleichtern könnten
 
 ## OpenAPI und MCP
 
@@ -183,11 +183,11 @@ OpenAPI-Sicherheitsschemata sollten der implementierten Middleware entsprechen.
 
 Sobald sie hinzugefügt sind, sollte OpenAPI Folgendes beschreiben:
 
-- Ort der Anmeldedaten
+- Ort der Zugangsdaten
 - erforderliche Scopes
 - `401`- und `403`-Problem-Details-Antworten
 - Beispiele ohne echte Secrets
 
-MCP-Metadaten sollten erforderliche Scopes referenzieren, keine rohen Anmeldedaten.
+MCP-Metadaten sollten erforderliche Scopes referenzieren, keine rohen Zugangsdaten.
 
 Schreib-, Admin- und destruktive MCP-Tools dürfen erst implementiert werden, wenn Authentifizierung, Autorisierung, Audit, Request-ID-Weitergabe und Bestätigungsverhalten vorhanden sind.

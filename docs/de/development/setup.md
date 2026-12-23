@@ -24,7 +24,7 @@ Wichtige Umgebungsvariablen:
 | Variable | Standard | Zweck |
 |---|---|---|
 | `APP_ENV` | `local` | Laufzeitumgebung |
-| `NENE2_MACHINE_API_KEY` | *(leer)* | Leer lassen, um Machine-Client-Auth in der lokalen Entwicklung zu deaktivieren |
+| `NENE2_MACHINE_API_KEY` | *(leer)* | Leer lassen, um Maschinen-Client-Auth in der lokalen Entwicklung zu deaktivieren |
 | `DB_ADAPTER` | `mysql` | `sqlite` oder `mysql` |
 | `DB_HOST` | `127.0.0.1` | Standardwert für Ausführungen auf dem Host; auf `mysql` (den Docker-Compose-Service-Namen) setzen, um MySQL aus dem `app`-Container zu erreichen |
 
@@ -80,7 +80,7 @@ docker compose down
 
 ## Optional: MySQL-Datenbank einrichten
 
-Die Standard-Testsuite verwendet SQLite im Speicher. Um den MySQL-Adapter zu verifizieren oder Smoke-Tests für Schreiboperationen gegen einen echten Datenbankservice durchzuführen, führen Sie Folgendes aus:
+Die Standard-Testsuite verwendet SQLite im Speicher. Um den MySQL-Adapter zu verifizieren oder Smoke-Tests für Schreiboperationen gegen einen echten Datenbank-Service durchzuführen, führen Sie Folgendes aus:
 
 ```bash
 docker compose up -d mysql
@@ -90,7 +90,7 @@ docker compose run --rm app composer test:database:mysql
 
 Den Vergleich zwischen SQLite und MySQL finden Sie in `docs/development/docker.md`.
 
-## Optional: Machine-Client-Authentifizierung
+## Optional: Maschinen-Client-Authentifizierung
 
 Der Endpunkt `/machine/health` erfordert einen API-Schlüssel. Zum lokalen Testen:
 
@@ -102,7 +102,7 @@ Der Endpunkt `/machine/health` erfordert einen API-Schlüssel. Zum lokalen Teste
 curl -i -H 'X-NENE2-API-Key: local-dev-key' http://localhost:8200/machine/health
 ```
 
-Den vollständigen Smoke-Workflow für Machine-Clients beschreibt `docs/development/machine-client-smoke.md`.
+Den vollständigen Smoke-Workflow für Maschinen-Clients beschreibt `docs/development/machine-client-smoke.md`.
 
 ## Optional: Frontend-Einrichtung
 
@@ -123,13 +123,13 @@ Die Konfiguration des MCP-Clients beschreibt `docs/integrations/local-mcp-server
 
 ## Optional: Request-ID in Logs überprüfen
 
-Jeder Anfrage wird eine `X-Request-Id` zugewiesen, die im Antwort-Header zurückgegeben und jedem Monolog-Log-Eintrag als `extra.request_id` angehängt wird. So prüfen Sie, ob das funktioniert:
+Jeder Anfrage wird eine `X-Request-Id` zugewiesen, die im Response-Header zurückgegeben und jedem Monolog-Log-Eintrag als `extra.request_id` angehängt wird. So prüfen Sie, ob das funktioniert:
 
 1. App starten: `docker compose up -d app`
 2. Anfrage senden:
    ```bash
    curl -i http://localhost:8200/health
-   # X-Request-Id in den Antwort-Headern suchen
+   # X-Request-Id in den Response-Headern suchen
    ```
 3. Strukturierte Log-Ausgabe beobachten:
    ```bash

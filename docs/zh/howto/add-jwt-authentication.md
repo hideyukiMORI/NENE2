@@ -2,14 +2,14 @@
 
 本指南介绍如何为 NENE2 应用程序添加 JWT Bearer 认证——用户注册、登录（令牌签发）和受保护端点。
 
-**前提条件**：您已有一个可运行的 NENE2 应用程序，至少包含一个路由。
+**前提条件**：你已有一个可运行的 NENE2 应用程序，至少包含一个路由。
 如果没有，请先阅读[添加自定义路由](./add-custom-route.md)。
 
 ---
 
 ## 概述
 
-NENE2 提供所需的中间件和接口；您的应用程序提供具体的 JWT 签发器、验证器装配和领域逻辑。
+NENE2 提供所需的中间件和接口；你的应用程序提供具体的 JWT 签发器、验证器装配和领域逻辑。
 
 ```
 POST /auth/register   →  创建用户，返回 201
@@ -45,7 +45,7 @@ NENE2_LOCAL_JWT_SECRET=your-local-dev-secret-at-least-32-chars
 
 ## 第 2 步 — 创建 Auth 领域
 
-### 2a — User 实体
+### 2a——User 实体
 
 ```php
 <?php
@@ -64,7 +64,7 @@ final readonly class User
 }
 ```
 
-### 2b — 仓储接口
+### 2b——仓储接口
 
 ```php
 <?php
@@ -80,7 +80,7 @@ interface UserRepositoryInterface
 }
 ```
 
-### 2c — 注册用例
+### 2c——注册用例
 
 ```php
 <?php
@@ -131,7 +131,7 @@ final class RegisterUseCase
 }
 ```
 
-### 2d — 登录用例
+### 2d——登录用例
 
 ```php
 <?php
@@ -263,7 +263,7 @@ $app = (new RuntimeApplicationFactory(
 
 ### 路径作用域选项
 
-`BearerTokenMiddleware` 支持三种互斥的路径作用域策略。请选择与您的访问模型相符的一种：
+`BearerTokenMiddleware` 支持三种互斥的路径作用域策略。请选择与你的访问模型相符的一种：
 
 | 策略 | 参数 | 适用场景 |
 |---|---|---|
@@ -460,6 +460,6 @@ final class FirebaseJwtService implements TokenVerifierInterface, TokenIssuerInt
 
 ## 参考资料
 
-- [ADR 0008 — JWT 认证](../../adr/0008-jwt-authentication.md)
-- [ADR 0009 — 公共 API 范围](../../adr/0009-v1.0-public-api-scope.md) — 稳定的 Auth 接口
-- [添加速率限制](./add-rate-limiting.md) — 认证之后的按用户速率限制
+- [ADR 0008——JWT 认证](../../adr/0008-jwt-authentication.md)
+- [ADR 0009——公共 API 范围](../../adr/0009-v1.0-public-api-scope.md)——稳定的 Auth 接口
+- [添加限流](./add-rate-limiting.md)——认证之后的按用户限流

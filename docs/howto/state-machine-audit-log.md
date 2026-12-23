@@ -18,7 +18,7 @@ separate `order_transitions` table. `InvalidTransitionException` provides struct
 
 ---
 
-## Routes
+## Endpoints
 
 | Method | Path                            | Description                                   |
 |--------|---------------------------------|-----------------------------------------------|
@@ -192,7 +192,7 @@ The list is ordered by `id ASC` so history is chronological.
 
 ---
 
-## VULN — Security assessment (FT237)
+## Vulnerability assessment (FT237)
 
 ### V-01 — No authentication on any endpoint
 
@@ -207,7 +207,7 @@ curl -s -X POST http://localhost:8200/orders/1/transitions \
 **Observed**: `200 OK` — no token required. Anyone can approve or cancel any order.
 
 **Verdict**: **EXPOSED** (by design for the FT237 demo). Add authentication and
-authorisation: gate transitions behind a role (submitter vs reviewer), and restrict
+authorization: gate transitions behind a role (submitter vs reviewer), and restrict
 each order to its owner.
 
 ---
@@ -274,7 +274,7 @@ check. The history reveals when the order was submitted, approved, or cancelled 
 timestamps, though no actor is recorded).
 
 **Verdict**: **EXPOSED** — no ownership model. Add a `created_by` field to orders and
-restrict history reads to the owner or authorised reviewers.
+restrict history reads to the owner or authorized reviewers.
 
 ---
 
@@ -289,9 +289,9 @@ restrict history reads to the owner or authorised reviewers.
 
 **Observed**:
 1. `OrderStatus::tryFrom("'; DROP TABLE orders; --")` = `null` → `422` before any SQL.
-2. Even if the check were bypassed, the status is passed as a parameterised `?` value.
+2. Even if the check were bypassed, the status is passed as a parameterized `?` value.
 
-**Verdict**: **BLOCKED** — two layers: enum allowlist + parameterised queries.
+**Verdict**: **BLOCKED** — two layers: enum allowlist + parameterized queries.
 
 ---
 
@@ -383,7 +383,7 @@ if (mb_strlen($title) > 500) {
 | V-10 | Unbounded title length | EXPOSED |
 
 **Real vulnerabilities to fix before production**:
-1. **V-01 / V-05** — Add authentication and authorisation (ownership scoping)
+1. **V-01 / V-05** — Add authentication and authorization (ownership scoping)
 2. **V-08** — Wrap the transition sequence in a transaction
 3. **V-10** — Add a title length limit
 4. **V-04** — Add a `ctype_digit()` guard for ID parameters

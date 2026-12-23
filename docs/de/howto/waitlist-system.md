@@ -1,8 +1,8 @@
 # How-to: Wartelistensystem
 
-> **FT-Referenz**: FT287 (`NENE2-FT/waitlistlog`) — Wartelistensystem: UNIQUE(user_id) Ein-Eintrag-Constraint, waiting→approved/declined-Zustandsmaschine, isTerminal()-Guard, /waitlist/me vor /{id} registriert, um Route-Capture zu verhindern, X-Admin-Key-Authentifizierung, Queue-Positionsverfolgung, 39 Tests / 98 Assertions PASS.
+> **FT-Referenz**: FT287 (`NENE2-FT/waitlistlog`) — Wartelistensystem: UNIQUE(user_id) Ein-Eintrag-Constraint, waiting→approved/declined-Zustandsautomat, isTerminal()-Guard, /waitlist/me vor /{id} registriert, um Route-Capture zu verhindern, X-Admin-Key-Authentifizierung, Queue-Positionsverfolgung, 39 Tests / 98 Assertions PASS.
 
-Diese Anleitung zeigt, wie ein Wartelistensystem aufgebaut wird, bei dem Benutzer einer Warteschlange beitreten und Administratoren Einträge genehmigen oder ablehnen.
+Diese Anleitung zeigt, wie ein Wartelistensystem aufgebaut wird, bei dem Benutzer einer Queue beitreten und Administratoren Einträge genehmigen oder ablehnen.
 
 ## Schema
 
@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS waitlist_entries (
 );
 ```
 
-`user_id UNIQUE` setzt einen Eintrag pro Benutzer auf DB-Ebene durch — keine Prüfung in der Anwendungsschicht gegen Race Conditions erforderlich.
+`user_id UNIQUE` setzt einen Eintrag pro Benutzer auf DB-Ebene durch — keine Prüfung in der Anwendungsschicht gegen Race-Conditions erforderlich.
 
 ## Endpunkte
 
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS waitlist_entries (
 | `POST` | `/waitlist/{id}/approve` | `X-Admin-Key` | Admin: Eintrag genehmigen |
 | `POST` | `/waitlist/{id}/decline` | `X-Admin-Key` | Admin: Eintrag ablehnen |
 
-## Routenregistrierungsreihenfolge
+## Reihenfolge der Routenregistrierung
 
 `/waitlist/me` muss **vor** `/waitlist/{id}` registriert werden, um zu verhindern, dass der Pfadparameter den wörtlichen String `"me"` erfasst:
 
@@ -44,7 +44,7 @@ $this->router->post('/waitlist/{id}/approve', $this->handleApprove(...));
 $this->router->get('/waitlist/me', $this->handleMe(...));  // wird nie erreicht
 ```
 
-## Status-Lebenszyklus
+## Zustandsautomat
 
 ```
 waiting ──────→ approved (terminal)
@@ -88,7 +88,7 @@ $position = $this->repository->positionOf($entry);
 // SELECT COUNT(*) FROM waitlist_entries WHERE status = 'waiting' AND id <= ?
 ```
 
-Die Position ist der 1-basierte Rang in der `waiting`-Warteschlange. Genehmigte/abgelehnte Einträge zählen nicht. Das gibt Benutzern einen aussagekräftigen Platz in der Schlange.
+Die Position ist der 1-basierte Rang in der `waiting`-Queue. Genehmigte/abgelehnte Einträge zählen nicht. Das gibt Benutzern einen aussagekräftigen Platz in der Schlange.
 
 ## Admin-Übergang mit match
 
@@ -133,7 +133,7 @@ private function isAdmin(ServerRequestInterface $request): bool
 }
 ```
 
-`hash_equals()` verhindert Timing-Angriffe. Ist der Admin-Key leer, gibt die Prüfung immer false zurück (fail-closed).
+`hash_equals()` verhindert Timing-Angriffe. Ist der Admin-Schlüssel leer, gibt die Prüfung immer false zurück (fail-closed).
 
 ## Notiz-Validierung
 
@@ -155,14 +155,14 @@ Notizen sind optional (null, wenn sie fehlen oder leer sind), auf 500 Zeichen be
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |-------------|--------|
-| Kein `UNIQUE(user_id)`-Constraint | Gleichzeitige Beitritte erzeugen doppelte Einträge; Race Condition |
+| Kein `UNIQUE(user_id)`-Constraint | Gleichzeitige Beitritte erzeugen doppelte Einträge; Race-Condition |
 | `/{id}` vor `/me` registrieren | `/waitlist/me` wird unerreichbar — weil `{id}` den Wert `"me"` abfängt |
-| Übergang aus einem terminalen Zustand erlauben | Genehmigter Eintrag wird nach der Zugangsgewährung noch abgelehnt; Zustandsmaschine ist inkonsistent |
+| Übergang aus einem terminalen Zustand erlauben | Genehmigter Eintrag wird nach der Zugangsgewährung noch abgelehnt; Zustandsautomat ist inkonsistent |
 | Verlassen aus einem terminalen Zustand erlauben | Genehmigter Benutzer verlässt die Warteliste; die Zugangsgewährung verwaist |
 | Position basierend auf `id ASC` mit allen Einträgen berechnen | Zählt genehmigte/abgelehnte Benutzer; Positionsnummer ist irreführend |
-| Admin-Key in DB speichern | Key-Rotation erfordert DB-Update; stattdessen Env-Var verwenden |
-| `==` statt `hash_equals()` für Admin-Key | Timing-Angriff legt den Key Zeichen für Zeichen offen |
-| Keine Fail-Closed-Prüfung für den Admin-Key | Leerer Key in Env erlaubt unauthentifizierten Admin-Zugriff |
+| Admin-Schlüssel in DB speichern | Schlüsselrotation erfordert DB-Update; stattdessen Umgebungsvariablen verwenden |
+| `==` statt `hash_equals()` für Admin-Schlüssel | Timing-Angriff legt den Schlüssel Zeichen für Zeichen offen |
+| Keine Fail-closed-Prüfung für den Admin-Schlüssel | Leerer Schlüssel in Env erlaubt unauthentifizierten Admin-Zugriff |
 | Notiz ablehnen, wenn sie zu lang ist | UX: Bei unkritischen Metadaten wie Notizen ist Abschneiden benutzerfreundlicher als Ablehnen |

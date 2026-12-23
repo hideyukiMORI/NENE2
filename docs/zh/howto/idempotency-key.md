@@ -1,6 +1,6 @@
 # 操作指南：幂等键（请求去重）
 
-> **FT 参考**：FT292（`NENE2-FT/deduplog`）——幂等键去重：UNIQUE(idempotency_key) DB 约束，24 小时 TTL（过期后可重新处理），缓存响应带 `replayed: true` 标志，参数化查询防注入，ATK-01~12 全部 BLOCKED，24 个测试 / 57 个断言 PASS。
+> **FT 参考**：FT292（`NENE2-FT/deduplog`）——幂等键去重：UNIQUE(idempotency_key) DB 约束，24 小时 TTL（过期后可重新处理），缓存响应带 `replayed: true` 标志，参数化查询防注入，ATK-01 至 ATK-12 全部 BLOCKED，24 个测试 / 57 个断言 PASS。
 
 本指南展示如何实现幂等键——一种基于请求头的机制，确保重复请求（例如网络故障后的重试）在不产生重复副作用的情况下得到相同的结果。
 
@@ -112,89 +112,89 @@ UNIQUE(idempotency_key)
 
 ---
 
-## ATK 评估——破解者思维攻击测试
+## ATK 评估——攻击者思维攻击测试
 
 ### ATK-01 — Idempotency-Key 请求头 SQL 注入 🚫 BLOCKED
 
 **攻击**：发送 `Idempotency-Key: '; DROP TABLE idempotency_keys; --`。
-**结果**：BLOCKED — 所有查询均使用参数化语句。注入字符串只会作为幂等键的字面量值被存储或查找。
+**结果**：BLOCKED——所有查询均使用参数化语句。注入字符串只会作为幂等键的字面量值被存储或查找。
 
 ---
 
 ### ATK-02 — 金额字段 SQL 注入 🚫 BLOCKED
 
 **攻击**：发送 `{ "amount": "1; DROP TABLE payments;" }`。
-**结果**：BLOCKED — 金额校验要求整数类型。字符串值无法通过 `is_int()` 检查 → 422。不执行任何 DB 查询。
+**结果**：BLOCKED——金额校验要求整数类型。字符串值无法通过 `is_int()` 检查 → 422。不执行任何 DB 查询。
 
 ---
 
 ### ATK-03 — 商品字段 SQL 注入（安全存储）🚫 BLOCKED
 
 **攻击**：在订单创建时发送 `{ "item": "' OR 1=1; --" }`。
-**结果**：BLOCKED — 参数化查询将该字符串作为 `item` 的字面量值存储。不执行任何 SQL。
+**结果**：BLOCKED——参数化查询将该字符串作为 `item` 的字面量值存储。不执行任何 SQL。
 
 ---
 
 ### ATK-04 — 重放攻击（相同幂等键 10 次）🚫 BLOCKED
 
 **攻击**：用相同幂等键发送 10 次 `POST /payments` 以创建 10 条记录。
-**结果**：BLOCKED — 第一次请求创建一条支付记录并缓存响应。后续 9 次请求均返回带 `replayed: true` 的缓存响应。只有 1 条支付记录存在。
+**结果**：BLOCKED——第一次请求创建一条支付记录并缓存响应。后续 9 次请求均返回带 `replayed: true` 的缓存响应。只有 1 条支付记录存在。
 
 ---
 
 ### ATK-05 — 仅含空白字符的 Idempotency-Key 🚫 BLOCKED
 
 **攻击**：发送 `Idempotency-Key:    `（仅含空格）以绕过空幂等键检查。
-**结果**：BLOCKED — `trim($key) === ''` → 400。仅含空白字符的幂等键等同于缺失幂等键。
+**结果**：BLOCKED——`trim($key) === ''` → 400。仅含空白字符的幂等键等同于缺失幂等键。
 
 ---
 
 ### ATK-06 — 超长 Idempotency-Key 🚫 BLOCKED（设计说明）
 
 **攻击**：发送数兆字节长度的幂等键字符串。
-**结果**：BLOCKED（设计说明）— SQLite 原样存储幂等键；超长幂等键会降低查找性能但不会崩溃。生产环境应添加长度限制（例如 `strlen($key) > 255 → 400`）。
+**结果**：BLOCKED（设计说明）——SQLite 原样存储幂等键；超长幂等键会降低查找性能但不会崩溃。生产环境应添加长度限制（例如 `strlen($key) > 255 → 400`）。
 
 ---
 
 ### ATK-07 — 订单中的负数数量 🚫 BLOCKED
 
 **攻击**：发送 `{ "quantity": -5 }` 以创建数量为负数的订单。
-**结果**：BLOCKED — 数量校验：`$quantity <= 0` → 422。只接受正整数。
+**结果**：BLOCKED——数量校验：`$quantity <= 0` → 422。只接受正整数。
 
 ---
 
 ### ATK-08 — 商品字段中的 XSS 以字面量存储 🚫 BLOCKED
 
 **攻击**：发送 `{ "item": "<script>alert(1)</script>" }`。
-**结果**：BLOCKED — 以 JSON 字符串值原样存储。API 返回 `application/json`；JSON 编码默认不转义 `<` 和 `>`，但 API 层不进行 HTML 渲染。
+**结果**：BLOCKED——以 JSON 字符串值原样存储。API 返回 `application/json`；JSON 编码默认不转义 `<` 和 `>`，但 API 层不进行 HTML 渲染。
 
 ---
 
 ### ATK-09 — 并发重复幂等键 🚫 BLOCKED
 
 **攻击**：两个进程同时发送相同幂等键，两者都在任何一方存储之前通过了查找检查。
-**结果**：BLOCKED — `UNIQUE(idempotency_key)` 确保只有一个 INSERT 成功。失败方收到约束错误，可重新获取缓存响应。
+**结果**：BLOCKED——`UNIQUE(idempotency_key)` 确保只有一个 INSERT 成功。失败方收到约束错误，可重新获取缓存响应。
 
 ---
 
 ### ATK-10 — 金额整数溢出 🚫 BLOCKED（设计说明）
 
 **攻击**：发送 `{ "amount": 9999999999999999999 }`（超过 PHP_INT_MAX）。
-**结果**：BLOCKED（设计说明）— PHP 会将超大 JSON 整数静默转换为浮点数。`is_int()` 会拒绝这些浮点数，仅对范围内的整数返回 true。生产环境应添加上限检查（例如 amount > 10_000_000 → 422）。
+**结果**：BLOCKED（设计说明）——PHP 会将超大 JSON 整数静默转换为浮点数。`is_int()` 会拒绝这些浮点数，仅对范围内的整数返回 true。生产环境应添加上限检查（例如 amount > 10_000_000 → 422）。
 
 ---
 
 ### ATK-11 — NULL 金额 🚫 BLOCKED
 
 **攻击**：发送 `{ "amount": null }`，期望 null 能绕过校验。
-**结果**：BLOCKED — `!is_int(null)` 为 true，`ctype_digit(null)` 为 false → 422。
+**结果**：BLOCKED——`!is_int(null)` 为 true，`ctype_digit(null)` 为 false → 422。
 
 ---
 
 ### ATK-12 — 不泄露内部信息 🚫 BLOCKED
 
 **攻击**：触发 422 错误并检查响应中是否出现堆栈跟踪、文件路径或 SQL。
-**结果**：BLOCKED — 错误响应仅包含 `{ "error": "..." }` 或 Problem Details。所有响应中均不包含内部路径、SQL 或堆栈跟踪。
+**结果**：BLOCKED——错误响应仅包含 `{ "error": "..." }` 或 Problem Details。所有响应中均不包含内部路径、SQL 或堆栈跟踪。
 
 ---
 

@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT331 (`NENE2-FT/pwdlog`) — Inscription et connexion utilisateur avec hachage Argon2id, mot de passe/hash jamais exposé dans les réponses, prévention de l'énumération d'utilisateurs (même 401 pour mauvais mot de passe et email inconnu), re-hachage lors de la migration d'algorithme, 14 tests / 40 assertions PASS.
 
-Ce guide montre comment créer une authentification sécurisée par mot de passe : stocker les mots de passe de manière sûre avec Argon2id, ne jamais exposer les credentials dans les réponses, et empêcher les attaquants d'énumérer les adresses email enregistrées.
+Ce guide montre comment créer une authentification sécurisée par mot de passe : stocker les mots de passe de manière sûre avec Argon2id, ne jamais exposer les identifiants dans les réponses, et empêcher les attaquants d'énumérer les adresses email enregistrées.
 
 ## Schéma
 
@@ -101,7 +101,7 @@ $hash = password_hash($plaintext, PASSWORD_ARGON2ID);
 `password_hash(PASSWORD_ARGON2ID)` de PHP :
 - Génère automatiquement un sel aléatoire par hash
 - Stocke l'algorithme, les paramètres, le sel et le condensé dans une seule chaîne
-- Résiste au brute force GPU (coûteux en mémoire)
+- Résiste à la force brute sur GPU (coûteux en mémoire)
 
 ### Vérification — Temps constant
 
@@ -129,7 +129,7 @@ if (password_needs_rehash($row['password_hash'], PASSWORD_ARGON2ID)) {
 
 Les utilisateurs sont silencieusement migrés vers l'algorithme plus fort la prochaine fois qu'ils se connectent — sans réinitialisation forcée du mot de passe.
 
-### Ne jamais retourner les credentials
+### Ne jamais retourner les identifiants
 
 ```php
 private function toPublic(array $user): array
@@ -144,7 +144,7 @@ Appliquer `toPublic()` à chaque réponse : inscription 201, connexion 200, et t
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|
@@ -152,6 +152,6 @@ Appliquer `toPublic()` à chaque réponse : inscription 201, connexion 200, et t
 | Retourner un message `detail` différent pour mauvais mot de passe vs email inconnu | Révèle quelle condition a échoué |
 | Stocker le mot de passe en MD5 ou SHA-1 | Une attaque par table arc-en-ciel casse tous les mots de passe en quelques heures |
 | Stocker le mot de passe en bcrypt sans chemin de migration | Impossible de passer à un algorithme plus fort sans réinitialisation forcée |
-| Retourner `password_hash` dans n'importe quelle réponse | Le hash peut être utilisé pour un brute force hors ligne |
+| Retourner `password_hash` dans n'importe quelle réponse | Le hash peut être utilisé pour une attaque par force brute hors ligne |
 | Ignorer `password_needs_rehash()` à la connexion | Les hashes faibles hérités persistent indéfiniment même après la mise à niveau d'algorithme |
-| Utiliser `===` pour comparer les hashes | Une attaque de timing révèle les octets du hash ; toujours utiliser `password_verify()` |
+| Utiliser `===` pour comparer les hashes | Une attaque temporelle révèle les octets du hash ; toujours utiliser `password_verify()` |

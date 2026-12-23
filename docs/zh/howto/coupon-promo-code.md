@@ -21,7 +21,7 @@
 | `GET` | `/coupons/{code}/uses` | 使用历史列表 | admin |
 | `DELETE` | `/coupons/{code}` | 停用优惠券 | admin |
 
-## 数据库设计
+## 数据库结构
 
 ```sql
 CREATE TABLE users (
@@ -170,7 +170,7 @@ if ($discountPct === null || $discountPct < 1 || $discountPct > 100) {
 }
 ```
 
-## user_id 注入防护
+## 防止 user_id 注入
 
 user_id 必须从 `X-User-Id` 头获取。忽略请求体中的 `user_id` 字段。
 

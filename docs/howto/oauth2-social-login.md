@@ -11,11 +11,11 @@ related: [add-jwt-authentication, delegated-access-grants]
 ## Overview
 
 This guide explains how to implement social login with NENE2 using the OAuth2 Authorization Code Flow.
-It covers CSRF prevention (the state parameter), code replay prevention, session revocation, and cracker attack tests (ATK-01 to ATK-12).
+It covers CSRF prevention (the state parameter), code replay prevention, session revocation, and cracker attack tests (ATK-01 through ATK-12).
 
 ---
 
-## Database Schema
+## Schema
 
 ```sql
 CREATE TABLE users (
@@ -174,7 +174,7 @@ public function isStateValid(string $state, string $now): bool
 
 ---
 
-## Cracker Attack Tests ATK-01 to ATK-12 (All Pass)
+## Cracker Attack Tests ATK-01 through ATK-12 (All Pass)
 
 | # | Attack scenario | Countermeasure | Expected status |
 |---|---|---|---|
@@ -208,4 +208,4 @@ tests/
 
 ## Reference Implementation
 
-`../NENE2-FT/oauthlog/` — FT160 field trial (22 tests + 12 cracker attack tests)
+`../NENE2-FT/oauthlog/` — FT160 Field Trial (22 tests + 12 cracker attack tests)

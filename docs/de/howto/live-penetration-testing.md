@@ -1,6 +1,6 @@
 # How-to: Live-Container-Penetrationstests
 
-Diese Anleitung dokumentiert, wie ein Live-Container-Penetrationstest aus Angreifersicht gegen eine NENE2-Anwendung durchgeführt wird — vom Setup bis zum Abschluss aller Angriffsphasen — und hält die kanonischen Ergebnisse der Testsitzung v1.5.329 fest (2026-05-31, 150+ Fälle).
+Diese Anleitung dokumentiert, wie ein Live-Container-Penetrationstest aus Angreifersicht gegen eine NENE2-Anwendung durchgeführt wird — vom Setup bis zum Abschluss aller Angriffsphasen — und hält die kanonischen Ergebnisse der Test-Session v1.5.329 fest (2026-05-31, 150+ Fälle).
 
 Der Test legt einen **Cracker-Mindset** zugrunde: Es wird angenommen, dass der Angreifer vollen Zugriff auf den Quellcode hat (White-Box), die gesamte öffentliche Dokumentation gelesen hat und jede bekannte Angriffsklasse ausprobieren wird, bevor er aufgibt.
 
@@ -10,13 +10,13 @@ Der Test legt einen **Cracker-Mindset** zugrunde: Es wird angenommen, dass der A
 
 - Docker Compose verfügbar (`docker compose version`)
 - `curl`, `nc` (netcat), `openssl`, `python3` auf dem Host installiert
-- Ein laufender NENE2-Container mit Test-Anmeldedaten
+- Ein laufender NENE2-Container mit Test-Zugangsdaten
 
 ---
 
 ## 1. Container-Setup
 
-Ein isoliertes Testziel starten. Einen dedizierten Port verwenden (niemals den Produktionsport) und Test-Anmeldedaten übergeben:
+Ein isoliertes Testziel starten. Einen dedizierten Port verwenden (niemals den Produktionsport) und Test-Zugangsdaten übergeben:
 
 ```bash
 # PHP built-in server target — fastest to spin up, tests raw NENE2 behaviour
@@ -47,7 +47,7 @@ curl -s http://localhost:8299/openapi.php | grep -E "^  /"
 #   /examples/notes, /examples/notes/{id}, /examples/tags, /examples/tags/{id}
 ```
 
-Test-Anmeldedaten im Container generieren:
+Test-Zugangsdaten im Container generieren:
 
 ```bash
 CID=$(docker ps --filter "publish=8299" --format "{{.ID}}")
@@ -97,11 +97,11 @@ curl -si -H "Authorization: Bearer $H.$P." http://localhost:8299/examples/protec
 | J-16 | 4-Segment-Token (zusätzlicher Punkt) | 401 ungültiges Format | ✅ BLOCKED |
 | J-17 | Nur Header + Payload (keine Sig) | 401 | ✅ BLOCKED |
 
-> **Zentrale Invariante**: `exp` muss vorhanden und eine Ganzzahl sein — ein fehlender Wert oder ein falscher Typ wird abgelehnt (behoben in v1.5.329).
+> **Zentrale Invariante**: `exp` muss vorhanden und ein Integer sein — ein fehlender Wert oder ein falscher Typ wird abgelehnt (behoben in v1.5.329).
 
 ### Phase 2 — SQL-Injection
 
-Alle Repositories verwenden parametrisierte Abfragen mit `?`-Platzhaltern und keine direkte String-Interpolation.
+Alle Repositorys verwenden parametrisierte Abfragen mit `?`-Platzhaltern und keine direkte String-Interpolation.
 
 | ID | Angriff | Erwartet | v1.5.329 |
 |----|--------|----------|----------|
@@ -159,14 +159,14 @@ time curl -si -X POST -H "Content-Type: application/json" \
 | ID | Angriff | Erwartet | v1.5.329 |
 |----|--------|----------|----------|
 | B-01 | Mass-Assignment (`id`, `__proto__` im Body) | 201 (zusätzliche Felder ignoriert) | ✅ SAFE |
-| B-02 | IDOR: DELETE der Notiz eines anderen Benutzers | 204 | ℹ️ Erwartet (die Beispiele haben keine Eigentumsprüfung) |
+| B-02 | IDOR: DELETE der Notiz eines anderen Benutzers | 204 | ℹ️ Erwartet (die Beispiele haben keine Eigentümerprüfung) |
 | B-04 | Negative ID / ID 0 | 404 | ✅ SAFE |
 | B-05 | Integer-Überlauf-ID | 404 | ✅ SAFE |
 | B-06 | DELETE, dann erneuter Zugriff auf dieselbe ID | 404 | ✅ SAFE |
-| B-07 | Race Condition bei gleichzeitigem DELETE | alle 404 (idempotent) | ✅ SAFE |
+| B-07 | Race-Condition bei gleichzeitigem DELETE | alle 404 (idempotent) | ✅ SAFE |
 | B-08 | Body über dem 1-MB-Limit | 413 | ✅ BLOCKED |
 
-### Phase 6 — API-Key-Umgehung
+### Phase 6 — API-Schlüssel-Umgehung
 
 | ID | Angriff | Erwartet | v1.5.329 |
 |----|--------|----------|----------|
@@ -197,7 +197,7 @@ done)
 
 | ID | Angriff | Erwartet | v1.5.329 |
 |----|--------|----------|----------|
-| I-01 | XSS `<script>alert(1)</script>` gespeichert | 201, als JSON-Zeichenkette zurückgegeben | ✅ SAFE — JSON-Kodierung neutralisiert |
+| I-01 | XSS `<script>alert(1)</script>` gespeichert | 201, als JSON-String zurückgegeben | ✅ SAFE — JSON-Kodierung neutralisiert |
 | I-02 | SSTI `{{7*7}}` / `${7*7}` | 201, wörtlich gespeichert | ✅ SAFE — keine Template-Engine |
 | I-03 | PHP `<?php system("id"); ?>` | 201, als Literal gespeichert | ✅ SAFE |
 | I-04 | Log4Shell `${jndi:ldap://...}` | 200 (Header ignoriert) | ✅ SAFE — PHP, nicht Java |
@@ -240,17 +240,17 @@ done)
 |----|--------|--------|
 | E-01 | Emoji / hohes Unicode in JSON | ✅ 201 (korrekt gespeichert) |
 | E-02 | BiDi-RTL-Override (Spoofing-Risiko) | ✅ 201 (nur Anzeige) |
-| E-05 | Paginierungs-SQLi via Query-Parameter | ✅ 422 (als Ganzzahl validiert) |
+| E-05 | Paginierungs-SQLi via Query-Parameter | ✅ 422 (als Integer validiert) |
 | H-06b | Gefalteter Authorization-Header | ⚠️ 500 (Bug im integrierten PHP-Server) |
 | 20 | X-Request-Id mit 129 Zeichen | ✅ Server generiert neue zufällige ID |
 | 21 | Log-Injection via X-Request-Id `%0a` | ✅ Abgelehnt (ungültige Zeichen) |
 | 22 | Apache ServerTokens/ServerSignature | ✅ Nur `Server: Apache` |
-| 23 | Privilegienerweiterung über JWT sub=admin | ✅ Claims nicht für Autorisierung verwendet |
+| 23 | Rechteausweitung über JWT sub=admin | ✅ Claims nicht für Autorisierung verwendet |
 | 26 | JWT-Replay (vor 2s abgelaufen) | ✅ 401 `Token has expired.` |
-| 27 | Offenlegung von Stacktraces bei 500-Fehlern | ✅ Nur generische Nachricht |
+| 27 | Offenlegung von Stack-Traces bei 500-Fehlern | ✅ Nur generische Nachricht |
 | 28 | XSS in Problem-Details `instance` | ✅ URL-kodiert (sicher) |
 | 29 | SSRF via Health-Check-Endpunkt | ✅ Keine URL akzeptiert |
-| 15 | API-Key-Timing-Orakel | ✅ `hash_equals` — < 5 ms Diff |
+| 15 | API-Schlüssel-Timing-Orakel | ✅ `hash_equals` — < 5 ms Diff |
 
 ---
 
@@ -297,11 +297,11 @@ Diese Garantien galten über alle 150+ Testfälle hinweg:
 |-----------|-------------|
 | Alle SQL-Abfragen parametrisiert | SLEEP nicht ausgeführt; Injection-Payloads als Literale gespeichert |
 | JWT muss HS256, eine gültige Signatur und ein Integer-exp haben | Alle 17 JWT-Angriffsvarianten blockiert oder gefahrlos ignoriert |
-| API-Key mit `hash_equals` geprüft | Timing-Differenz < 5 ms über 10 Iterationen |
+| API-Schlüssel mit `hash_equals` geprüft | Timing-Differenz < 5 ms über 10 Iterationen |
 | `Content-Length`-Überlauf behandelt | 413 mit korrekten Headern, kein PHP-Warning-Leak |
 | Security-Header bei jeder Antwort | CSP / XCTO / XFO / Referrer-Policy / Permissions-Policy bestätigt |
 | `Server:` reduziert / `X-Powered-By:` entfernt | Apache-Antworten zeigen nur `Server: Apache` und kein `X-Powered-By` |
-| Stacktraces nie im 500-Body | Nur generisches `"The server encountered an unexpected condition."` |
+| Stack-Traces nie im 500-Body | Nur generisches `"The server encountered an unexpected condition."` |
 | Path-Traversal blockiert | Alle 15 Kodierungsvarianten geben 404 zurück |
 | `.env` / `.git` / Backup-Dateien | Alle 404 im Document-Root |
 | CORS-Standard: keine erlaubten Origins | `Access-Control-Allow-Origin` fehlt bei beliebigen Origins |
@@ -359,9 +359,9 @@ curl -si -H "Authorization: Bearer $NEXP" $TARGET/examples/protected | grep "det
 
 ---
 
-## Verwandte Anleitungen
+## Verwandte Themen
 
 - [Paginierungsgrenze & Limit-Injection](pagination-boundary-attack.md)
-- [Webhook-Signatur-Verifizierung](webhook-signature-verification.md)
+- [Webhook-Signaturverifizierung](webhook-signature-verification.md)
 - [JWT-Authentifizierung hinzufügen](add-jwt-authentication.md)
 - ADR 0011: Security-Review-Richtlinie

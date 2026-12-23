@@ -2,11 +2,11 @@
 
 本指南展示如何使用 `NativePhpViewRenderer` 和 `HtmlResponseFactory` 为 NENE2 应用程序添加服务器渲染的 HTML 响应。
 
-**前提条件**：您已有一个可运行的 NENE2 应用程序，且至少包含一个路由。如果还没有，请从 [添加自定义路由](./add-custom-route.md) 开始。
+**前提条件**：你已有一个可运行的 NENE2 应用程序，且至少包含一个路由。如果还没有，请从 [添加自定义路由](./add-custom-route.md) 开始。
 
 ---
 
-## 概览
+## 概述
 
 NENE2 提供零依赖的极简 HTML 渲染层：
 
@@ -37,7 +37,7 @@ my-app/
 
 每个模板接收：
 
-- `$e` — 转义助手（`HtmlEscaper::escape()`）。处理用户提供的数据时务必使用。
+- `$e`——转义助手（`HtmlEscaper::escape()`）。处理用户提供的数据时务必使用。
 - 传递给 `render()` 的 `$data` 数组中的所有键，均以独立变量的形式提供。
 
 **`templates/home.php`**
@@ -270,8 +270,8 @@ public function testHomeReturnsHtml(): void
 
 ---
 
-## 后续步骤
+## 下一步
 
-- [添加自定义路由](./add-custom-route.md) — 将处理器接入路由器
-- [添加速率限制](./add-rate-limiting.md) — 保护 HTML 端点免遭滥用
-- [添加 JWT 认证](./add-jwt-authentication.md) — 将 HTML 页面限制为仅已认证用户可访问
+- [添加自定义路由](./add-custom-route.md)——将处理器接入路由器
+- [添加限流](./add-rate-limiting.md)——保护 HTML 端点免遭滥用
+- [添加 JWT 认证](./add-jwt-authentication.md)——将 HTML 页面限制为仅已认证用户可访问

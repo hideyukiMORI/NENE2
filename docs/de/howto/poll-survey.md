@@ -1,7 +1,7 @@
 # How-to: Umfrage-/Poll-API
 
 Diese Anleitung zeigt, wie mit NENE2 ein Umfrage- und Poll-System mit Schutz vor doppelter Stimmabgabe erstellt wird.
-Das Muster wird im Feldversuch **polllog** (FT217) demonstriert.
+Das Muster wird im Field Trial **polllog** (FT217) demonstriert.
 
 ## Funktionen
 

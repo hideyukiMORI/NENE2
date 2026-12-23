@@ -9,7 +9,7 @@ related: [resource-reservation-booking, reservation-availability-api, prevent-do
 # How-to: Resource Reservation / Time Slot Booking API
 
 This guide shows how to build a time-slot booking system with overlap prevention using NENE2.
-The pattern is demonstrated by the **reservationlog** field trial (FT216).
+The pattern is demonstrated by the **reservationlog** Field Trial (FT216).
 
 ## Features
 

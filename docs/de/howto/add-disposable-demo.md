@@ -3,7 +3,7 @@
 Diese Anleitung zeigt, wie Sie Ihrem Produkt eine **Einweg-Demo** geben: Ein Besucher
 öffnet `GET /demo/{template}`, die Anwendung provisioniert eine brandneue Wegwerf-Organisation, befüllt
 sie mit realistischen Branchendaten, richtet eine authentifizierte Session ein und leitet per 302-Redirect
-in den frischen Tenant weiter. Ein Cron-Sweeper löscht Demo-Organisationen nach Ablauf einer TTL.
+in den frischen Mandanten weiter. Ein Cron-Sweeper löscht Demo-Organisationen nach Ablauf einer TTL.
 „Demo zurücksetzen“ bedeutet einfach, die URL erneut aufzurufen — jedes Mal eine neue Organisation.
 
 Das Framework-Modul ist `Nene2\Demo`. Es übernimmt die produktunabhängige Orchestrierung
@@ -103,12 +103,12 @@ final readonly class DemoOrgProvisioner implements DisposableOrgProvisionerInter
 
 Der Seed-Inhalt gehört ganz Ihnen. Zwei verbindliche Regeln:
 
-- **Schreiben Sie über EINE injizierte Verbindung** — denselben Executor, den der Request bereits
+- **Schreiben Sie über EINE injizierte Verbindung** — denselben Executor, den die Anfrage bereits
   verwendet. Eine zweite PDO-Verbindung zu derselben Datenbank verursacht unter SQLite einen Deadlock
   (`database is locked`).
 - **Jede Zeile trägt die explizite `$orgId`** — beim Aufruf der Demo-Route gibt es noch keinen Organisationskontext,
   das Seeding ist also ein bewusster mandantenübergreifender Schreibvorgang in die gerade erstellte
-  Organisation. Verlassen Sie sich hier niemals auf einen request-gebundenen Tenant-Holder.
+  Organisation. Verlassen Sie sich hier niemals auf einen request-gebundenen Mandanten-Holder.
 
 ```php
 final class DemoDataSeeder implements DemoDataSeederInterface
@@ -132,7 +132,7 @@ die Demo aktuell wirken) und datieren Sie vergangene Ereignisse spätestens auf 
 ## 5. Den Seater implementieren
 
 Hier befindet sich die Authentifizierung Ihres Produkts, vollständig isoliert. Ein Cookie-Session-Produkt
-stellt seine Login-Cookies bezogen auf den neuen Tenant aus und leitet per 302 in die SPA weiter;
+stellt seine Login-Cookies bezogen auf den neuen Mandanten aus und leitet per 302 in die SPA weiter;
 ein JWT-Bearer-Produkt bringt den Besucher auf seine eigene Weise in die SPA:
 
 ```php
@@ -145,7 +145,7 @@ final readonly class DemoSessionSeater implements DemoSessionSeaterInterface
         return $this->responseFactory->createResponse(302)
             ->withHeader('Location', '/' . $org->slug . '/dashboard')
             ->withHeader('Cache-Control', 'no-store')
-            ->withAddedHeader('Set-Cookie', /* auf den Tenant bezogenes Session-Cookie */);
+            ->withAddedHeader('Set-Cookie', /* auf den Mandanten bezogenes Session-Cookie */);
     }
 }
 ```
@@ -190,7 +190,7 @@ final readonly class DemoOrgReaper implements DisposableOrgReaperInterface
 $config = $container->get(AppConfig::class);
 
 $guard = new CountingDemoCapacityGuard(
-    // Die Zählung injizieren — das Framework kennt Ihr Tenant-Schema nicht.
+    // Die Zählung injizieren — das Framework kennt Ihr Mandanten-Schema nicht.
     demoOrgCount: fn (): int => (int) $query->fetchValue(
         'SELECT COUNT(*) FROM organizations WHERE slug LIKE ?',
         [$config->demo->slugPrefix . '%'],
@@ -213,7 +213,7 @@ $handler = new StartDisposableDemoHandler(
 ```
 
 Der Endpunkt ist bewusst öffentlich und organisationslos (er *erstellt* Organisationen). Falls
-Ihr Produkt eine Tenant-Resolution-Middleware hat, nehmen Sie `/demo/...` von der
+Ihr Produkt eine Mandanten-Resolution-Middleware hat, nehmen Sie `/demo/...` von der
 Organisationsauflösung aus.
 
 > **Warnung**: Für das Throttle des Guards gelten dieselben Vorbehalte wie in
@@ -335,6 +335,6 @@ API-Clients erhalten RFC 9457 Problem Details; Browser-Clients (`Accept` enthäl
 ## Warum zur Erstellungszeit absichern, wenn der Sweeper die Anzahl bereits deckelt?
 
 Sweeping allein deckelt nur den **stationären Zustand**. Zwischen den Sweeps kann ein Crawler
-oder Angreifer die Tenant-Tabelle unbegrenzt wachsen lassen — jeder Demo-Start schreibt eine
+oder Angreifer die Mandanten-Tabelle unbegrenzt wachsen lassen — jeder Demo-Start schreibt eine
 Organisation plus ihre vollständigen Seed-Daten. `CountingDemoCapacityGuard` schließt diese
 Lücke, indem er die Obergrenze und die Pro-Client-Rate prüft, **bevor irgendetwas erstellt wird**.

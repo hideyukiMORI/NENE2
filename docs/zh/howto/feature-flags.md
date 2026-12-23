@@ -6,7 +6,7 @@
 
 ---
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 描述 |
 |------|------|------|
@@ -142,7 +142,7 @@ if ($existing !== null) {
 try {
     $this->executor->execute('INSERT INTO feature_flags ...', [...]);
 } catch (\RuntimeException) {
-    return null; // 调用方将 null 映射为 409
+    return null; // 调用者将 null 映射为 409
 }
 ```
 
@@ -158,11 +158,11 @@ try {
 没有终止开关的标志系统是不完整的。`enabled = false` 是从已全局启用的发布中排除用户的最安全方式——无需代码更改，无需部署。
 
 **为何将 `globally_enabled` 和 `rollout_pct` 分开？**
-`globally_enabled = 1` 是明确的"全开或全关"开关。`rollout_pct` 用于逐步放量。分开维护可避免一个字段承载两种不同含义。
+`globally_enabled = 1` 是明确的“全开或全关”开关。`rollout_pct` 用于逐步放量。分开维护可避免一个字段承载两种不同含义。
 
 ---
 
-## 示例响应
+## 响应示例
 
 **POST /flags**（201 Created）：
 ```json

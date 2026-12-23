@@ -1,10 +1,10 @@
-# Optimistic Locking
+# Optimistisches Locking
 
-Optimistic Locking verhindert das **Lost-Update-Problem** — es tritt auf, wenn zwei Schreiber gleichzeitig denselben Datensatz lesen, unabhängig voneinander Änderungen vornehmen und der zweite die Änderungen des ersten stillschweigend überschreibt.
+Optimistisches Locking verhindert das **Lost-Update-Problem** — es tritt auf, wenn zwei Schreiber gleichzeitig denselben Datensatz lesen, unabhängig voneinander Änderungen vornehmen und der zweite die Änderungen des ersten stillschweigend überschreibt.
 
-Optimistic Locking einsetzen, wenn:
+Optimistisches Locking einsetzen, wenn:
 - Konflikte selten sind (die meisten Updates gelingen)
-- Nicht-blockierende Lesevorgänge benötigt werden (kein SELECT FOR UPDATE)
+- Nicht blockierende Lesevorgänge benötigt werden (kein SELECT FOR UPDATE)
 - Der Datensatz ein `version`- oder `updated_at`-Feld zur Zustandsverfolgung hat
 
 ## Das Lost-Update-Problem
@@ -52,7 +52,7 @@ public function update(int $id, string $title, string $body, int $expectedVersio
 {
     $now = (new \DateTimeImmutable())->format('Y-m-d H:i:s');
 
-    // WHERE version = $expectedVersion ist die Optimistic-Lock-Prüfung.
+    // WHERE version = $expectedVersion ist die Prüfung des optimistischen Lockings.
     // Wenn ein anderer Schreiber die Version bereits inkrementiert hat, trifft dieses UPDATE 0 Zeilen.
     $affected = $this->executor->execute(
         'UPDATE articles SET title = ?, body = ?, version = version + 1, updated_at = ? WHERE id = ? AND version = ?',
@@ -136,7 +136,7 @@ PATCH /articles/1         → 200 { id: 1, version: 3, ... }
 
 Wenn die 409-Antwort `current_version` enthält, kann der Client den Vorgang ohne zusätzliches GET wiederholen.
 
-## Antwort-Payload
+## Antwortstruktur
 
 `version` in jede Antwort aufnehmen, damit Clients stets den aktuellen Wert haben:
 
@@ -154,7 +154,7 @@ private function serialize(Article $article): array
 }
 ```
 
-## Optimistic vs. Pessimistic Locking
+## Optimistisches vs. pessimistisches Locking
 
 | | Optimistic | Pessimistic |
 |---|---|---|
@@ -171,7 +171,7 @@ private function serialize(Article $article): array
 - [ ] Rückgabewert von `execute()` (betroffene Zeilen) wird geprüft — 0 bedeutet Konflikt oder nicht gefunden
 - [ ] 0-Zeilen-Fall unterscheidet „nicht gefunden“ von „Versionskonflikt“ (zusätzliches `findById` im Konfliktpfad)
 - [ ] `version = version + 1` wird in SQL berechnet, nicht im PHP-Anwendungscode
-- [ ] Jeder Antwort-Payload enthält `version`, damit der Client immer den aktuellen Wert hat
+- [ ] Jeder Response-Payload enthält `version`, damit der Client immer den aktuellen Wert hat
 - [ ] 409-Antwort enthält `current_version`, damit der Client ohne zusätzliches GET wiederholen kann
 - [ ] `version` im Request-Body wird als `int` validiert, nicht als `string` (`is_int()`-Prüfung)
 - [ ] Tests decken ab: erfolgreiche Aktualisierung, aufeinanderfolgende Updates, gleichzeitiger Konflikt, Wiederholung nach Konflikt, 404, fehlende Version

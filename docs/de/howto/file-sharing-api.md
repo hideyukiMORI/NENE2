@@ -132,7 +132,7 @@ if ((int) $file['user_id'] !== $userId) {
 
 Der Benutzer, für den die Datei freigegeben ist, kann sich nicht selbst aus einer Freigabe entfernen — nur der Eigentümer kann Freigaben verwalten. Nicht-Eigentümer erhalten 404 (nicht 403), um die Existenz der Datei zu verbergen (V-06).
 
-## User-ID-Validierung — Null und Negative ablehnen
+## Benutzer-ID-Validierung — Null und Negative ablehnen
 
 ```php
 $raw = $request->getHeaderLine('X-User-Id');
@@ -142,7 +142,7 @@ if ($userId <= 0) {
 }
 ```
 
-`X-User-Id: 0` und `X-User-Id: -1` geben 401 zurück (V-12). Nur positive Ganzzahlen sind gültige User-IDs.
+`X-User-Id: 0` und `X-User-Id: -1` geben 401 zurück (V-12). Nur positive Integer sind gültige Benutzer-IDs.
 
 ---
 
@@ -169,7 +169,7 @@ if ($userId <= 0) {
 
 ---
 
-### V-04 — Privilegienerweiterung: View-Share versucht Bearbeitung ✅ SAFE
+### V-04 — Rechteausweitung: View-Share versucht Bearbeitung ✅ SAFE
 
 **Risiko**: Benutzer mit View-only-Freigabe ruft PUT auf, um die Datei zu ändern.
 **Befund**: SAFE — Bearbeitungsprüfung erfordert `can_edit = 1`; ein Benutzer mit View-Share erhält 403.
@@ -239,24 +239,24 @@ if ($userId <= 0) {
 | V-01 | IDOR: Private Datei zugänglich | ✅ SAFE |
 | V-02 | IDOR: Datei eines anderen Benutzers löschen | ✅ SAFE |
 | V-03 | IDOR: Datei eines anderen Benutzers aktualisieren | ✅ SAFE |
-| V-04 | Privilegienerweiterung durch View-Share | ✅ SAFE |
+| V-04 | Rechteausweitung durch View-Share | ✅ SAFE |
 | V-05 | Eigentümerschafts-Injection via Body | ✅ SAFE |
 | V-06 | Freigabe-Entfernung durch Nicht-Eigentümer | ✅ SAFE |
 | V-07 | SQL-Injection im Namen | ✅ SAFE |
 | V-08 | Absturz durch übergroßen Namen | ✅ SAFE |
 | V-09 | Typverwechslung bei Float-Größe | ✅ SAFE |
-| V-10 | Sichtbarkeits-Eskalation durch Edit-Share | ✅ SAFE |
+| V-10 | Sichtbarkeitsausweitung durch Edit-Share | ✅ SAFE |
 | V-11 | Existenzoffenlegung privater Dateien | ✅ SAFE |
-| V-12 | Auth-Bypass via ungültige User-ID | ✅ SAFE |
+| V-12 | Auth-Bypass via ungültige Benutzer-ID | ✅ SAFE |
 
 **12 SAFE, 0 EXPOSED**
-Das 404-Muster für private Dateien, die nur aus dem Header abgeleitete Eigentümerschaft, zweistufige Freigabeberechtigungen, strikte Typvalidierung und die dem Eigentümer vorbehaltene Sichtbarkeitsänderung verhindern alle IDOR- und Privilegienerweiterungs-Vektoren.
+Das 404-Muster für private Dateien, die nur aus dem Header abgeleitete Eigentümerschaft, zweistufige Freigabeberechtigungen, strikte Typvalidierung und die dem Eigentümer vorbehaltene Sichtbarkeitsänderung verhindern alle IDOR- und Rechteausweitungs-Vektoren.
 
 ---
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | 403 für private Datei an Nicht-Eigentümer zurückgeben | Verrät nicht autorisierten Benutzern, dass die Datei existiert |
 | `user_id` aus Request-Body für Eigentümerschaft akzeptieren | Jeder authentifizierte Benutzer kann die Eigentümerschaft an jeder Datei beanspruchen |
@@ -265,5 +265,5 @@ Das 404-Muster für private Dateien, die nur aus dem Header abgeleitete Eigentü
 | Freigabe-Empfänger die eigene Freigabe entfernen lassen | Benutzer können dem Eigentümer die Zugriffsverwaltung entziehen |
 | `size: 1.5` (Float) akzeptieren | Typverwechslung; nicht ganzzahlige Dateigrößen verfälschen die Größenerfassung |
 | Kein `name`-Längenlimit | Lange Dateinamen können DB-Spaltenüberlauf oder Speicherprobleme verursachen |
-| `X-User-Id: 0` als gültig akzeptieren | User-ID 0 kann auf nicht initialisierte Zeilen passen oder Eigentümerschaftsprüfungen umgehen |
-| `ctype_digit()` ohne `> 0`-Prüfung | `"0"` besteht `ctype_digit`, ist aber keine gültige User-ID |
+| `X-User-Id: 0` als gültig akzeptieren | Benutzer-ID 0 kann auf nicht initialisierte Zeilen passen oder Eigentümerprüfungen umgehen |
+| `ctype_digit()` ohne `> 0`-Prüfung | `"0"` besteht `ctype_digit`, ist aber keine gültige Benutzer-ID |

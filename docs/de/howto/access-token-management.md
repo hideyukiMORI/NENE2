@@ -1,4 +1,4 @@
-# Zugriffstoken-Verwaltung mit NENE2 implementieren
+# Access-Token-Verwaltung mit NENE2 implementieren
 
 Diese Anleitung beschreibt den Aufbau eines Personal-Access-Token-Systems (PAT) — Benutzer erstellen, auflisten und widerrufen ihre eigenen API-Tokens, jeweils mit einem Scope (`read`/`write`/`admin`). Tokens werden niemals im Klartext gespeichert; nur ihr SHA-256-Hash wird aufbewahrt.
 
@@ -10,14 +10,14 @@ Diese Anleitung beschreibt den Aufbau eines Personal-Access-Token-Systems (PAT) 
 
 ## Was wir bauen
 
-- `POST /users/{id}/tokens` — Token ausstellen (nur Besitzer, gibt rohen Token einmalig zurück)
-- `GET /users/{id}/tokens` — Tokens auflisten (nur Besitzer, kein roher Token in der Antwort)
-- `DELETE /users/{id}/tokens/{tokenId}` — Token widerrufen (nur Besitzer, 409 wenn bereits widerrufen)
-- `POST /tokens/verify` — Rohen Token verifizieren (gibt valid/invalid + Scope zurück)
+- `POST /users/{id}/tokens` — Token ausstellen (nur Eigentümer, gibt rohes Token einmalig zurück)
+- `GET /users/{id}/tokens` — Tokens auflisten (nur Eigentümer, kein rohes Token in der Antwort)
+- `DELETE /users/{id}/tokens/{tokenId}` — Token widerrufen (nur Eigentümer, 409 wenn bereits widerrufen)
+- `POST /tokens/verify` — Rohes Token verifizieren (gibt valid/invalid + Scope zurück)
 
 ---
 
-## Datenbankschema
+## Schema
 
 ```sql
 CREATE TABLE tokens (
@@ -33,7 +33,7 @@ CREATE TABLE tokens (
 );
 ```
 
-- `token_hash` — SHA-256 des rohen Tokens; den rohen Token niemals speichern
+- `token_hash` — SHA-256 des rohen Tokens; das rohe Token niemals speichern
 - `revoked_at` — NULL-fähiger Zeitstempel; `NULL` = aktiv, nicht-null = widerrufen
 - `CHECK (scope IN (...))` — Scope-Constraint auf DB-Ebene als Defense-in-Depth
 
@@ -71,7 +71,7 @@ public function issueToken(int $userId, TokenScope $scope, string $label, string
 }
 ```
 
-Der rohe Token wird dem Aufrufer genau einmal zurückgegeben. Danach befindet sich nur noch der Hash in der Datenbank — der rohe Token ist nicht wiederherstellbar.
+Der rohe Token wird dem Aufrufer genau einmal zurückgegeben. Danach befindet sich nur noch der Hash in der Datenbank — das rohe Token ist nicht wiederherstellbar.
 
 ---
 
@@ -108,7 +108,7 @@ Der Verifizierungs-Endpunkt gibt immer 200 mit `{ "valid": false }` für unbekan
 
 ## Durchsetzung der Eigentümerschaft
 
-Jeder benutzerbezogene Endpunkt prüft, ob der authentifizierte Akteur mit dem Ressourcenbesitzer übereinstimmt:
+Jeder benutzerbezogene Endpunkt prüft, ob der authentifizierte Akteur mit dem Ressourceneigentümer übereinstimmt:
 
 ```php
 $actorId = $this->resolveActorId($request); // aus X-User-Id-Header
@@ -118,7 +118,7 @@ if ($actorId !== $userId) {
 }
 ```
 
-Beim Widerrufen gibt es eine zweite Besitzprüfung am Token selbst:
+Beim Widerrufen gibt es eine zweite Eigentümerprüfung am Token selbst:
 
 ```php
 $token = $this->repo->findTokenById($tokenId);
@@ -146,11 +146,11 @@ public function revokeToken(int $tokenId, string $now): bool
 }
 ```
 
-Der `WHERE revoked_at IS NULL`-Guard bewirkt, dass das UPDATE keine Auswirkung hat, wenn der Token bereits widerrufen wurde. Bei `$count === 0` gibt die Methode `false` zurück, was der Handler auf 409 Conflict abbildet.
+Der `WHERE revoked_at IS NULL`-Guard bewirkt, dass das UPDATE keine Auswirkung hat, wenn das Token bereits widerrufen wurde. Bei `$count === 0` gibt die Methode `false` zurück, was der Handler auf 409 Conflict abbildet.
 
 ---
 
-## Tokens auflisten — rohen Token niemals einschließen
+## Tokens auflisten — rohes Token niemals einschließen
 
 Die Listenantwort enthält `id`, `scope`, `label`, `created_at`, `revoked` (bool). Der rohe Token wird nach der erstmaligen Ausgabe nie wieder zurückgegeben.
 
@@ -183,13 +183,13 @@ Die Listenantwort enthält `id`, `scope`, `label`, `created_at`, `revoked` (bool
 | ATK-03: Token eines anderen Benutzers über dessen Pfad widerrufen | 403 | Pass |
 | ATK-04: Token eines anderen Benutzers über eigenen Pfad widerrufen | 403 | Pass |
 | ATK-05: Ungültiger Scope (`superuser`) | 422 | Pass |
-| ATK-06: Widerrufenen Token für Verifizierung verwenden | valid=false | Pass |
-| ATK-07: Zufälligen Token per Brute-Force erraten | valid=false | Pass |
+| ATK-06: Widerrufenes Token für Verifizierung verwenden | valid=false | Pass |
+| ATK-07: Zufälliges Token per Brute-Force erraten | valid=false | Pass |
 | ATK-08: SQL-Injection im Verifizierungs-Body | valid=false | Pass |
-| ATK-09: Nicht-numerische X-User-Id (`admin`) | nicht 201 | Pass |
+| ATK-09: Nicht numerische X-User-Id (`admin`) | nicht 201 | Pass |
 | ATK-10: Negative Benutzer-ID | 404 | Pass |
 | ATK-11: 10-KB-Scope-String | 422 | Pass |
-| ATK-12: Leerer oder nur aus Leerzeichen bestehender Token | 422 | Pass |
+| ATK-12: Leeres oder nur aus Leerzeichen bestehendes Token | 422 | Pass |
 
 Alle 12 Angriffstests bestanden.
 
@@ -200,7 +200,7 @@ Alle 12 Angriffstests bestanden.
 | Fallstrick | Lösung |
 |---------|-----|
 | `isset($x) && $x !== null` | Nur `isset($x)` verwenden — PHPStan Level 8 lehnt die redundante Prüfung ab |
-| Rohen Token in DB speichern | Nur `hash('sha256', $raw)` speichern |
-| Rohen Token in Listenantwort zurückgeben | Rohen Token nur in der Ausstellungsantwort zurückgeben |
-| Token-Besitz beim Widerrufen nicht prüfen | `token['user_id'] === userId` nach dem Auffinden des Tokens prüfen |
-| 404 für einen ungültigen Token bei der Verifizierung zurückgeben | Immer 200 mit `valid: false` zurückgeben — verhindert Enumeration |
+| Rohes Token in DB speichern | Nur `hash('sha256', $raw)` speichern |
+| Rohes Token in Listenantwort zurückgeben | Rohes Token nur in der Ausstellungsantwort zurückgeben |
+| Token-Eigentümerschaft beim Widerrufen nicht prüfen | `token['user_id'] === userId` nach dem Auffinden des Tokens prüfen |
+| 404 für ein ungültiges Token bei der Verifizierung zurückgeben | Immer 200 mit `valid: false` zurückgeben — verhindert Enumeration |

@@ -1,6 +1,6 @@
 # How-to: Verteilte Sperre
 
-> **FT-Referenz**: FT288 (`NENE2-FT/distlocklog`) — Verteilte Sperre: UNIQUE(resource)-DB-Constraint, Eigentümerverifizierung, TTL-basierter Ablauf, beabsichtigter erneuter Erwerb abgelaufener Sperren, ReleaseResult-Enum (Released/NotFound/Forbidden), 403 bei Eigentümer-Nichtübereinstimmung, 16 Tests / 27 Assertions PASS.
+> **FT-Referenz**: FT288 (`NENE2-FT/distlocklog`) — Verteilte Sperre: UNIQUE(resource)-DB-Constraint, Eigentümerprüfung, TTL-basierter Ablauf, beabsichtigter erneuter Erwerb abgelaufener Sperren, ReleaseResult-Enum (Released/NotFound/Forbidden), 403 bei Eigentümer-Nichtübereinstimmung, 16 Tests / 27 Assertions PASS.
 >
 > **ATK-Bewertung**: ATK-01 bis ATK-12 am Ende dieses Dokuments.
 
@@ -62,7 +62,7 @@ public function acquire(string $resource, string $owner, string $expiresAt, stri
 }
 ```
 
-## Freigabe mit Eigentümerverifizierung
+## Freigabe mit Eigentümerprüfung
 
 ```php
 $result = $this->repo->release($resource, $owner, $now);
@@ -168,7 +168,7 @@ Die Verwendung eines Enums (keine magischen Strings) stellt sicher, dass `match`
 
 ---
 
-### ATK-10 — Race Condition: Zwei Eigentümer erwerben gleichzeitig 🚫 BLOCKED
+### ATK-10 — Race-Condition: Zwei Eigentümer erwerben gleichzeitig 🚫 BLOCKED
 
 **Angriff**: Zwei Prozesse sehen beide keine Sperre und versuchen gleichzeitig ein INSERT.
 **Ergebnis**: BLOCKED — `UNIQUE(resource)`-Constraint stellt sicher, dass nur ein INSERT erfolgreich ist. Der Verlierer fängt `\RuntimeException` ab und gibt `null` zurück → `{ acquired: false }`. Nur ein Eigentümer gewinnt.
@@ -202,20 +202,20 @@ Die Verwendung eines Enums (keine magischen Strings) stellt sicher, dass `match`
 | ATK-07 | Umgehung durch leeren Eigentümer | 🚫 BLOCKED |
 | ATK-08 | Umgehung der Typprüfung mit Nicht-Integer-TTL | 🚫 BLOCKED |
 | ATK-09 | Erneuter Erwerb durch denselben Eigentümer | ✅ ALLOWED (by design) |
-| ATK-10 | Race Condition bei gleichzeitigem Erwerb | 🚫 BLOCKED |
+| ATK-10 | Race-Condition bei gleichzeitigem Erwerb | 🚫 BLOCKED |
 | ATK-11 | GET abgelaufene/nicht existierende Sperre | 🚫 BLOCKED |
 | ATK-12 | Extrem langer Ressourcenname | ⚠️ DESIGN NOTE |
 
 **10 BLOCKED, 1 ALLOWED (by design), 1 DESIGN NOTE, 0 EXPOSED**
-Eigentümerverifizierung, `UNIQUE(resource)`-Race-Schutz, TTL-Validierung und parametrisierte Abfragen verhindern alle kritischen Angriffsvektoren.
+Eigentümerprüfung, `UNIQUE(resource)`-Race-Schutz, TTL-Validierung und parametrisierte Abfragen verhindern alle kritischen Angriffsvektoren.
 
 ---
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
-| Kein `UNIQUE(resource)`-Constraint | Race Condition: Zwei Eigentümer erwerben beide die Sperre; TOCTOU-Schwachstelle |
+| Kein `UNIQUE(resource)`-Constraint | Race-Condition: Zwei Eigentümer erwerben beide die Sperre; TOCTOU-Schwachstelle |
 | Freigabe ohne Eigentümerprüfung | Jeder Prozess kann jede Sperre freigeben; keine Exklusivitätsgarantie |
 | Keine TTL für Sperren | Die Sperre eines abgestürzten Halters bleibt für immer bestehen; System-Deadlock |
 | TTL von 0 oder negative TTL akzeptieren | Sperre ist bei Erstellung bereits abgelaufen; sofort erneut erwerbbar |

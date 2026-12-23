@@ -111,7 +111,7 @@ protected function setUp(): void
     // MySQL — TRUNCATE は AUTO_INCREMENT を暗黙的にリセットする
     // $this->executor->execute('TRUNCATE reviews');
 
-    // SQLite — TRUNCATE はサポートされていない; DELETE + シーケンスリセットを使用する
+    // SQLite — TRUNCATE はサポートされていない。DELETE + シーケンスリセットを使用する
     // $this->executor->execute('DELETE FROM reviews');
     // $this->executor->execute("DELETE FROM sqlite_sequence WHERE name = 'reviews'");
 }

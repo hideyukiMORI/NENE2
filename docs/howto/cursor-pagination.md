@@ -17,7 +17,7 @@ caller passes in the next request.
 
 ---
 
-## Routes
+## Endpoints
 
 | Method | Path       | Description                                  |
 |--------|------------|----------------------------------------------|
@@ -199,7 +199,7 @@ a default of `10` when absent.
 
 ## Pagination contract summary
 
-| Query param | Type | Default | Behaviour |
+| Query param | Type | Default | Behavior |
 |---|---|---|---|
 | `?limit=N` | integer | 10 | Items per page (clamped 1–100) |
 | `?cursor=ID` | integer string | absent | Fetch items with `id < ID`; absent = first page |

@@ -1,16 +1,16 @@
 ---
-title: "How-to: Wish List API (VULN-A~L Security Assessment)"
+title: "How-to: Wish List API (VULN-A through VULN-L Security Assessment)"
 category: product
 tags: [wishlist, crud, idor, security-assessment]
 difficulty: advanced
 related: [wishlist-management, media-watchlist]
 ---
 
-# How-to: Wish List API (VULN-A~L Security Assessment)
+# How-to: Wish List API (VULN-A through VULN-L Security Assessment)
 
 This guide demonstrates a personal wish list API with full CRUD, admin override, and security hardening covering selected checks from VULN-A through VULN-L.
 
-## Pattern Overview
+## Overview
 
 - Users manage private wish lists via `POST /wishes`, `GET /wishes/{id}`, `PATCH /wishes/{id}`, `DELETE /wishes/{id}`.
 - `GET /users/{userId}/wishes` lists a user's wishes (owner or admin only).
@@ -118,7 +118,7 @@ $f = $body['fulfilled'];
 if (!is_bool($f)) { return 422; }
 ```
 
-## Routes
+## Endpoints
 
 ```
 POST   /wishes                 Create a wish (X-User-Id required)
@@ -128,7 +128,7 @@ DELETE /wishes/{id}            Delete wish (owner or admin)
 GET    /users/{userId}/wishes  List user's wishes (owner or admin)
 ```
 
-## Validation Summary
+## Validation Rules
 
 | Field | Rule |
 |---|---|
@@ -139,7 +139,7 @@ GET    /users/{userId}/wishes  List user's wishes (owner or admin)
 | `fulfilled` | Boolean only (not 1/0) on PATCH |
 | `{id}` path | `ctype_digit`, max 18 chars, >0; else 404 |
 
-## See Also
+## Related
 
 - FT207 source: `../NENE2-FT/wishlistlog/`
 - Related: `docs/howto/booking-resource.md` (FT201, also VULN)

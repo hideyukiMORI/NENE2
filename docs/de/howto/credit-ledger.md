@@ -2,11 +2,11 @@
 
 > **FT-Referenz**: FT234 (`NENE2-FT/creditslog`) — Credit-Ledger-API
 
-Diese Anleitung demonstriert ein Append-only-Credit-Ledger, bei dem Guthaben nie direkt gespeichert wird — es wird zum Abfragezeitpunkt als `SUM(amount * direction)` berechnet. Es unterstützt das Verdienen von Credits, das Ausgeben von Credits mit Überziehungsschutz, idempotentes Verdienen über einen Unique Key und einen filterbaren Transaktionsverlauf.
+Diese Anleitung demonstriert ein Append-only-Credit-Ledger, bei dem Guthaben nie direkt gespeichert wird — es wird zum Abfragezeitpunkt als `SUM(amount * direction)` berechnet. Es unterstützt das Verdienen von Credits, das Ausgeben von Credits mit Überziehungsschutz, idempotentes Verdienen über einen Unique-Key und einen filterbaren Transaktionsverlauf.
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |---------|------|--------------|
@@ -39,11 +39,11 @@ Vorteile des `direction`-Spalten-Musters:
 - `CHECK(amount > 0)` erzwingt, dass der Rohbetrag immer positiv ist — keine versehentlichen Doppel-Negations-Bugs beim Einfügen.
 - `CHECK(direction IN (1, -1))` beschränkt den Multiplikator auf zwei gültige Werte.
 - Die Guthabenformel ist einheitlich: `SUM(amount * direction)` — keine bedingte Verzweigung in der Aggregation.
-- Ein `adjust`-Typ ist für manuelle Korrekturen verfügbar (z.B. Rückerstattungen, Gutschriften durch Admins) in beide Richtungen.
+- Ein `adjust`-Typ ist für manuelle Korrekturen verfügbar (z. B. Rückerstattungen, Gutschriften durch Admins) in beide Richtungen.
 
 ---
 
-## Guthabenberechnung
+## Saldoberechnung
 
 Das Guthaben wird zum Lesezeitpunkt berechnet — es wird nie eine `balance`-Spalte aktualisiert:
 
@@ -61,7 +61,7 @@ public function balance(string $userId): int
 
 `COALESCE(..., 0)` behandelt den Fall, dass ein Benutzer keine Transaktionen hat — `SUM` über eine leere Menge gibt in SQL `NULL` zurück, das ohnehin zu `0` gecastet werden würde, aber `COALESCE` macht die Absicht explizit.
 
-Der Index auf `user_id` stellt sicher, dass die `SUM`-Aggregation nur die Zeilen dieses Benutzers scannt. Für große Ledger ist eine gecachte Guthabenspalte mit optimistischem Sperren oder Event-Sourcing-Snapshots eine Überlegung wert (siehe `add-optimistic-locking.md`).
+Der Index auf `user_id` stellt sicher, dass die `SUM`-Aggregation nur die Zeilen dieses Benutzers scannt. Für große Ledger ist eine gecachte Guthabenspalte mit optimistischem Locking oder Event-Sourcing-Snapshots eine Überlegung wert (siehe `add-optimistic-locking.md`).
 
 ---
 
@@ -177,7 +177,7 @@ private function transactions(ServerRequestInterface $request): ResponseInterfac
 }
 ```
 
-`?type=earn` oder `?type=spend` schränkt die Liste ein. Für den Typwert wird keine Validierung durchgeführt — ein unbekannter Typ (z.B. `?type=refund`) gibt eine leere Liste statt eines Fehlers zurück, was für einen Filterparameter akzeptabel ist.
+`?type=earn` oder `?type=spend` schränkt die Liste ein. Für den Typwert wird keine Validierung durchgeführt — ein unbekannter Typ (z. B. `?type=refund`) gibt eine leere Liste statt eines Fehlers zurück, was für einen Filterparameter akzeptabel ist.
 
 ---
 

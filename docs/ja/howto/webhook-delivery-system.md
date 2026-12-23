@@ -1,6 +1,6 @@
 # ハウツー: Webhook 配信システム
 
-> **FT リファレンス**: FT308 (`NENE2-FT/webhookdeliverylog`) — Webhook 配信システム: UrlValidator による SSRF 保護（HTTPS のみ、プライベート IP ブロックリスト、CRLF インジェクション防止）、タイムスタンプを署名対象に含む HMAC-SHA256 署名、SHA-256 ハッシュとして保存されるシークレット（平文なし）、GET レスポンスでシークレットを返さない、非アクティブエンドポイントの配信スキップ、イベントタイプの分離、ATK-01〜12 すべて BLOCKED、31 テスト / 47 アサーション PASS。
+> **FT リファレンス**: FT308 (`NENE2-FT/webhookdeliverylog`) — Webhook 配信システム: UrlValidator による SSRF 防止（HTTPS のみ、プライベート IP ブロックリスト、CRLF インジェクション防止）、タイムスタンプを署名対象に含む HMAC-SHA256 署名、SHA-256 ハッシュとして保存されるシークレット（平文なし）、GET レスポンスでシークレットを返さない、非アクティブエンドポイントの配信スキップ、イベントタイプの分離、ATK-01〜ATK-12 すべて BLOCKED、31 テスト / 47 アサーション PASS。
 
 このガイドでは、Webhook シークレットを保護し、URL を検証して SSRF 攻撃を防ぎ、ペイロードにタイムスタンプ付きで署名してリプレイ攻撃を防ぐ Webhook 配信システムの構築方法を説明します。
 
@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS webhook_deliveries (
 
 `secret_hash` は生のシークレットの SHA-256 ハッシュを保存します — シークレット自体は保存しません。`active` フラグを使うと、配信履歴を削除せずにエンドポイントを無効化できます。
 
-## SSRF 保護 — UrlValidator
+## SSRF 防止 — UrlValidator
 
 ```php
 final class UrlValidator
@@ -282,7 +282,7 @@ UrlValidator が、上記でテストしたすべての SSRF ベクターをブ�
 
 | アンチパターン | リスク |
 |---|---|
-| 生の Webhook シークレットを DB に保存する | DB 侵害ですべてのシークレットが露出する; SHA-256 ハッシュは一方向 |
+| 生の Webhook シークレットを DB に保存する | DB 侵害ですべてのシークレットが露出する。SHA-256 ハッシュは一方向 |
 | GET レスポンスでシークレットを返す | 管理者 API の漏洩ですべての Webhook シークレットが露出する |
 | ボディのみの HMAC（タイムスタンプなし） | リプレイ攻撃: キャプチャされた署名が無期限に再利用される |
 | `http://` Webhook URL を許可する | Webhook ペイロードの通信傍受 |

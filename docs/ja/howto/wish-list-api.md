@@ -1,13 +1,13 @@
-# ハウツー: ウィッシュリスト API（VULN-A〜L セキュリティアセスメント）
+# ハウツー: ウィッシュリスト API（VULN-A〜VULN-L セキュリティアセスメント）
 
 このガイドでは、フル CRUD、管理者オーバーライド、VULN-A から VULN-L のうち選択したチェックをカバーするセキュリティ強化を備えたパーソナルウィッシュリスト API の例を示します。
 
-## パターン概要
+## 概要
 
 - ユーザーは `POST /wishes`、`GET /wishes/{id}`、`PATCH /wishes/{id}`、`DELETE /wishes/{id}` を通じてプライベートウィッシュリストを管理します。
-- `GET /users/{userId}/wishes` はユーザーのウィッシュを一覧表示します（オーナーまたは管理者のみ）。
-- IDOR: 非オーナーはリソースの存在を明かさないために常に 404（403 ではなく）を受け取ります。
-- 管理者は `X-Admin-Key` ヘッダーで識別されます。キーが空の場合はフェイルクローズドです。
+- `GET /users/{userId}/wishes` はユーザーのウィッシュを一覧表示します（所有者または管理者のみ）。
+- IDOR: 所有者以外はリソースの存在を明かさないために常に 404（403 ではなく）を受け取ります。
+- 管理者は `X-Admin-Key` ヘッダーで識別されます。キーが空の場合はフェイルクローズです。
 
 ## スキーマ
 
@@ -37,7 +37,7 @@ $this->pdo->prepare(
 
 ## VULN-B: マスアサインメント
 
-`update()` ハンドラーは更新を許可するフィールドのリスト（allowlist）を明示的に定義しています。クライアントが送信した `user_id`、`created_at`、`id` などのフィールドはサイレントに無視されます:
+`update()` ハンドラーは更新を許可するフィールドのリスト（許可リスト）を明示的に定義しています。クライアントが送信した `user_id`、`created_at`、`id` などのフィールドは黙って無視されます:
 
 ```php
 $allowed = ['title', 'url', 'priority', 'fulfilled'];
@@ -48,7 +48,7 @@ foreach ($allowed as $field) {
 
 ## VULN-C: IDOR
 
-非オーナーによる読み取り、更新、削除はリソースの存在を隠すために 404（403 ではなく）を返します:
+所有者以外による読み取り、更新、削除はリソースの存在を隠すために 404（403 ではなく）を返します:
 
 ```php
 if (!$isAdmin && (int) $wish['user_id'] !== $uid) {
@@ -64,9 +64,9 @@ if (!$isAdmin && $callerUid !== $targetUid) {
 }
 ```
 
-## VULN-D: 管理者フェイルクローズド
+## VULN-D: 管理者フェイルクローズ
 
-空の `adminKey` は管理者権限を付与しません。このガードがないと、管理者キーが未設定のデプロイメントでは、`X-Admin-Key: ` ヘッダーの欠落や空の値が有効として扱われてしまいます:
+空の `adminKey` は管理者権限を付与しません。このガードがないと、管理者キーが未設定のデプロイでは、`X-Admin-Key: ` ヘッダーの欠落や空の値が有効として扱われてしまいます:
 
 ```php
 private function isAdmin(ServerRequestInterface $req): bool
@@ -110,28 +110,28 @@ $f = $body['fulfilled'];
 if (!is_bool($f)) { return 422; }
 ```
 
-## ルート
+## エンドポイント
 
 ```
 POST   /wishes                 ウィッシュを作成する（X-User-Id 必須）
-GET    /wishes/{id}            ID でウィッシュを取得する（オーナーまたは管理者）
-PATCH  /wishes/{id}            ウィッシュフィールドを更新する（オーナーのみ）
-DELETE /wishes/{id}            ウィッシュを削除する（オーナーまたは管理者）
-GET    /users/{userId}/wishes  ユーザーのウィッシュを一覧表示する（オーナーまたは管理者）
+GET    /wishes/{id}            ID でウィッシュを取得する（所有者または管理者）
+PATCH  /wishes/{id}            ウィッシュフィールドを更新する（所有者のみ）
+DELETE /wishes/{id}            ウィッシュを削除する（所有者または管理者）
+GET    /users/{userId}/wishes  ユーザーのウィッシュを一覧表示する（所有者または管理者）
 ```
 
-## バリデーションサマリー
+## バリデーションルール
 
 | フィールド | ルール |
 |---|---|
-| `X-User-Id` | POST/PATCH で必須; `ctype_digit`、>0 |
+| `X-User-Id` | POST/PATCH で必須。`ctype_digit`、>0 |
 | `title` | 空でない、最大 200 文字 |
 | `url` | オプション、最大 500 文字 |
-| `priority` | 整数 0〜100（文字列/浮動小数点数ではない）; デフォルト 0 |
+| `priority` | 整数 0〜100（文字列/浮動小数点数ではない）。デフォルト 0 |
 | `fulfilled` | PATCH では真偽値のみ（1/0 は不可） |
-| `{id}` パス | `ctype_digit`、最大 18 文字、>0; そうでなければ 404 |
+| `{id}` パス | `ctype_digit`、最大 18 文字、>0。そうでなければ 404 |
 
-## 参照
+## 関連
 
 - FT207 ソース: `../NENE2-FT/wishlistlog/`
 - 関連: `docs/howto/booking-resource.md`（FT201、VULN も含む）

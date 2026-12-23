@@ -195,7 +195,7 @@ src/Article/
 
 ---
 
-## See Also
+## Related howtos
 
 - [Soft Delete](./soft-delete.md) — combining slug history with soft-deleted records
 - [Content Versioning](./content-versioning.md) — version history alongside slug history

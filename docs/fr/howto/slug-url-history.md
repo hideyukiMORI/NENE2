@@ -1,6 +1,6 @@
 # How-to : Gestion des slugs d'URL avec historique
 
-> **Référence FT** : FT339 (`NENE2-FT/sluglog`) — Slugs générés automatiquement à partir des titres, compteur de collision, historique des slugs pour les redirections 301 des anciens slugs, remplacement explicite du slug, évaluation de vulnérabilité, 17 tests / 50+ assertions PASS.
+> **Référence FT** : FT339 (`NENE2-FT/sluglog`) — Slugs générés automatiquement à partir des titres, compteur de collision, historique des slugs pour les redirections 301 des anciens slugs, remplacement explicite du slug, évaluation des vulnérabilités, 17 tests / 50+ assertions PASS.
 
 Ce guide montre comment générer des slugs d'URL propres à partir des titres de contenu, gérer les collisions avec des suffixes séquentiels, conserver les anciens slugs dans une table d'historique pour des redirections permanentes, et se prémunir contre les vecteurs d'attaque courants.
 
@@ -33,7 +33,7 @@ CREATE TABLE slug_history (
 | `GET` | `/articles/by-slug/{slug}` | Obtenir par slug actuel ou ancien |
 | `GET` | `/articles/{id}/slug-history` | Lister l'historique des slugs |
 
-## Génération de slug
+## Génération du slug
 
 ### `SlugHelper::fromTitle()`
 
@@ -62,7 +62,7 @@ public static function fromTitle(string $title): string
 }
 ```
 
-### Résolution de collision
+### Résolution des collisions
 
 ```php
 POST /articles  {"title": "Hello", "body": "..."}  → 201  {"slug": "hello"}
@@ -177,7 +177,7 @@ Les entrées d'historique ne s'accumulent que lorsque le slug change réellement
 
 ---
 
-## Évaluation de vulnérabilité
+## Évaluation des vulnérabilités
 
 ### V-01 — Path Traversal via slug ✅ SAFE
 
@@ -196,7 +196,7 @@ Les entrées d'historique ne s'accumulent que lorsque le slug change réellement
 ### V-03 — Énumération de slugs (découverte par force brute) ⚠️ EXPOSED
 
 **Risque** : L'attaquant essaie un à un les slugs courants (`/articles/by-slug/admin`, `/articles/by-slug/secret-doc`) pour découvrir des articles privés.
-**Constat** : EXPOSED — Les slugs sont des dérivations prévisibles de titres lisibles par l'homme. Aucune limitation de débit ni authentification n'est appliquée sur `GET /articles/by-slug/{slug}`. Atténuation : exiger l'authentification pour le contenu privé ; ajouter une limitation de débit par IP ; envisager des IDs opaques pour les ressources sensibles.
+**Constat** : EXPOSED — Les slugs sont des dérivations prévisibles de titres lisibles par l'homme. Aucune limitation de débit ni authentification n'est appliquée sur `GET /articles/by-slug/{slug}`. Atténuation : exiger l'authentification pour le contenu privé ; ajouter une limitation de débit par IP ; envisager des ID opaques pour les ressources sensibles.
 
 ---
 

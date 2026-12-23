@@ -2,13 +2,13 @@
 
 このガイドでは、管理者が特定のユーザー宛てに通知を送り、ユーザーがそれを一覧表示・既読化・削除できる通知キューを実証します。
 
-## パターン概要
+## 概要
 
 - 管理者は `POST /notifications`（管理者専用）で特定ユーザーに通知を送ります。
 - ユーザーは `GET`、`POST /read`、`DELETE` で自分の通知を受信・管理します。
 - `unread_count` はすべての一覧レスポンスで返されます。
 - `?unread=1` を指定すると、未読の通知だけを返します。
-- 既読マークはべき等です（既読の通知に対しても、エラーではなく 200 を返します）。
+- 既読マークは冪等です（既読の通知に対しても、エラーではなく 200 を返します）。
 
 ## スキーマ
 
@@ -33,7 +33,7 @@ private const array ALLOWED_TYPES = ['info', 'warning', 'error', 'success'];
 
 不明なタイプは 422 を返します。バリデーションなしで type に自由形式テキストフィールドを使用しないでください。
 
-## べき等な既読マーク
+## 冪等な既読マーク
 
 ```php
 public function markRead(int $id, int $userId): bool
@@ -43,7 +43,7 @@ public function markRead(int $id, int $userId): bool
         return false;
     }
     if ((int) $notif['is_read'] === 1) {
-        return true;  // 既に既読 — べき等、成功を返す
+        return true;  // すでに既読 — 冪等、成功を返す
     }
     $this->pdo->prepare(
         'UPDATE notifications SET is_read = 1, read_at = :now WHERE id = :id'
@@ -90,7 +90,7 @@ private function send(ServerRequestInterface $req): ResponseInterface
 
 対象 `user_id` はリクエストボディで指定し、`is_int() && >= 1` としてバリデーションします。
 
-## バリデーションサマリー
+## バリデーションルール
 
 | フィールド | ルール |
 |---|---|
@@ -98,15 +98,15 @@ private function send(ServerRequestInterface $req): ResponseInterface
 | `type` ボディ | info、warning、error、success のいずれか |
 | `title` ボディ | 空でない、最大 200 文字 |
 | `X-User-Id` ヘッダー | 読み取り/削除に必須。`ctype_digit`、> 0 |
-| `X-Admin-Key` ヘッダー | 送信に必須。空の場合はフェイルクローズド |
+| `X-Admin-Key` ヘッダー | 送信に必須。空の場合はフェイルクローズ |
 
-## ルート
+## エンドポイント
 
 ```
 POST   /notifications                  通知を送信する（管理者のみ）
-GET    /users/{userId}/notifications   通知を一覧表示する（オーナーまたは管理者）
-POST   /notifications/{id}/read        既読にする（オーナーのみ）
-DELETE /notifications/{id}             通知を削除する（オーナーまたは管理者）
+GET    /users/{userId}/notifications   通知を一覧表示する（所有者または管理者）
+POST   /notifications/{id}/read        既読にする（所有者のみ）
+DELETE /notifications/{id}             通知を削除する（所有者または管理者）
 ```
 
 ## 関連

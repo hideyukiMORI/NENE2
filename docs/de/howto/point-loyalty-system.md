@@ -1,6 +1,6 @@
 # Punkte-Loyalitätssystem
 
-Implementierungsanleitung für ein Loyalitätssystem mit Punktevergabe, -verbrauch, Saldoverwaltung und Admin-Anpassung.
+Implementierungsleitfaden für ein Loyalitätssystem mit Punktevergabe, -verbrauch, Saldoverwaltung und Admin-Anpassung.
 Erklärt idempotente Transaktionen (reference_id), Saldo-Untergrenzenschutz und Admin-RBAC.
 
 ## Übersicht
@@ -16,12 +16,12 @@ Erklärt idempotente Transaktionen (reference_id), Saldo-Untergrenzenschutz und 
 | Methode | Pfad | Beschreibung | Berechtigung |
 |---|---|---|---|
 | `GET` | `/users/{userId}/points` | Saldo abrufen | Eigentümer oder Admin |
-| `GET` | `/users/{userId}/points/history` | Historie abrufen | Eigentümer oder Admin |
+| `GET` | `/users/{userId}/points/history` | Verlauf abrufen | Eigentümer oder Admin |
 | `POST` | `/users/{userId}/points/earn` | Punkte vergeben | Eigentümer oder Admin |
 | `POST` | `/users/{userId}/points/spend` | Punkte ausgeben | Eigentümer oder Admin |
 | `POST` | `/users/{userId}/points/adjust` | Punkte anpassen | Nur Admin |
 
-## Datenbankdesign
+## Schema
 
 ```sql
 CREATE TABLE point_transactions (
@@ -54,7 +54,7 @@ public function getBalance(int $userId): int
 ```
 
 Das `balance_after` der neuesten Transaktion ist der aktuelle Saldo.
-Da keine separate Saldotabelle gepflegt wird, ist die Transaktionshistorie die Single Source of Truth (SSOT).
+Da keine separate Saldotabelle gepflegt wird, ist der Transaktionsverlauf die Single Source of Truth (SSOT).
 
 ## Idempotente Transaktionen (reference_id)
 
@@ -117,7 +117,7 @@ Das verhindert Angriffe, bei denen in einer einzigen Transaktion große Mengen v
 
 ## Zugangskontrolle
 
-Der eigene Saldo und die eigene Historie können nur vom Eigentümer eingesehen werden. Admins können die Daten aller Benutzer einsehen und verwalten.
+Der eigene Saldo und der eigene Verlauf können nur vom Eigentümer eingesehen werden. Admins können die Daten aller Benutzer einsehen und verwalten.
 
 ```php
 if ($targetUserId !== $actorId && !$this->isAdmin($request)) {
@@ -127,7 +127,7 @@ if ($targetUserId !== $actorId && !$this->isAdmin($request)) {
 
 Earn/Spend können nur auf eigene Punkte angewendet werden (man kann die Punkte anderer Benutzer nicht selbst erhöhen).
 
-## Antwort-Beispiele
+## Beispielantworten
 
 ### POST /users/2/points/earn
 ```json

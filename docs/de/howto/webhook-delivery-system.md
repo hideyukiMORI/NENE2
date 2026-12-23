@@ -1,8 +1,8 @@
 # How-to: Webhook-Zustellungssystem
 
-> **FT-Referenz**: FT308 (`NENE2-FT/webhookdeliverylog`) — Webhook-Zustellungssystem: SSRF-Schutz via UrlValidator (nur HTTPS, Blocklist für private IPs, CRLF-Injection-Prävention), HMAC-SHA256-Signatur mit Timestamp-Bindung, Secret als SHA-256-Hash gespeichert (niemals Klartext), Secret nicht in GET-Antworten zurückgegeben, deaktivierte Endpunkte überspringen Zustellung, Event-Typ-Isolation, ATK-01 bis ATK-12 alle BLOCKED, 31 Tests / 47 Assertions PASS.
+> **FT-Referenz**: FT308 (`NENE2-FT/webhookdeliverylog`) — Webhook-Zustellungssystem: SSRF-Schutz via UrlValidator (nur HTTPS, Blocklist für private IPs, CRLF-Injection-Prävention), HMAC-SHA256-Signatur mit Zeitstempel-Bindung, Secret als SHA-256-Hash gespeichert (niemals Klartext), Secret nicht in GET-Antworten zurückgegeben, deaktivierte Endpunkte überspringen Zustellung, Event-Typ-Isolation, ATK-01 bis ATK-12 alle BLOCKED, 31 Tests / 47 Assertions PASS.
 
-Diese Anleitung zeigt, wie ein Webhook-Zustellungssystem aufgebaut wird, bei dem Webhook-Secrets geschützt sind, URLs gegen SSRF-Angriffe validiert werden und Payloads mit Timestamps signiert werden, um Replay-Angriffe zu verhindern.
+Diese Anleitung zeigt, wie ein Webhook-Zustellungssystem aufgebaut wird, bei dem Webhook-Secrets geschützt sind, URLs gegen SSRF-Angriffe validiert werden und Payloads mit Zeitstempeln signiert werden, um Replay-Angriffe zu verhindern.
 
 ## Schema
 
@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS webhook_deliveries (
 );
 ```
 
-`secret_hash` speichert den SHA-256-Hash des rohen Secrets — niemals das Secret selbst. Das `active`-Flag ermöglicht es, einen Endpunkt zu deaktivieren, ohne die Zustellungshistorie zu löschen.
+`secret_hash` speichert den SHA-256-Hash des rohen Secrets — niemals das Secret selbst. Das `active`-Flag ermöglicht es, einen Endpunkt zu deaktivieren, ohne den Zustellungsverlauf zu löschen.
 
 ## SSRF-Schutz — UrlValidator
 
@@ -95,7 +95,7 @@ Die Validierung blockiert:
 4. **Private Bereiche** — `10.x`, `172.16-31.x`, `192.168.x`, `0.0.0.0`
 5. **Interne TLDs** — `.local`, `.internal`, `.test`, `.example`
 
-## Webhook-Signierung — HMAC-SHA256 + Timestamp
+## Webhook-Signierung — HMAC-SHA256 + Zeitstempel
 
 ```php
 final class WebhookSigner
@@ -114,7 +114,7 @@ final class WebhookSigner
 }
 ```
 
-Das Signaturformat `sha256=<hex>` ist dasselbe Muster wie bei GitHub-Webhooks. Der **Timestamp ist im signierten Inhalt enthalten** (`timestamp.body`) — damit können Empfänger Replay-Angriffe verhindern: Wenn sie alte Timestamps ablehnen, kann eine zum Zeitpunkt T abgefangene Signatur zum Zeitpunkt T+1h nicht erneut verwendet werden.
+Das Signaturformat `sha256=<hex>` ist dasselbe Muster wie bei GitHub-Webhooks. Der **Zeitstempel ist im signierten Inhalt enthalten** (`timestamp.body`) — damit können Empfänger Replay-Angriffe verhindern: Wenn sie alte Zeitstempel ablehnen, kann eine zum Zeitpunkt T abgefangene Signatur zum Zeitpunkt T+1h nicht erneut verwendet werden.
 
 ## Secret-Speicherung — Hash, niemals Klartext
 
@@ -155,7 +155,7 @@ if (!(bool) $endpoint['active']) {
 }
 ```
 
-Deaktivierte Endpunkte erhalten keine neuen Zustellungen. So lässt sich ein Webhook deaktivieren, ohne den Endpunkt oder seine Zustellungshistorie zu löschen.
+Deaktivierte Endpunkte erhalten keine neuen Zustellungen. So lässt sich ein Webhook deaktivieren, ohne den Endpunkt oder seinen Zustellungsverlauf zu löschen.
 
 ## Event-Typ-Isolation
 
@@ -228,7 +228,7 @@ Ein Endpunkt, der `order.created` abonniert, empfängt keine `order.cancelled`-E
 
 ---
 
-### ATK-09 — Secret-Leak via GET-Endpoint 🚫 BLOCKED
+### ATK-09 — Secret-Leak via GET-Endpunkt 🚫 BLOCKED
 
 **Angriff**: `GET /endpoints/{id}`, um das gespeicherte Secret abzurufen.
 **Ergebnis**: BLOCKED — GET-Antwort lässt `secret`- und `secret_hash`-Felder vollständig weg.
@@ -237,7 +237,7 @@ Ein Endpunkt, der `order.created` abonniert, empfängt keine `order.cancelled`-E
 
 ### ATK-10 — Secret-Leak via Dispatch-Antwort 🚫 BLOCKED
 
-**Angriff**: Dispatch-Antwort-Body auf Secret-Material untersuchen.
+**Angriff**: Dispatch-Response-Body auf Secret-Material untersuchen.
 **Ergebnis**: BLOCKED — Dispatch-Antwort enthält nur Zustellungs-Metadaten, keine Secret-Felder.
 
 ---
@@ -245,7 +245,7 @@ Ein Endpunkt, der `order.created` abonniert, empfängt keine `order.cancelled`-E
 ### ATK-11 — Replay-Angriff (erfasste Signatur) 🚫 BLOCKED
 
 **Angriff**: Signierten Webhook erfassen und später mit derselben Signatur erneut senden.
-**Ergebnis**: BLOCKED — Signatur ist `HMAC(timestamp.body, secret)`. Der Timestamp ist signiert, daher kann ein Angreifer ihn nicht erneuern, und ein Empfänger, der alte Timestamps ablehnt, weist den Replay zurück.
+**Ergebnis**: BLOCKED — Signatur ist `HMAC(timestamp.body, secret)`. Der Zeitstempel ist signiert, daher kann ein Angreifer ihn nicht erneuern, und ein Empfänger, der alte Zeitstempel ablehnt, weist den Replay zurück.
 
 ---
 
@@ -274,17 +274,17 @@ Ein Endpunkt, der `order.created` abonniert, empfängt keine `order.cancelled`-E
 | ATK-12 | Gefälschte Signatur | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
-UrlValidator blockiert alle oben getesteten SSRF-Vektoren. Ein Timestamp-gebundener HMAC ermöglicht es Empfängern, Replays abzulehnen. Secret als Hash gespeichert, nach Erstellung nicht mehr zurückgegeben.
+UrlValidator blockiert alle oben getesteten SSRF-Vektoren. Ein Zeitstempel-gebundener HMAC ermöglicht es Empfängern, Replays abzulehnen. Secret als Hash gespeichert, nach Erstellung nicht mehr zurückgegeben.
 
 ---
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |-------------|--------|
 | Rohes Webhook-Secret in DB speichern | DB-Sicherheitsverletzung legt alle Secrets offen; ein SHA-256-Hash ist nicht umkehrbar |
 | Secret in GET-Antwort zurückgeben | Jedes Admin-API-Leak enthüllt alle Webhook-Secrets |
-| HMAC nur über Body (kein Timestamp) | Replay-Angriff: erfasste Signatur unbegrenzt wiederverwendbar |
+| HMAC nur über Body (kein Zeitstempel) | Replay-Angriff: erfasste Signatur unbegrenzt wiederverwendbar |
 | `http://`-Webhook-URLs erlauben | Abhören von Webhook-Payloads im Netzwerkverkehr |
 | Keine SSRF-Validierung der URL | Webhook-System wird zum Sondieren des internen Netzwerks missbraucht |
 | `127.x`, `10.x` in Webhook-URL erlauben | Server sendet Anfragen an seine eigenen internen Dienste |

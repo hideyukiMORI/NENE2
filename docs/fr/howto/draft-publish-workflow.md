@@ -38,12 +38,12 @@ draft ──(POST /publish)──▶ published ──(POST /archive)──▶ ar
 | archived → quoi que ce soit | ❌ non autorisé | — |
 
 ```php
-// Gestionnaire de publication
+// Handler de publication
 if ($article['status'] !== 'draft') {
     return $this->responseFactory->create(['error' => 'only draft articles can be published'], 422);
 }
 
-// Gestionnaire d'archivage
+// Handler d'archivage
 if ($article['status'] !== 'published') {
     return $this->responseFactory->create(['error' => 'only published articles can be archived'], 422);
 }
@@ -85,7 +85,7 @@ Les articles non publiés (brouillon ou archivé) retournent 404 aux non-auteurs
 ## Impossible de modifier les articles publiés
 
 ```php
-// Gestionnaire de mise à jour — seuls les brouillons sont modifiables
+// Handler de mise à jour — seuls les brouillons sont modifiables
 if ($article['status'] !== 'draft') {
     return $this->responseFactory->create(['error' => 'only draft articles can be edited'], 422);
 }

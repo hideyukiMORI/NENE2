@@ -112,9 +112,9 @@ Die `WHERE version = ?`-Klausel in der UPDATE-Abfrage ist der atomare Guard gege
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | PUT ohne `version`-Feld akzeptieren | Verlorene Updates: letztes Schreiben gewinnt stillschweigend |
 | 200 bei veralteter Version zurückgeben | Stillschweigendes Überschreiben gleichzeitiger Änderungen |
-| Version nur im Anwendungscode prüfen (nicht in WHERE-Klausel) | Race Condition zwischen Lesen und Schreiben |
+| Version nur im Anwendungscode prüfen (nicht in WHERE-Klausel) | Race-Condition zwischen Lesen und Schreiben |
 | `current_version` nicht in 409-Antwort einschließen | Client muss zur Wiederherstellung erneut ein GET ausführen; für einen schnelleren Neuversuch mitliefern |

@@ -1,15 +1,15 @@
 # 操作指南：配额管理 API
 
 > **FT 参考**：FT236（`NENE2-FT/quotalog`）——配额管理 API
-> **ATK**：FT236——破解者思维攻击测试（ATK-01 到 ATK-12）
+> **ATK**：FT236——攻击者思维攻击测试（ATK-01 至 ATK-12）
 
 演示配额管理 API：每个用户/资源对都有可配置的配额策略（按小时或按天），使用量在以窗口开始时间为键的独立表中追踪，`consume` 端点负责强制执行限制，超出时返回 `429 Too Many Requests`。`check`（只读）和 `consume`（会修改数据）是独立操作。
 
 ---
 
-## 路由
+## 端点
 
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |--------|------------------------------------------|----------------------------------------------------|
 | `PUT`  | `/quotas/{userId}/{resource}`            | 创建或更新配额策略 |
 | `GET`  | `/quotas/{userId}`                       | 列出用户的所有配额策略 |
@@ -75,7 +75,7 @@ CREATE TABLE IF NOT EXISTS quota_usage (
 
 将策略与使用量分离的优点：
 - 策略跨窗口持久化——无需每个周期重新创建。
-- 使用量行按 `window_start` 自动分区。旧窗口在表中累积；后台作业可以清理。
+- 使用量行按 `window_start` 自动分区。旧窗口在表中累积；后台任务可以清理。
 - 策略上的 `UNIQUE(user_id, resource)` 防止重复配置。
 - 使用量上的 `UNIQUE(user_id, resource, window_start)` 确保每个窗口只有一个计数器。
 
@@ -181,11 +181,11 @@ if ($limitCount < 1) {
 
 ---
 
-## ATK——破解者思维攻击测试（FT236）
+## ATK 评估——攻击者思维攻击测试（FT236）
 
 ### ATK-01 — 无认证
 
-**攻击**：在没有凭证的情况下，为任意用户创建配额策略或消耗配额。
+**攻击**：在没有凭据的情况下，为任意用户创建配额策略或消耗配额。
 
 ```bash
 curl -s -X PUT http://localhost:8200/quotas/user-123/api-calls \
@@ -195,7 +195,7 @@ curl -s -X PUT http://localhost:8200/quotas/user-123/api-calls \
 
 **结果**：`200 OK`——无需令牌。任何人都可以设置或耗尽任意用户的配额。
 
-**结论**：**EXPOSED**（FT236 演示版本有意如此设计）。添加认证；策略管理仅限管理员角色，消耗操作仅限所属用户的令牌。
+**结论**：**EXPOSED**（FT236 演示版本设计如此）。添加认证；策略管理仅限管理员角色，消耗操作仅限所属用户的令牌。
 
 ---
 
@@ -254,7 +254,7 @@ curl -s -X POST http://localhost:8200/quotas/user-ghost/api-calls/consume
 
 **结果**：`findPolicy()` 返回 `null` → `404 Not Found`，带有 Problem Details 响应。
 
-**结论**：🚫 **BLOCKED**——无策略则无法消耗。调用方必须在消耗之前配置策略。
+**结论**：🚫 **BLOCKED**——无策略则无法消耗。调用者必须在消耗之前配置策略。
 
 ---
 
@@ -282,7 +282,7 @@ curl -s -X POST http://localhost:8200/quotas/user-ghost/api-calls/consume
 
 **结果**：`is_int()` 通过（PHP 将其表示为 `int`）；`< 1` 检查通过。值被存储并用于比较，没有问题。不存在上限。
 
-**结论**：⚠️ **EXPOSED**——未对 `limit_count` 设置上限。非常大的限制实际上等同于"无限制"。添加：
+**结论**：⚠️ **EXPOSED**——未对 `limit_count` 设置上限。非常大的限制实际上等同于“无限制”。添加：
 ```php
 if ($limitCount > 1_000_000) {
     $errors[] = ['field' => 'limit_count', 'code' => 'too_large', 'message' => 'limit_count must not exceed 1 000 000.'];
@@ -333,7 +333,7 @@ POST /quotas/user-1/; DROP TABLE quota_usage;--/consume
 curl -s -X POST http://localhost:8200/quotas/target-user/api-calls/reset
 ```
 
-**结果**：`200 OK`——无所有权检查。任何调用方都可以重置任意用户的配额使用量，立即恢复其访问。
+**结果**：`200 OK`——无所有权检查。任何调用者都可以重置任意用户的配额使用量，立即恢复其访问。
 
 **结论**：⚠️ **EXPOSED**——与 ATK-01 根源相同。将 `reset` 限制为仅管理员角色可用。
 
@@ -360,9 +360,9 @@ if (strlen($userId) > 255 || strlen($resource) > 255) {
 
 ### ATK-12 — 通过时钟漂移操纵 `window_start`
 
-**攻击**：如果调用方能够影响 `$now`，就可以移动窗口开始时间，从而人为延长或重启窗口。
+**攻击**：如果调用者能够影响 `$now`，就可以移动窗口开始时间，从而人为延长或重启窗口。
 
-**结果**：`$now` 在控制器内通过 `new \DateTimeImmutable()` 计算——不是用户提供的。调用方无法影响窗口计算。
+**结果**：`$now` 在控制器内通过 `new \DateTimeImmutable()` 计算——不是用户提供的。调用者无法影响窗口计算。
 
 **结论**：🚫 **BLOCKED**——服务器时钟是唯一的时间源。对于有多个节点的分布式系统，应确保所有节点使用 UTC，并通过 NTP 同步时间。
 
@@ -386,16 +386,16 @@ if (strlen($userId) > 255 || strlen($resource) > 255) {
 | ATK-12 | 窗口开始时间操纵 | 🚫 BLOCKED |
 
 **生产前需修复的真实漏洞**：
-1. **ATK-01 / ATK-10** — 添加认证与授权
-2. **ATK-08** — 将 consume 包裹在事务中（使“先检查后递增”成为原子操作）
-3. **ATK-07** — 添加 `limit_count` 的上限
-4. **ATK-11** — 添加路径参数值的长度限制
+1. **ATK-01 / ATK-10**——添加认证与授权
+2. **ATK-08**——将 consume 包裹在事务中（使“先检查后递增”成为原子操作）
+3. **ATK-07**——添加 `limit_count` 的上限
+4. **ATK-11**——添加路径参数值的长度限制
 
 ---
 
-## 相关指南
+## 相关操作指南
 
-- [`rate-limiting.md`](rate-limiting.md) — 中间件级别的限流
-- [`sliding-window-rate-limiter.md`](sliding-window-rate-limiter.md) — 滑动窗口计数器
-- [`api-usage-metering.md`](api-usage-metering.md) — 按 API 密钥的使用量追踪
-- [`credit-ledger.md`](credit-ledger.md) — 类配额系统的贷记/借记模型
+- [`rate-limiting.md`](rate-limiting.md)——中间件级别的限流
+- [`sliding-window-rate-limiter.md`](sliding-window-rate-limiter.md)——滑动窗口计数器
+- [`api-usage-metering.md`](api-usage-metering.md)——按 API 密钥的使用量追踪
+- [`credit-ledger.md`](credit-ledger.md)——类配额系统的贷记/借记模型

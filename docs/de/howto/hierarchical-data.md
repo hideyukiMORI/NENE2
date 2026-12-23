@@ -1,12 +1,12 @@
-# Hierarchische Daten — Selbstreferentieller FK + Materialized Path
+# Hierarchische Daten — Selbstreferenzieller FK + Materialized Path
 
-> **FT-Referenz**: FT171 (`NENE2-FT/hierarchylog`) — Hierarchische Kategorien mit selbstreferentiellem FK und Materialized Path für schnelle Teilbaum-Abfragen.
+> **FT-Referenz**: FT171 (`NENE2-FT/hierarchylog`) — Hierarchische Kategorien mit selbstreferenziellem FK und Materialized Path für schnelle Teilbaum-Abfragen.
 
-Einen Baum von Kategorien (oder jede Hierarchie) in einer einzigen SQL-Tabelle speichern, indem ein **selbstreferentieller Fremdschlüssel** (`parent_id`) und ein **Materialized Path** (`/1/3/7/`) verwendet werden, um schnelle Teilbaum-Abfragen zu ermöglichen.
+Einen Baum von Kategorien (oder jede Hierarchie) in einer einzigen SQL-Tabelle speichern, indem ein **selbstreferenzieller Fremdschlüssel** (`parent_id`) und ein **Materialized Path** (`/1/3/7/`) verwendet werden, um schnelle Teilbaum-Abfragen zu ermöglichen.
 
 ---
 
-## Wann dieses Muster verwenden
+## Wann verwenden
 
 | Verwenden, wenn… | Alternativen in Betracht ziehen, wenn… |
 |---|---|
@@ -16,7 +16,7 @@ Einen Baum von Kategorien (oder jede Hierarchie) in einer einzigen SQL-Tabelle s
 
 ---
 
-## Schema-Design
+## Schema
 
 ```sql
 CREATE TABLE categories (
@@ -127,7 +127,7 @@ foreach ($this->subtree($id) as $desc) {
 
 ---
 
-## Antwortformate
+## Antwortstrukturen
 
 ### Kategorie-Objekt
 
@@ -156,7 +156,7 @@ foreach ($this->subtree($id) as $desc) {
 
 ---
 
-## Domain-Layer-Struktur
+## Struktur der Domänenschicht
 
 ```
 src/Category/
@@ -171,20 +171,20 @@ src/Category/
 
 ---
 
-## Abwägungen vs. Nested Sets / Closure Tables
+## Abwägungen vs. Nested-Sets / Closure-Tables
 
 | Ansatz | Teilbaum-Lesen | Einfügen | Verschieben |
 |--------|----------------|----------|-------------|
 | **Materialized Path** (diese Anleitung) | Schnell (`LIKE`) | O(1) | O(Teilbaum-Größe) |
-| Closure Table | Schnell (Join) | O(Vorfahren) | O(Teilbaum × Vorfahren) |
-| Nested Sets | Schnell (`BETWEEN`) | O(Tabelle) | O(Tabelle) |
+| Closure-Table | Schnell (Join) | O(Vorfahren) | O(Teilbaum × Vorfahren) |
+| Nested-Sets | Schnell (`BETWEEN`) | O(Tabelle) | O(Tabelle) |
 
-Materialized Path ist die beste Wahl für tiefenbegrenzte Bäume, bei denen Verschiebungen selten sind. Closure Table verwenden, wenn Vorfahren-Abfragen allein über den Index laufen müssen.
+Materialized Path ist die beste Wahl für tiefenbegrenzte Bäume, bei denen Verschiebungen selten sind. Closure-Table verwenden, wenn Vorfahren-Abfragen allein über den Index laufen müssen.
 
 ---
 
-## Siehe auch
+## Verwandte Anleitungen
 
-- [Datenbankgestützten Endpunkt hinzufügen](./add-database-endpoint.md)
+- [Datenbankendpunkt hinzufügen](./add-database-endpoint.md)
 - [Paginierung hinzufügen](./add-pagination.md)
 - [Soft Delete](./soft-delete.md)

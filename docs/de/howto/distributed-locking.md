@@ -31,7 +31,7 @@ public function acquire(string $resource, string $owner, string $expiresAt, stri
     $existing = $this->findByResource($resource);
 
     if ($existing === null) {
-        // Keine Sperre — INSERT (bei einer Race Condition löst der UNIQUE-Constraint hier eine Exception aus; abfangen und null zurückgeben)
+        // Keine Sperre — INSERT (bei einer Race-Condition löst der UNIQUE-Constraint hier eine Exception aus; abfangen und null zurückgeben)
         $this->executor->execute(
             'INSERT INTO distributed_locks (resource, owner, expires_at, acquired_at) VALUES (?, ?, ?, ?)',
             [$resource, $owner, $expiresAt, $now],
@@ -99,7 +99,7 @@ Das bedeutet: `GET /locks/{resource}` gibt 404 für abgelaufene Sperren zurück 
 ## Designentscheidungen
 
 **Warum nicht Redis SETNX?**
-Redis bietet atomares SETNX mit TTL in einem einzigen Befehl und ist der Produktionsstandard für Sperren mit hohem Durchsatz. DB-gestützte Sperren sind einfacher zu deployen (kein zusätzlicher Dienst), konsistent mit Ihren übrigen Transaktionsdaten und ausreichend für Szenarien mit geringer bis mittlerer Konkurrenz um Sperren (Hintergrundjobs, Berichtserstellung, Batch-Verarbeitung).
+Redis bietet atomares SETNX mit TTL in einem einzigen Befehl und ist der Produktionsstandard für Sperren mit hohem Durchsatz. DB-gestützte Sperren sind einfacher zu deployen (kein zusätzlicher Dienst), konsistent mit Ihren übrigen Transaktionsdaten und ausreichend für Szenarien mit geringer bis mittlerer Konkurrenz um Sperren (Hintergrund-Jobs, Berichtserstellung, Batch-Verarbeitung).
 
 **Warum nicht DELETE+INSERT beim erneuten Erwerb?**
 UPDATE bewahrt die Zeilen-ID und ist atomar. DELETE+INSERT würde ein kurzes Zeitfenster erzeugen, in dem keine Sperrzeile existiert, was einem gleichzeitigen Prozess ermöglicht, INSERT auszuführen und die Sperre zu stehlen.
@@ -107,5 +107,5 @@ UPDATE bewahrt die Zeilen-ID und ist atomar. DELETE+INSERT würde ein kurzes Zei
 **Warum `acquired_at` von `expires_at` trennen?**
 `acquired_at` ist der Zeitpunkt, zu dem die Eigentümerschaft zuletzt begründet wurde (nützlich für Audits). `expires_at` ändert sich bei der Erneuerung. Sie getrennt zu halten vermeidet Mehrdeutigkeit.
 
-**Nicht-blockierend per Design**
+**Nicht blockierend per Design**
 Der Sperr-Endpunkt antwortet sofort mit `acquired: false`, anstatt zu blockieren, bis die Sperre verfügbar ist. Aufrufer implementieren ihre eigene Wiederholungsstrategie (exponentielles Backoff, Dead-Letter-Queue usw.) basierend auf ihren Timeout-Anforderungen.

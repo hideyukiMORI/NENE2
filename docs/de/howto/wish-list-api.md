@@ -1,8 +1,8 @@
-# Wunschlisten-API (VULN-A~L-Sicherheitsbewertung)
+# Wunschlisten-API (Sicherheitsbewertung VULN-A bis VULN-L)
 
 Dieser Leitfaden demonstriert eine persönliche Wunschlisten-API mit vollständigem CRUD, Admin-Override und Sicherheitshärtung, die ausgewählte Prüfungen aus VULN-A bis VULN-L abdeckt.
 
-## Muster-Überblick
+## Übersicht
 
 - Benutzer verwalten private Wunschlisten über `POST /wishes`, `GET /wishes/{id}`, `PATCH /wishes/{id}`, `DELETE /wishes/{id}`.
 - `GET /users/{userId}/wishes` listet die Wünsche eines Benutzers auf (nur Eigentümer oder Admin).
@@ -35,7 +35,7 @@ $this->pdo->prepare(
 )->execute([':uid' => $userId, ':title' => $title, ...]);
 ```
 
-## VULN-B: Mass Assignment
+## VULN-B: Mass-Assignment
 
 Der `update()`-Handler verwendet eine explizite Feld-Allowlist. Felder wie `user_id`, `created_at` oder `id`, die vom Client gesendet werden, werden stillschweigend ignoriert:
 
@@ -64,7 +64,7 @@ if (!$isAdmin && $callerUid !== $targetUid) {
 }
 ```
 
-## VULN-D: Admin-Fail-Closed
+## VULN-D: Admin fail-closed
 
 Ein leerer `adminKey` gewährt niemals Admin-Rechte. Ohne diesen Guard würde ein unkonfiguriertes Deployment einen fehlenden oder leeren `X-Admin-Key: `-Header als gültig behandeln:
 
@@ -110,7 +110,7 @@ $f = $body['fulfilled'];
 if (!is_bool($f)) { return 422; }
 ```
 
-## Routen
+## Endpunkte
 
 ```
 POST   /wishes                 Wunsch erstellen (X-User-Id erforderlich)
@@ -120,7 +120,7 @@ DELETE /wishes/{id}            Wunsch löschen (Eigentümer oder Admin)
 GET    /users/{userId}/wishes  Wünsche des Benutzers auflisten (Eigentümer oder Admin)
 ```
 
-## Validierungsübersicht
+## Validierungsregeln
 
 | Feld | Regel |
 |---|---|
@@ -131,7 +131,7 @@ GET    /users/{userId}/wishes  Wünsche des Benutzers auflisten (Eigentümer ode
 | `fulfilled` | Nur Boolean (nicht 1/0) bei PATCH |
 | `{id}` im Pfad | `ctype_digit`, max. 18 Zeichen, >0; sonst 404 |
 
-## Siehe auch
+## Verwandte Themen
 
 - FT207-Quelle: `../NENE2-FT/wishlistlog/`
 - Verwandt: `docs/howto/booking-resource.md` (FT201, auch VULN)

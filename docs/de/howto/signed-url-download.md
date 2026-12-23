@@ -4,8 +4,8 @@
 > Manipulationserkennung (401), Ablauf (410 Gone), ressourcengebundene Tokens und Ablehnung falscher
 > Secrets; 16 Tests / 40+ Assertions PASS.
 
-Diese Anleitung zeigt, wie zeitlich begrenzte signierte URLs generiert werden, die einen nicht-authentifizierten
-Download privater Dateien ermöglichen — ohne langlebige Anmeldedaten preiszugeben.
+Diese Anleitung zeigt, wie zeitlich begrenzte signierte URLs generiert werden, die einen nicht authentifizierten
+Download privater Dateien ermöglichen — ohne langlebige Zugangsdaten preiszugeben.
 
 ## Schema
 
@@ -174,7 +174,7 @@ $signer->verify($token, $now);  // null — HMAC-Mismatch
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | `===` statt `hash_equals()` für HMAC-Vergleich verwenden | Timing-Angriff gibt HMAC Byte für Byte preis |
 | Ablauf vor HMAC-Verifizierung prüfen | Angreifer erkundet den Ablauf bei gefälschten Tokens, um die Serveruhr zu erfahren |
@@ -182,4 +182,4 @@ $signer->verify($token, $now);  // null — HMAC-Mismatch
 | `md5()` oder `sha1()` statt HMAC-SHA256 verwenden | Hash mit Schlüssel erforderlich; ein Hash ohne Schlüssel ist trivial fälschbar |
 | 401 für abgelaufene Tokens zurückgeben | 410 teilt dem Client mit: „Token war echt, ist aber abgelaufen“; ermöglicht es, korrekt eine neue Signatur anzufordern |
 | Token-Wert in Zugriffsprotokolle schreiben | Token gewährt Zugriff — wie ein Passwort behandeln; in Protokollen maskieren oder weglassen |
-| Schwaches oder vorhersehbares Secret verwenden | Key muss mindestens 32 zufällige Bytes haben; niemals aus Zeitstempel oder Hostname ableiten |
+| Schwaches oder vorhersehbares Secret verwenden | Schlüssel muss mindestens 32 zufällige Bytes haben; niemals aus Zeitstempel oder Hostname ableiten |

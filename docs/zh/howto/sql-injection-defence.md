@@ -1,15 +1,15 @@
 # 操作指南：SQL 注入防御
 
-> **FT 参考**：FT264（`NENE2-FT/injectionlog`）— SQL 注入防御：参数化查询、LIKE 注入、ORDER BY 白名单
-> **ATK**：FT264 — 攻击者思维攻击测试（ATK-01 到 ATK-12）
+> **FT 参考**：FT264（`NENE2-FT/injectionlog`）——SQL 注入防御：参数化查询、LIKE 注入、ORDER BY 白名单
+> **ATK**：FT264——攻击者思维攻击测试（ATK-01 至 ATK-12）
 
 演示 PHP API 中三种主要 SQL 注入向量——值注入、LIKE 通配符注入和 ORDER BY 列注入——以及每种情况的正确防御方式。包含完整的攻击者思维攻击评估。
 
 ---
 
-## 路由
+## 端点
 
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |------|------|------|
 | `GET` | `/products` | 列出/搜索商品（可过滤，可排序） |
 | `POST` | `/products` | 创建商品 |
@@ -94,7 +94,7 @@ public function search(string $query = '', string $sortField = 'id', string $sor
 
 ---
 
-## ATK——攻击者思维攻击测试（FT264）
+## ATK 评估——攻击者思维攻击测试（FT264）
 
 ### ATK-01 — 通过 GET 参数的经典 SELECT 注入
 
@@ -106,7 +106,7 @@ GET /products?q=' OR '1'='1
 
 **观察结果**：`$q` 在 `LIKE '%' || ? || '%'` 中作为 `?` 参数绑定。整个字符串 `' OR '1'='1` 被视为要匹配的字面文本值。不返回额外的行。
 
-**结论**：**BLOCKED** — 参数化 LIKE 防止值注入。
+**结论**：**BLOCKED**——参数化 LIKE 防止值注入。
 
 ---
 
@@ -118,9 +118,9 @@ GET /products?q=' OR '1'='1
 GET /products?q='; DROP TABLE products; --
 ```
 
-**观察结果**：负载作为 LIKE 模式绑定。`'; DROP TABLE products; --` 作为字面文本搜索。表未被删除。
+**观察结果**：载荷作为 LIKE 模式绑定。`'; DROP TABLE products; --` 作为字面文本搜索。表未被删除。
 
-**结论**：**BLOCKED** — 参数化查询无法执行注入的语句。
+**结论**：**BLOCKED**——参数化查询无法执行注入的语句。
 
 ---
 
@@ -134,7 +134,7 @@ GET /products?sort=password
 
 **观察结果**：`in_array('password', self::ALLOWED_SORT_FIELDS, true)` 返回 `false`。抛出 `InvalidSortFieldException`。控制器捕获后返回 400。
 
-**结论**：**BLOCKED** — 列白名单拒绝未知列名。
+**结论**：**BLOCKED**——列白名单拒绝未知列名。
 
 ---
 
@@ -148,7 +148,7 @@ GET /products?sort=(SELECT%20name%20FROM%20users%20LIMIT%201)
 
 **观察结果**：解码后的值 `(SELECT name FROM users LIMIT 1)` 不在 `ALLOWED_SORT_FIELDS` 中。抛出 `InvalidSortFieldException`。返回 400。
 
-**结论**：**BLOCKED** — 白名单拒绝不在已知列表中的任何值，包括子查询。
+**结论**：**BLOCKED**——白名单拒绝不在已知列表中的任何值，包括子查询。
 
 ---
 
@@ -162,7 +162,7 @@ GET /products?order=DESC;%20DROP%20TABLE%20products;--
 
 **观察结果**：`strtolower($sortDir) === 'desc'` 对注入值为 `false`。方向回退为 `'ASC'`。注入的 SQL 永远不会被插入。返回 200，商品按 ASC 排序。
 
-**结论**：**BLOCKED** — 方向被精确映射到 `'ASC'` 或 `'DESC'`，永远不直接插入。
+**结论**：**BLOCKED**——方向被精确映射到 `'ASC'` 或 `'DESC'`，永远不直接插入。
 
 ---
 
@@ -176,7 +176,7 @@ GET /products?q=' UNION SELECT id,name,email,password,'' FROM users --
 
 **观察结果**：完整的注入字符串作为 LIKE 参数值绑定。`UNION SELECT` 在 `name` 和 `description` 列中作为字面文本搜索。不返回用户数据。
 
-**结论**：**BLOCKED** — 参数化查询防止 UNION 注入。
+**结论**：**BLOCKED**——参数化查询防止 UNION 注入。
 
 ---
 
@@ -190,7 +190,7 @@ GET /products/1;%20DROP%20TABLE%20products;
 
 **观察结果**：路径参数 `{id}` 通过 `(int) $params['id']` 转换为整数。SQL 变为 `WHERE id = 1`——注入后缀被强制转换截断。表未被删除。
 
-**结论**：**BLOCKED** — `(int)` 强制转换在第一个非数字字符处截断。
+**结论**：**BLOCKED**——`(int)` 强制转换在第一个非数字字符处截断。
 
 ---
 
@@ -205,11 +205,11 @@ GET /products?q=' AND '1'='2
 
 **观察结果**：两个字符串都作为 LIKE 参数绑定。两个查询返回的都是名称或描述中包含对应字面文本的商品（第一个查询即 `' AND '1'='1`）。两者都不修改 SQL WHERE 逻辑。两者返回相同（空）结果集。
 
-**结论**：**BLOCKED** — 参数化绑定防止布尔注入。
+**结论**：**BLOCKED**——参数化绑定防止布尔注入。
 
 ---
 
-### ATK-09 — 二阶注入：存储的负载稍后被检索
+### ATK-09 — 二阶注入：存储的载荷稍后被检索
 
 **攻击**：创建名称包含 SQL 的商品，然后搜索所有商品。
 
@@ -218,9 +218,9 @@ POST /products {"name": "'; DROP TABLE products; --", "category": "test", "price
 GET /products
 ```
 
-**观察结果**：`INSERT` 使用参数化 `?`——注入负载以字面文本存储。`SELECT *` 和 `LIKE` 查询也使用参数化查询。负载作为字符串值返回，永远不会作为 SQL 执行。
+**观察结果**：`INSERT` 使用参数化 `?`——注入载荷以字面文本存储。`SELECT *` 和 `LIKE` 查询也使用参数化查询。载荷作为字符串值返回，永远不会作为 SQL 执行。
 
-**结论**：**BLOCKED** — 所有读写路径都使用参数化查询。
+**结论**：**BLOCKED**——所有读写路径都使用参数化查询。
 
 ---
 
@@ -234,7 +234,7 @@ GET /products?q=%25   （URL 解码后：%）
 
 **观察结果**：`$q = '%'` 作为 LIKE 参数绑定。`LIKE '%' || '%' || '%'` = `LIKE '%%%'`，匹配每一行。所有商品都被返回。
 
-**结论**：**EXPOSED** — 用户输入中的 `%` 和 `_` 未被转义。搜索 `%` 匹配所有内容；搜索 `_` 匹配任何非空值。转义 LIKE 元字符，或将此行为记录为有意为之。
+**结论**：**EXPOSED**——用户输入中的 `%` 和 `_` 未被转义。搜索 `%` 匹配所有内容；搜索 `_` 匹配任何非空值。转义 LIKE 元字符，或将此行为记录为有意为之。
 
 ---
 
@@ -248,7 +248,7 @@ GET /products?q=widget%00extra
 
 **观察结果**：PDO 的 `?` 绑定将包含空字节的原始字符串传递给 SQLite 的参数化查询。SQLite 将空字节视为字符串的一部分。`LIKE '%widget\0extra%'` 不匹配正常商品名称。不发生注入。
 
-**结论**：**BLOCKED** — 参数化查询将空字节作为字面字符串内容处理。
+**结论**：**BLOCKED**——参数化查询将空字节作为字面字符串内容处理。
 
 ---
 
@@ -262,7 +262,7 @@ GET /products?q=test'; INSERT INTO products VALUES (99,'hacked','x',0,''); --
 
 **观察结果**：使用原生预处理语句时（NENE2 将 `PDO::ATTR_EMULATE_PREPARES` 设为 `false`），PDO 每次 `prepare()` 调用只执行一条语句——不支持堆叠查询。即使 PDO 允许多条语句，值也是作为参数绑定的（不会拼接到 SQL 中）。注入的 INSERT 只会被当作字面的 LIKE 搜索文本处理。
 
-**结论**：**BLOCKED** — 参数化绑定 + PDO 单语句模式防止堆叠查询。
+**结论**：**BLOCKED**——参数化绑定 + PDO 单语句模式防止堆叠查询。
 
 ---
 
@@ -284,7 +284,7 @@ GET /products?q=test'; INSERT INTO products VALUES (99,'hacked','x',0,''); --
 | ATK-12 | 堆叠查询 | BLOCKED |
 
 **投入生产前需修复的真实漏洞**：
-1. **ATK-10** — 绑定前转义 LIKE 元字符（`%`、`_`、`\`），防止通配符洪水。
+1. **ATK-10**——绑定前转义 LIKE 元字符（`%`、`_`、`\`），防止通配符洪水。
 
 ---
 
@@ -300,8 +300,8 @@ GET /products?q=test'; INSERT INTO products VALUES (99,'hacked','x',0,''); --
 
 ---
 
-## 相关指南
+## 相关操作指南
 
-- [`mass-assignment-defence.md`](mass-assignment-defence.md) — 显式 DTO 白名单作为更广泛的防御模式
-- [`sqlite-fts5-search.md`](sqlite-fts5-search.md) — FTS5 作为 LIKE 全文搜索的替代方案
-- [`jwt-authentication.md`](jwt-authentication.md) — 包含 SQL 注入的 VULN 评估（V-08）
+- [`mass-assignment-defence.md`](mass-assignment-defence.md)——显式 DTO 白名单作为更广泛的防御模式
+- [`sqlite-fts5-search.md`](sqlite-fts5-search.md)——FTS5 作为 LIKE 全文搜索的替代方案
+- [`jwt-authentication.md`](jwt-authentication.md)——包含 SQL 注入的 VULN 评估（V-08）

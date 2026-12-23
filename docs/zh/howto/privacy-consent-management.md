@@ -1,10 +1,10 @@
 # 如何构建隐私同意管理
 
-> **模式由 FT189 consentlog 验证**——GDPR 风格的同意追踪，具备不可变历史、IDOR 防护和用户枚举防护。VULN-A~L 全部通过。
+> **模式由 FT189 consentlog 验证**——GDPR 风格的同意追踪，具备不可变历史、IDOR 防护和用户枚举防护。VULN-A 至 VULN-L 全部通过。
 
 ---
 
-## 本文涵盖内容
+## 概述
 
 隐私同意管理流程：
 
@@ -54,7 +54,7 @@ CREATE TABLE consent_history (
 
 ---
 
-## API
+## 端点
 
 | 方法 | 路径 | 请求头 | 描述 |
 |---|---|---|---|
@@ -142,7 +142,7 @@ public function listForUser(int $userId): array
 }
 ```
 
-对未知用户返回 404 会泄露"该 user_id 不存在"这一信息。始终返回带空数据的 200。
+对未知用户返回 404 会泄露“该 user_id 不存在”这一信息。始终返回带空数据的 200。
 
 ---
 
@@ -185,7 +185,7 @@ WHERE user_id = :user_id AND purpose = :purpose
 
 ---
 
-## VULN-A~L 全部通过
+## VULN-A 至 VULN-L 全部通过
 
 | VULN | 攻击 | 防御 |
 |---|---|---|

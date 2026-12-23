@@ -51,7 +51,7 @@ $app = (new RuntimeApplicationFactory(
 
 ---
 
-## 動作の仕組み
+## 仕組み
 
 ミドルウェアはリクエストごとに次の処理を行います:
 
@@ -148,7 +148,7 @@ $throttle = new ThrottleMiddleware(
 
 ---
 
-## 設計の判断について
+## 設計上の決定
 
 以下の判断の根拠は [ADR 0010](/adr/0010-rate-limiting) を参照してください:
 

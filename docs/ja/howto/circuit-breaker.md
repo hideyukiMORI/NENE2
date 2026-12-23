@@ -1,6 +1,6 @@
-# How-to: Circuit Breaker
+# ハウツー: サーキットブレーカー
 
-> **FT 参照**: FT298 (`NENE2-FT/circuitlog`) — サーキットブレーカーパターン: closed/open/half_open の 3 状態マシン、設定可能な失敗閾値、タイムアウトベースの自動 half_open 遷移、open 回路での 503 Service Unavailable、`isCallAllowed()` 読み取り専用チェック、15 テスト / 28 アサーション PASS。
+> **FT リファレンス**: FT298 (`NENE2-FT/circuitlog`) — サーキットブレーカーパターン: closed/open/half_open の 3 状態のステートマシン、設定可能な失敗しきい値、タイムアウトベースの自動 half_open 遷移、open 回路での 503 Service Unavailable、`isCallAllowed()` 読み取り専用チェック、15 テスト / 28 アサーション PASS。
 
 サーキットブレーカーパターンは、外部サービスを呼ぶ際の連鎖障害を防ぎます。遅い呼び出しや失敗した呼び出しが積み上がるのを放置するのではなく、回路を open に切り替え、依存先が回復するまで呼び出しを即座に拒否します。
 
@@ -49,7 +49,7 @@ $this->repo->recordFailure($circuitName, $now, timeoutSeconds: 30);
 
 `recordFailure()` が遷移を決定します:
 - `failure_count + 1 >= failure_threshold` の場合 → 状態を `open` に設定し、`open_until = now + timeout` を計算。
-- 閾値未満の場合 → `failure_count` を 1 増やし、`closed` のまま。
+- しきい値未満の場合 → `failure_count` を 1 増やし、`closed` のまま。
 - `half_open` 状態の場合 → 1 回でも失敗すれば即座に open に戻る。
 
 ## 呼び出しが許可されているかチェック
@@ -82,15 +82,15 @@ public function isCallAllowed(string $now): bool
 
 `Open → Half-Open` 遷移は遅延型です: `open_until` の時刻を過ぎた後、次に `maybeTransitionToHalfOpen()` が呼ばれた時点で発生します。これは意図的な設計で、バックグラウンドタイマーを避け、状態の変化を受信リクエストに紐づけます。
 
-## 失敗閾値とタイムアウトのチューニング
+## 失敗しきい値とタイムアウトのチューニング
 
-| 依存先の種類 | 推奨閾値 | 推奨タイムアウト |
+| 依存先の種類 | 推奨しきい値 | 推奨タイムアウト |
 |---|---|---|
 | データベース（クリティカル） | 3–5 | 10–30s |
 | 外部 API | 5–10 | 30–60s |
 | 非クリティカルサービス | 10–20 | 60–120s |
 
-閾値が高いほど、一時的な不調による誤検知を減らせます。タイムアウトが長いほど依存先に回復時間を与えますが、顧客に見える機能低下も長くなります。
+しきい値が高いほど、一時的な不調による誤検知を減らせます。タイムアウトが長いほど依存先に回復時間を与えますが、顧客に見える機能低下も長くなります。
 
 ## サービスごとの複数回路
 
@@ -117,7 +117,7 @@ return $problems->create($request, 'service-unavailable', 'Circuit is open.', 50
 
 `503` を適切に扱うクライアントやロードバランサーは、回路が open の間、このインスタンスへのルーティングを停止できます。
 
-## 設計判断
+## 設計上の決定
 
 **なぜインメモリではなく DB に状態を保持するのか?** インメモリ状態は再起動時に失われ、PHP-FPM ワーカー間で共有されません。DB 状態は全ワーカー間で一貫し、再起動しても失われません。その代償として、保護対象の呼び出しごとに DB クエリが 1 つ増えます。高スループット経路ではアトミックインクリメント操作を備えた Redis を検討してください。
 
@@ -132,10 +132,10 @@ return $problems->create($request, 'service-unavailable', 'Circuit is open.', 50
 | アンチパターン | リスク |
 |---|---|
 | `UNIQUE(name)` 制約がない | 同時作成で同じ回路に複数行ができる |
-| open 回路にタイムアウトがない | 閾値超過後、回路が永久に open のまま |
+| open 回路にタイムアウトがない | しきい値超過後、回路が永久に open のまま |
 | half_open 状態がない                                                      | 回路が open → closed に直接遷移し、プローブで確認してから復帰させることができない |
-| 回路 open 時に 200 を返す | 呼び出し側が成功と勘違いし、ダウンストリームエラーが隠れる |
-| 503 レスポンスに `open_until` がない | 呼び出し側が即座に再試行（thundering herd）。リトライタイミングを含めること |
+| 回路 open 時に 200 を返す | 呼び出し元が成功と勘違いし、ダウンストリームエラーが隠れる |
+| 503 レスポンスに `open_until` がない | 呼び出し元が即座にリトライ（thundering herd）。リトライタイミングを含めること |
 | 文字列 `"true"` を成功として受け入れる | JSON 型の混乱。`is_bool()` を厳密に使う |
 | `maybeTransitionToHalfOpen()` を先に呼ばずに `isCallAllowed()` をチェック | open 回路が half_open にならず、`open_until` を過ぎるとプローブ状態を経ずに呼び出しが通過する |
 | インメモリ状態のみ | ワーカー再起動で状態消失。PHP-FPM ワーカー間で共有なし |

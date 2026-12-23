@@ -53,7 +53,7 @@ public function update(int $id, string $title, string $body, int $expectedVersio
     $now = (new \DateTimeImmutable())->format('Y-m-d H:i:s');
 
     // WHERE version = $expectedVersion が楽観的ロックチェックです。
-    // 別のライターが既にバージョンをインクリメントした場合、この UPDATE は 0 行にマッチします。
+    // 別のライターがすでにバージョンをインクリメントした場合、この UPDATE は 0 行にマッチします。
     $affected = $this->executor->execute(
         'UPDATE articles SET title = ?, body = ?, version = version + 1, updated_at = ? WHERE id = ? AND version = ?',
         [$title, $body, $now, $id, $expectedVersion],
@@ -85,7 +85,7 @@ $this->executor->execute('UPDATE ... SET version = version + 1 ...', [$id, $expe
 
 `WHERE version = $expectedVersion` チェックがガードの役割を果たします。`version = version + 1` により、新しい値はガードを通過したバージョンよりちょうど 1 大きくなります。
 
-## コントローラーとの統合
+## コントローラーへの組み込み
 
 クライアントは現在の `version` を読み取り、すべての更新に含めて送り返す必要があります:
 
@@ -134,9 +134,9 @@ PATCH /articles/1         → 200 { id: 1, version: 3, ... }
   { title: "...", version: 2 }   （再取得するか 409 の current_version を使う）
 ```
 
-409 レスポンスに `current_version` を含めることで、クライアントは追加の GET なしに再試行できます。
+409 レスポンスに `current_version` を含めることで、クライアントは追加の GET なしにリトライできます。
 
-## レスポンスペイロード
+## レスポンス形式
 
 クライアントが常に最新の値を持てるように、すべてのレスポンスに `version` を含めてください:
 
@@ -161,9 +161,9 @@ private function serialize(Article $article): array
 | メカニズム | `WHERE version = ?` + 0 行チェック | `SELECT ... FOR UPDATE` |
 | 読み取りブロック | なし                               | 他のロック付き読み取りと書き込みをブロック |
 | 適した競合率           | 低い（ほとんどの更新が成功）       | 高い（競合が多くても許容できる） |
-| 再試行コスト | クライアントが 409 で再試行 | ロック解放を待つ |
+| リトライコスト | クライアントが 409 でリトライ | ロック解放を待つ |
 | SQLite サポート | ✅ | ❌（非対応） |
-| 最適な用途 | 競合がまれな場合、UX 主導の再試行 | 競合が多い場合、必ず成功させる必要がある操作 |
+| 最適な用途 | 競合がまれな場合、UX 主導のリトライ | 競合が多い場合、必ず成功させる必要がある操作 |
 
 ## コードレビューチェックリスト
 
@@ -172,6 +172,6 @@ private function serialize(Article $article): array
 - [ ] 更新行数が 0 の場合に「見つからない」と「バージョン競合」を区別する（競合パスで追加の `findById`）
 - [ ] `version = version + 1` が PHP アプリケーションコードではなく SQL で計算される
 - [ ] すべてのレスポンスペイロードに `version` が含まれ、クライアントが常に最新の値を持てる
-- [ ] 409 レスポンスに `current_version` が含まれ、クライアントが追加の GET なしで再試行できる
+- [ ] 409 レスポンスに `current_version` が含まれ、クライアントが追加の GET なしでリトライできる
 - [ ] リクエストボディの `version` が `string` ではなく `int` としてバリデーションされる（`is_int()` チェック）
-- [ ] テストが次のケースをカバーしている: 更新の成功、連続した更新、並行競合、競合後の再試行、404、バージョンの欠落
+- [ ] テストが次のケースをカバーしている: 更新の成功、連続した更新、並行競合、競合後のリトライ、404、バージョンの欠落

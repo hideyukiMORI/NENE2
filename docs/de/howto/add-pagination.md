@@ -4,7 +4,7 @@ Diese Anleitung zeigt, wie Sie einem Collection-Endpunkt mit dem `PaginationQuer
 
 ## Voraussetzungen
 
-- Ein funktionierender Collection-Handler (z.B. `ListNotesHandler`).
+- Ein funktionierender Collection-Handler (z. B. `ListNotesHandler`).
 - Der Handler gibt einen JSON-Envelope mit `items`, `limit` und `offset` zurück.
 
 ## Schritt 1 — `PaginationQueryParser::parse()` aufrufen
@@ -69,9 +69,9 @@ Im Handler ist keine zusätzliche Fehlerbehandlung erforderlich.
 }
 ```
 
-## So funktioniert es
+## Funktionsweise
 
-`PaginationQueryParser::parse()` liest `getQueryParams()` aus der PSR-7-Anfrage, castet Werte zu `int`, validiert sie und gibt ein `PaginationQuery`-DTO zurück. Nicht-numerische Werte werden dabei zu `0` (so verhält sich der `(int)`-Cast in PHP); ein nicht-numerisches `limit` wird dann durch die Prüfung `limit < 1` abgefangen.
+`PaginationQueryParser::parse()` liest `getQueryParams()` aus der PSR-7-Anfrage, castet Werte zu `int`, validiert sie und gibt ein `PaginationQuery`-DTO zurück. Nicht numerische Werte werden dabei zu `0` (so verhält sich der `(int)`-Cast in PHP); ein nicht numerisches `limit` wird dann durch die Prüfung `limit < 1` abgefangen.
 
 ## Schritt 4 — `PaginationResponse` zur Standardisierung des Envelopes verwenden
 
@@ -129,7 +129,7 @@ Die resultierende Antwort:
 
 Wenn `total` `null` ist (der Standardwert), wird der Schlüssel in der Antwort weggelassen.
 
-> **Abwägung**: `COUNT(*)` kostet eine zusätzliche Abfrage pro Request. Lassen Sie `total` weg,
+> **Abwägung**: `COUNT(*)` kostet eine zusätzliche Abfrage pro Anfrage. Lassen Sie `total` weg,
 > wenn die Collection groß und der Overhead nicht akzeptabel ist, und weisen Sie die Clients an, die letzte Seite über `items.length < limit` zu erkennen.
 
 ## Schritt 6 — Weitere Query-Parameter mit `QueryStringParser` parsen
@@ -157,7 +157,7 @@ wenn der Parameter fehlt oder nach dem Filtern eine leere Liste ergibt.
 parsen diese in `getQueryParams()` zu `['key' => ['v1', 'v2']]`. Die Methode gibt `null` zurück, wenn der
 Schlüssel fehlt oder der Wert kein Array ist.
 
-## Siehe auch
+## Verwandte Themen
 
 - `src/Example/Note/ListNotesHandler.php` — Referenzimplementierung mit `PaginationResponse`
 - `src/Example/Tag/ListTagsHandler.php` — zweites Beispiel

@@ -92,7 +92,7 @@ public function cancel(int $id, int $userId, bool $isAdmin): string
 }
 ```
 
-## IDOR Protection
+## IDOR Prevention
 
 User-scoped endpoints return `404` (not `403`) when a user accesses another user's resource:
 

@@ -1,8 +1,8 @@
-# ハウツー: 商品カタログ API（ATK-01〜12）
+# ハウツー: 商品カタログ API（ATK-01〜ATK-12）
 
-このガイドでは、管理者専用の書き込み操作、キーワード検索、ソフトデリートを備えた商品カタログ API の実装例を示し、クラッカーによる攻撃ベクター ATK-01〜10 を網羅します。
+このガイドでは、管理者専用の書き込み操作、キーワード検索、ソフトデリートを備えた商品カタログ API の実装例を示し、クラッカーによる攻撃ベクター ATK-01〜ATK-10 を網羅します。
 
-## パターン概要
+## 概要
 
 - カタログの読み取りは公開されており、書き込み（作成、削除）には管理者権限（`X-Admin-Key`）が必要です。
 - SKU に使えるのは英大文字、数字、ハイフンのみです（`/\A[A-Z0-9\-]{1,32}\z/`）。
@@ -35,7 +35,7 @@ $stmt->bindValue(':kw', $kw, PDO::PARAM_STR);
 
 `%` ワイルドカードはパラメーター化クエリに渡されるリテラル値の一部です — 補間は発生しません。
 
-## ATK-02: 管理者フェイルクローズド
+## ATK-02: 管理者フェイルクローズ
 
 ```php
 private function isAdmin(ServerRequestInterface $req): bool
@@ -115,9 +115,9 @@ if ($keyword !== null && strlen($keyword) > 100) {
 $this->pdo->prepare('UPDATE products SET active = 0 WHERE id = :id')->execute([':id' => $id]);
 ```
 
-すべての読み取りに `WHERE active = 1` が含まれます。削除された商品は、物理削除されることなく非表示になります。
+すべての読み取りに `WHERE active = 1` が含まれます。削除された商品は、ハードデリートされることなく非表示になります。
 
-## ルート
+## エンドポイント
 
 ```
 POST   /products      商品を作成する（管理者のみ）
@@ -126,7 +126,7 @@ GET    /products/{id} 商品を取得する（公開）
 DELETE /products/{id} 商品をソフトデリートする（管理者のみ）
 ```
 
-## 関連情報
+## 関連
 
 - FT212 ソース: `../NENE2-FT/productlog/`
 - 関連: `docs/howto/inventory-management.md`（FT203、SKU ベースの在庫）

@@ -151,7 +151,7 @@ class HmacSigner
 }
 ```
 
-**Critical ordering**: always verify the HMAC before checking expiry. Checking expiry first lets attackers probe expiry behaviour with invalid tokens.
+**Critical ordering**: always verify the HMAC before checking expiry. Checking expiry first lets attackers probe expiry behavior with invalid tokens.
 
 ### Resource Binding
 

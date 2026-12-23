@@ -12,7 +12,7 @@ La bonne approche est **une transaction** qui réécrit chaque position avec des
 
 ## 1. Une seule instruction (pas de contrainte `UNIQUE` sur `position`)
 
-Le client envoie uniquement la *liste ordonnée des ids*. Le serveur dérive les positions de l'index dans la liste reçue — il ne fait jamais confiance aux numéros de position fournis par le client. Quand `position` est une simple colonne indexée (pas de `UNIQUE`), une seule instruction suffit :
+Le client envoie uniquement la *liste ordonnée des ID*. Le serveur dérive les positions de l'index dans la liste reçue — il ne fait jamais confiance aux numéros de position fournis par le client. Quand `position` est une simple colonne indexée (pas de `UNIQUE`), une seule instruction suffit :
 
 ```php
 /**
@@ -41,7 +41,7 @@ public function reorder(int $boardId, array $orderedIds): int
 }
 ```
 
-Vérifié avec SQLite — réorganisation des ids `[1,2,3,4]` en `[3,1,4,2]` en une seule instruction :
+Vérifié avec SQLite — réorganisation des ID `[1,2,3,4]` en `[3,1,4,2]` en une seule instruction :
 
 ```
 affected = 4
@@ -115,7 +115,7 @@ Cible : `PUT /boards/{boardId}/order` avec le corps `{ "ids": [...] }`, authenti
 ### ATK-01 — Réorganiser un tableau que vous ne possédez pas (IDOR) 🚫 BLOCKED
 
 **Attaque** : Envoyer une liste `ids` valide mais un `boardId` appartenant à un autre utilisateur.
-**Résultat** : BLOCKED — la propriété est vérifiée avant la requête (`board.owner_id === caller`) et un `404` est renvoyé en cas d'échec ; même si cette vérification était omise, `WHERE board_id = ?` ne correspondrait à aucune des lignes désignées par les ids de l'appelant, donc le nombre de lignes affectées serait de 0 et la requête serait rejetée.
+**Résultat** : BLOCKED — la propriété est vérifiée avant la requête (`board.owner_id === caller`) et un `404` est retourné en cas d'échec ; même si cette vérification était omise, `WHERE board_id = ?` ne correspondrait à aucune des lignes désignées par les ID de l'appelant, donc le nombre de lignes affectées serait de 0 et la requête serait rejetée.
 
 ---
 
@@ -126,10 +126,10 @@ Cible : `PUT /boards/{boardId}/order` avec le corps `{ "ids": [...] }`, authenti
 
 ---
 
-### ATK-03 — Ordre partiel (omettre des ids pour créer des trous) 🚫 BLOCKED
+### ATK-03 — Ordre partiel (omettre des ID pour créer des trous) 🚫 BLOCKED
 
-**Attaque** : Envoyer seulement la moitié des ids du tableau pour laisser le reste à des positions périmées.
-**Résultat** : BLOCKED — le handler exige que l'ensemble soumis soit égal à l'ensemble actuel des ids du tableau (décompte + appartenance), rejetant les payloads incomplets.
+**Attaque** : Envoyer seulement la moitié des ID du tableau pour laisser le reste à des positions périmées.
+**Résultat** : BLOCKED — le handler exige que l'ensemble soumis soit égal à l'ensemble actuel des ID du tableau (décompte + appartenance), rejetant les payloads incomplets.
 
 ---
 
@@ -143,25 +143,25 @@ Cible : `PUT /boards/{boardId}/order` avec le corps `{ "ids": [...] }`, authenti
 ### ATK-05 — Injection SQL via id / position 🚫 BLOCKED
 
 **Attaque** : `ids: ["1); DROP TABLE items;--", ...]`.
-**Résultat** : BLOCKED — chaque id et position est un paramètre lié ; les placeholders `CASE`/`IN` sont générés d'après le nombre d'ids, et les valeurs du client ne sont jamais concaténées dans le SQL.
+**Résultat** : BLOCKED — chaque id et position est un paramètre lié ; les placeholders `CASE`/`IN` sont générés d'après le nombre d'ID, et les valeurs du client ne sont jamais concaténées dans le SQL.
 
 ---
 
-### ATK-06 — Ids dupliqués pour corrompre les positions 🚫 BLOCKED
+### ATK-06 — ID dupliqués pour corrompre les positions 🚫 BLOCKED
 
 **Attaque** : `ids: [5, 5, 5]` pour qu'une ligne reçoive plusieurs branches `CASE`.
-**Résultat** : BLOCKED — le DTO valide l'unicité des ids ; SQLite n'appliquerait de toute façon que le premier `WHEN` correspondant, et le contrôle du décompte échouerait (une ligne affectée pour trois ids soumis).
+**Résultat** : BLOCKED — le DTO valide l'unicité des ID ; SQLite n'appliquerait de toute façon que le premier `WHEN` correspondant, et le contrôle du décompte échouerait (une ligne affectée pour trois ID soumis).
 
 ---
 
 ### ATK-07 — Payload surdimensionné (DoS) 🚫 BLOCKED
 
-**Attaque** : Poster 1 000 000 d'ids pour construire un `CASE` géant.
-**Résultat** : BLOCKED — `RequestSizeLimitMiddleware` plafonne la taille du corps, et le handler rejette les listes d'ids plus longues que le nombre de lignes du tableau.
+**Attaque** : Poster 1 000 000 d'ID pour construire un `CASE` géant.
+**Résultat** : BLOCKED — `RequestSizeLimitMiddleware` plafonne la taille du corps, et le handler rejette les listes d'ID plus longues que le nombre de lignes du tableau.
 
 ---
 
-### ATK-08 — Ids non entiers / négatifs 🚫 BLOCKED
+### ATK-08 — ID non entiers / négatifs 🚫 BLOCKED
 
 **Attaque** : `ids: ["abc", -1, 1.5]`.
 **Résultat** : BLOCKED — la validation du DTO convertit/valide chaque entrée comme un entier positif (`422` en cas d'échec) avant l'exécution de tout SQL.
@@ -185,14 +185,14 @@ Cible : `PUT /boards/{boardId}/order` avec le corps `{ "ids": [...] }`, authenti
 ### ATK-11 — Ordre vide pour effacer les positions 🚫 BLOCKED
 
 **Attaque** : `ids: []`.
-**Résultat** : BLOCKED — les listes vides échouent à la validation (`min 1`), et une liste d'ids vide produirait `CASE END`, une erreur de syntaxe qui ne s'exécute jamais.
+**Résultat** : BLOCKED — les listes vides échouent à la validation (`min 1`), et une liste d'ID vide produirait `CASE END`, une erreur de syntaxe qui ne s'exécute jamais.
 
 ---
 
-### ATK-12 — Énumération inter-locataires des ids de tableau 🚫 BLOCKED
+### ATK-12 — Énumération cross-tenant des ID de tableau 🚫 BLOCKED
 
 **Attaque** : Parcourir les valeurs de `boardId` pour découvrir, d'après les différences entre les réponses, quels tableaux existent.
-**Résultat** : BLOCKED — les tableaux inconnus et ceux qui n'appartiennent pas à l'appelant retournent un `404` identique ; aucun oracle de décompte ou de timing ne les distingue.
+**Résultat** : BLOCKED — les tableaux inconnus et ceux qui n'appartiennent pas à l'appelant retournent un `404` identique ; aucun oracle de décompte ou temporel ne les distingue.
 
 ---
 
@@ -205,20 +205,20 @@ Cible : `PUT /boards/{boardId}/order` avec le corps `{ "ids": [...] }`, authenti
 | ATK-03 | Ordre partiel / trous | 🚫 BLOCKED |
 | ATK-04 | Injecter des positions explicites | 🚫 BLOCKED |
 | ATK-05 | Injection SQL | 🚫 BLOCKED |
-| ATK-06 | Ids dupliqués | 🚫 BLOCKED |
+| ATK-06 | ID dupliqués | 🚫 BLOCKED |
 | ATK-07 | Payload surdimensionné | 🚫 BLOCKED |
-| ATK-08 | Ids non entiers / négatifs | 🚫 BLOCKED |
+| ATK-08 | ID non entiers / négatifs | 🚫 BLOCKED |
 | ATK-09 | Condition de course entre réorganisations concurrentes | 🚫 BLOCKED |
 | ATK-10 | Débordement / éparpillement de position | 🚫 BLOCKED |
 | ATK-11 | Ordre vide | 🚫 BLOCKED |
-| ATK-12 | Énumération des ids de tableau | 🚫 BLOCKED |
+| ATK-12 | Énumération des ID de tableau | 🚫 BLOCKED |
 
-**12 BLOCKED, 0 EXPOSED.** Aucun constat critique. La combinaison de *positions attribuées par le serveur* (index dans la liste, jamais l'entrée client) et du *contrôle d'intégrité (nombre de lignes affectées / ensemble d'ids)* avec un `WHERE` limité au tableau élimine la surface d'attaque de la réorganisation. Le seul piège en matière d'*exactitude* (qui n'est pas un constat de sécurité) est la contrainte `UNIQUE (board_id, position)` : elle fait échouer une instruction `CASE` unique sur tout échange, donc utilisez l'écriture transactionnelle en deux phases du §1.1 — vérifiée dans [`NENE2-examples/reorderlog`](https://github.com/hideyukiMORI/NENE2-examples/tree/main/reorderlog).
+**12 BLOCKED, 0 EXPOSED.** Aucun constat critique. La combinaison de *positions attribuées par le serveur* (index dans la liste, jamais l'entrée client) et du *contrôle d'intégrité (nombre de lignes affectées / ensemble d'ID)* avec un `WHERE` limité au tableau élimine la surface d'attaque de la réorganisation. Le seul piège en matière d'*exactitude* (qui n'est pas un constat de sécurité) est la contrainte `UNIQUE (board_id, position)` : elle fait échouer une instruction `CASE` unique sur tout échange, donc utilisez l'écriture transactionnelle en deux phases du §1.1 — vérifiée dans [`NENE2-examples/reorderlog`](https://github.com/hideyukiMORI/NENE2-examples/tree/main/reorderlog).
 
 ---
 
 ## Guides associés
 
 - [Content pinning](content-pinning.md) — gestion de la position d'un seul élément
-- [Pin / bookmark ordering](pin-bookmark-ordering.md) — ordre par utilisateur
+- [Épingles / marque-pages avec ordre personnalisé](pin-bookmark-ordering.md) — ordre par utilisateur
 - [Utiliser les transactions de base de données](use-transactions.md) — exécuter de façon atomique les réorganisations multi-tables

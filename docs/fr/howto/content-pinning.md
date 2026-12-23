@@ -20,7 +20,7 @@ Explique l'épinglage ordonné, la gestion des limites, l'ajout idempotent et la
 | `GET` | `/pins` | Liste des épingles (ordonnée) |
 | `PUT` | `/pins/order` | Modifier l'ordre des épingles |
 
-## Conception de la base de données
+## Schéma
 
 ```sql
 CREATE TABLE pins (
@@ -52,7 +52,7 @@ public function pin(int $userId, int $articleId, string $now): bool
 
 Valeur de retour : `true` → 201 Created, `false` → 200 OK (l'appelant décide du statut).
 
-## Cohérence des positions après désépinglage
+## Combler les trous de numérotation après désépinglage
 
 ```php
 public function unpin(int $userId, int $articleId): bool
