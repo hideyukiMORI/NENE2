@@ -26,8 +26,9 @@ HTTP 207 Multi-Status is returned when any item fails; 201 Created when all succ
 | `POST`   | `/items/bulk` | Bulk create items (partial success)           |
 | `DELETE` | `/items/bulk` | Bulk delete items by ID (partial success)     |
 
-> **Route order**: `/items/bulk` must be registered before `/items/{id}` so the literal
-> segment `bulk` is not captured as a path parameter.
+> **Route order**: `/items/bulk` and `/items/{id}` can be registered in any order. The router tries
+> routes with fewer path parameters first, so `POST /items/bulk` and `DELETE /items/bulk` always
+> reach their own handlers.
 
 ---
 

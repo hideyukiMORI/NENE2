@@ -77,7 +77,7 @@ Invalid transitions (such as failed → succeeded) return 409 Conflict.
 
 ### HMAC-SHA256 Signature Verification
 
-Verify the entire request body with HMAC-SHA256, using the Stripe-compatible `X-Webhook-Signature: sha256=<hex>` header:
+Verify the entire request body with HMAC-SHA256, using a GitHub-style `X-Webhook-Signature: sha256=<hex>` header:
 
 ```php
 private function verifySignature(string $body, string $header): bool
@@ -117,7 +117,7 @@ $this->repo->recordEvent($eventId, $eventType, $payload, $now);
 5. Return 200 processed
 ```
 
-**Verifying the signature first** prevents an attacker from polluting the event_id table.
+**Verifying the signature first** prevents an attacker from polluting the `webhook_events` table.
 
 ### Return 200 for Unknown Event Types
 

@@ -24,8 +24,8 @@ Searches use `MATCH`, and results are ranked by relevance via `fts.rank`.
 | `GET`  | `/posts`         | List all posts                        |
 | `GET`  | `/posts/search`  | Full-text search (`?q=`)              |
 
-> **Route order**: `/posts/search` must be registered **before** `/posts/{id}` so that
-> the literal segment `search` is not captured as a path parameter.
+> **Route order**: `/posts/search` and `/posts/{id}` can be registered in any order. The router tries
+> routes with fewer path parameters first, so `GET /posts/search` always reaches its own handler.
 
 ---
 

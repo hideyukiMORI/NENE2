@@ -30,8 +30,8 @@ vulnerability assessment of the unauthenticated design.
 | `GET`  | `/stats/per-type`      | Event count grouped by event type                    |
 | `GET`  | `/stats/unique-users`  | Unique user count grouped by day                     |
 
-> **Static routes before parameterized**: `/events/by-property` is registered before
-> `/events/{id}` so the router dispatches the literal path correctly.
+> **Static routes before parameterized**: the router tries `/events/by-property` before
+> `/events/{id}`, whatever the registration order, so it dispatches the literal path correctly.
 
 ---
 

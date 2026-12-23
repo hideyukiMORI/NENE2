@@ -208,4 +208,4 @@ tests/
 
 ## Reference Implementation
 
-`../NENE2-FT/oauthlog/` — FT160 Field Trial (22 tests + 12 cracker attack tests)
+`../NENE2-FT/oauthlog/` — FT160 Field Trial (10 functional tests + 12 cracker attack tests = 22 tests)

@@ -1,12 +1,12 @@
 ---
-title: "How-to: Product Catalog API (ATK-01 through ATK-12)"
+title: "How-to: Product Catalog API (ATK-01 through ATK-10)"
 category: product
 tags: [catalog, soft-delete, search, admin-auth, attack-hardening]
 difficulty: intermediate
 related: [product-review-system, shopping-cart-api, soft-delete]
 ---
 
-# How-to: Product Catalog API (ATK-01 through ATK-12)
+# How-to: Product Catalog API (ATK-01 through ATK-10)
 
 This guide demonstrates a product catalog API with admin-only write operations, keyword search, and soft delete — covering cracker attack vectors ATK-01 through ATK-10.
 

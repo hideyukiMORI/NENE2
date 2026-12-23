@@ -8,7 +8,7 @@ related: [waitlist-management]
 
 # How-to: Waitlist System
 
-> **FT reference**: FT287 (`NENE2-FT/waitlistlog`) — Waitlist system: UNIQUE(user_id) one-entry constraint, waiting→approved/declined state machine, isTerminal() guard, /waitlist/me registered before /{id} to prevent route capture, X-Admin-Key authentication, queue position tracking, 39 tests / 98 assertions PASS.
+> **FT reference**: FT287 (`NENE2-FT/waitlistlog`) — Waitlist system: UNIQUE(user_id) one-entry constraint, waiting→approved/declined state machine, isTerminal() guard, /waitlist/me never captured by an /{id} route, X-Admin-Key authentication, queue position tracking, 39 tests / 98 assertions PASS.
 
 This guide shows how to build a waitlist system where users join a queue and administrators approve or decline entries.
 
@@ -40,16 +40,12 @@ CREATE TABLE IF NOT EXISTS waitlist_entries (
 
 ## Route Registration Order
 
-`/waitlist/me` must be registered **before** `/waitlist/{id}` to prevent the path parameter from capturing the literal string `"me"`:
+`/waitlist/me` and the `/waitlist/{id}/…` routes can be registered in any order. The router tries routes with fewer path parameters first, so the path parameter never captures the literal string `"me"`:
 
 ```php
-// CORRECT: static path before dynamic path
+// Works in either order: /waitlist/me has no parameters, so it is tried first
 $this->router->get('/waitlist/me', $this->handleMe(...));
 $this->router->post('/waitlist/{id}/approve', $this->handleApprove(...));
-
-// WRONG: {id} would capture "me"
-$this->router->post('/waitlist/{id}/approve', $this->handleApprove(...));
-$this->router->get('/waitlist/me', $this->handleMe(...));  // never reached
 ```
 
 ## State Machine
@@ -166,7 +162,6 @@ Notes are optional (null if absent or empty), limited to 500 characters, and tru
 | Anti-pattern | Risk |
 |---|---|
 | No `UNIQUE(user_id)` constraint | Concurrent joins create duplicate entries; race condition |
-| Register `/{id}` before `/me` | `/waitlist/me` becomes unreachable — matched by `{id}` capturing `"me"` |
 | Allow transition from terminal state | Approved entry declined after access granted; state machine broken |
 | Allow leave from terminal state | Approved user leaves; access grant becomes orphaned |
 | Return position based on `id ASC` counting all entries | Counts approved/declined users; position number is misleading |

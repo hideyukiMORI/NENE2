@@ -63,9 +63,9 @@ $occurredAt = isset($body['occurred_at']) && is_string($body['occurred_at'])
 
 ## Route registration order: static before parameterized
 
-The router matches routes in registration order. A static path like `/events/by-property`
-must be registered **before** the parameterized `/events/{id}`; otherwise, the segment
-`by-property` would be captured as `{id}`:
+The router tries routes with fewer path parameters first, whatever the registration order. A static
+path like `/events/by-property` is therefore tried **before** the parameterized `/events/{id}`, and
+the segment `by-property` is never captured as `{id}`:
 
 ```php
 public function register(Router $router): void
@@ -73,7 +73,7 @@ public function register(Router $router): void
     $router->post('/events', $this->createEvent(...));
     $router->get('/events', $this->listEvents(...));
 
-    // ✓ Static route first — or "by-property" is swallowed by {id}
+    // Static route: always tried before {id}
     $router->get('/events/by-property', $this->eventsByProperty(...));
     $router->get('/events/{id}', $this->showEvent(...));
 
@@ -83,8 +83,8 @@ public function register(Router $router): void
 }
 ```
 
-**Rule**: always register routes with concrete path segments before routes with wildcard segments at the
-same depth.
+**Rule**: registration order matters only between routes with the same number of path parameters; the one
+registered first wins.
 
 ---
 

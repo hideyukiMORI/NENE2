@@ -41,11 +41,11 @@ CREATE TABLE bookmarks (
 
 ## Route Registration Order
 
-`/users/{userId}/bookmarks/count` must be registered **before** `/users/{userId}/bookmarks/{itemId}` to prevent `count` from being captured as `{itemId}`:
+`/users/{userId}/bookmarks/count` and `/users/{userId}/bookmarks/{itemId}` can be registered in any order. The router tries routes with fewer path parameters first, so `GET /users/1/bookmarks/count` is never captured as `{itemId}`:
 
 ```php
 $router->get('/users/{userId}/bookmarks', $this->listBookmarks(...));
-$router->get('/users/{userId}/bookmarks/count', $this->countBookmarks(...));  // static before dynamic
+$router->get('/users/{userId}/bookmarks/count', $this->countBookmarks(...));  // fewer parameters: tried before {itemId}
 $router->get('/users/{userId}/bookmarks/{itemId}', $this->getBookmark(...));
 ```
 
@@ -115,7 +115,6 @@ Requesting `/users/999/bookmarks` returns 404 when user 999 does not exist. All 
 | No `UNIQUE(user_id, item_id)` | User bookmarks the same item multiple times; confusing duplicates |
 | Return 200 on duplicate bookmark | Client cannot distinguish "added" from "already exists"; use 409 |
 | Accept `item_id` as string from body | JSON type confusion: `"5"` ≠ `5`; use `is_int()` |
-| Register `/{itemId}` before `/count` | `GET /users/1/bookmarks/count` resolves to `itemId = "count"` (wrong handler) |
 | No user existence check | Non-existent userId returns empty list instead of 404 |
 | No user scoping in queries | User A sees user B's bookmarks (IDOR) |
 | No collection default | Missing `collection` field crashes or leaves `NULL` in DB |

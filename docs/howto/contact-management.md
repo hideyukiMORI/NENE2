@@ -132,7 +132,7 @@ Patterns used:
 - **`LIKE ? OR LIKE ?`**: parameterized LIKE — no SQL injection. The `%` wildcards are
   in the PHP string, not in user input. However, if `$query` itself contains `%` or `_`,
   those characters are interpreted as LIKE wildcards by SQLite — escape them with
-  `str_replace(['%', '_'], ['\\%', '\\_'], $query)` and add `ESCAPE '\'` to each `LIKE` if literal matching is required.
+  `str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $query)` and add `ESCAPE '\'` to each `LIKE` if literal matching is required.
 - **`EXISTS (SELECT 1 ...)`**: a correlated subquery selects contacts that belong to a
   given group without a JOIN, so each contact appears at most once.
 

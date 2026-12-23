@@ -29,9 +29,9 @@ aggregate total tracked seconds per calendar day.
 | `GET`    | `/timers/{id}`    | Get a single timer entry                                |
 | `DELETE` | `/timers/{id}`    | Delete a timer entry (`204 No Content`)                 |
 
-> **Static routes first**: `/timers/start`, `/timers/stop`, `/timers/running`,
-> `/timers/summary` are all registered before `/timers/{id}` so literal paths are
-> not captured as parameterized segments.
+> **Static routes first**: the router tries `/timers/start`, `/timers/stop`, `/timers/running`, and
+> `/timers/summary` before `/timers/{id}`, whatever the registration order, so these requests
+> always reach their own handlers.
 
 ---
 

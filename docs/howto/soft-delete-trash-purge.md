@@ -29,8 +29,8 @@ Restore returns a record from trash to active. Purge physically removes the reco
 | `POST`   | `/notes/{id}/restore`  | Restore from trash to active                 |
 | `DELETE` | `/notes/{id}/purge`    | Permanently delete (only from trash)         |
 
-> **Route order**: `/notes/trash` must be registered before `/notes/{id}` so the literal segment
-> `trash` is not captured as a path parameter.
+> **Route order**: `/notes/trash` and `/notes/{id}` can be registered in any order. The router tries
+> routes with fewer path parameters first, so `GET /notes/trash` always reaches its own handler.
 
 ---
 
@@ -234,7 +234,7 @@ public function register(Router $router): void
 {
     $router->post('/notes',              $this->create(...));
     $router->get('/notes',               $this->listActive(...));
-    $router->get('/notes/trash',         $this->listTrashed(...));   // ← must come before {id}
+    $router->get('/notes/trash',         $this->listTrashed(...));   // ← tried before {id}
     $router->get('/notes/{id}',          $this->get(...));
     $router->delete('/notes/{id}',       $this->softDelete(...));
     $router->post('/notes/{id}/restore', $this->restore(...));
@@ -242,9 +242,9 @@ public function register(Router $router): void
 }
 ```
 
-`/notes/trash` must be registered before `/notes/{id}`. If the order were reversed, a `GET /notes/trash`
-request would match `{id}` with `id = "trash"`, fail the integer cast, and return 404 or 200 with an
-empty body instead of the trash list.
+The order of `/notes/trash` and `/notes/{id}` does not matter. The router tries routes with fewer path
+parameters first, so a `GET /notes/trash` request returns the trash list and never matches `{id}` with
+`id = "trash"`.
 
 ---
 

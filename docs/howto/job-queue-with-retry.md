@@ -30,8 +30,8 @@ prevents duplicate job creation. The guide also includes a full vulnerability as
 | `POST` | `/jobs/{id}/complete`   | Worker marks a job completed              |
 | `POST` | `/jobs/{id}/fail`       | Worker marks a job failed (with retry)    |
 
-> **Route order**: `/jobs/claim` must be registered before `/jobs/{id}` so the literal
-> segment `claim` is not captured as a path parameter.
+> **Route order**: `/jobs/claim` and `/jobs/{id}` can be registered in any order. The router tries
+> routes with fewer path parameters first, so `POST /jobs/claim` always reaches its own handler.
 
 ---
 

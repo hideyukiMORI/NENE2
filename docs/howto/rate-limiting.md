@@ -76,7 +76,7 @@ By default the key is `ip:<REMOTE_ADDR>`. Every client IP gets its own bucket.
 
 ### Custom: Authenticated user
 
-After authentication middleware has set a user attribute, key by user ID:
+After `BearerTokenMiddleware` has verified the token, key by the `sub` claim it stores in the `nene2.auth.claims` attribute:
 
 ```php
 $throttle = new ThrottleMiddleware(
@@ -85,7 +85,7 @@ $throttle = new ThrottleMiddleware(
     limit:        100,
     windowSeconds: 3600,
     keyExtractor: static fn (ServerRequestInterface $r): string
-        => 'user:' . ($r->getAttribute('user_id') ?? 'anonymous'),
+        => 'user:' . ($r->getAttribute('nene2.auth.claims')['sub'] ?? 'anonymous'),
 );
 ```
 

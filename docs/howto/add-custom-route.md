@@ -139,20 +139,16 @@ routeRegistrars: [
 
 Or split them across multiple registrar functions for clarity when the route list grows long.
 
-> **Route registration order**: The router matches in registration order. **Always register
-> static routes before parameterized ones** when both share the same prefix. If you register
-> `GET /items/{id}` first and then `GET /items/summary`, a request to `/items/summary` will
-> match the `{id}` route with `id = "summary"` — producing a confusing domain-specific 404
-> rather than a routing error.
+> **Route registration order**: The router tries routes with fewer path parameters first,
+> whatever the registration order. Even if you register `GET /items/{id}` first and then
+> `GET /items/summary`, a request to `/items/summary` reaches the `summary` handler.
+> Registration order matters only between routes with the same number of path parameters:
+> the one registered first wins.
 >
 > ```php
-> // WRONG — /items/summary matches {id} with id="summary"
+> // Works in either order — /items/summary has no parameters, so it is tried first
 > $router->get('/items/{id}',    $this->show(...));
-> $router->get('/items/summary', $this->summary(...)); // never reached
->
-> // CORRECT — static segment matched first
 > $router->get('/items/summary', $this->summary(...));
-> $router->get('/items/{id}',    $this->show(...));
 > ```
 
 ---

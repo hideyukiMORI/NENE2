@@ -178,7 +178,7 @@ potentially large content in the list response.
 
 ## Vulnerability assessment (FT249)
 
-### V-01 — No authentication: any caller can update or delete any article
+### V-01 — No authentication: any caller can update or roll back any article
 
 **Risk**: All endpoints are unauthenticated.
 
