@@ -173,7 +173,7 @@ CREATE TABLE completions (
 );
 ```
 
-`ON DELETE CASCADE` garantit que les complétions sont supprimées quand l'habitude parente est supprimée. Avec SQLite, activer l'application des clés étrangères avec `PRAGMA foreign_keys = ON`.
+`ON DELETE CASCADE` garantit que les complétions sont supprimées quand l'habitude parente est supprimée. Avec SQLite, activer l'application des clés étrangères avec `PRAGMA foreign_keys = ON` (`PdoConnectionFactory` le fait automatiquement).
 
 ---
 

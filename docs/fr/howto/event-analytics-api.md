@@ -19,7 +19,7 @@ Démontre une API d'ingestion et d'agrégation d'événements où les événemen
 | `GET`   | `/stats/per-type`        | Nombre d'événements groupé par type                      |
 | `GET`   | `/stats/unique-users`    | Nombre d'utilisateurs uniques groupé par jour            |
 
-> **Routes statiques avant routes paramétrées** : `/events/by-property` est enregistré avant `/events/{id}` pour que le routeur dispatche le chemin littéral correctement.
+> **Routes statiques avant routes paramétrées** : le routeur essaie `/events/by-property` avant `/events/{id}`, quel que soit l'ordre d'enregistrement, et dispatche donc correctement le chemin littéral.
 
 ---
 

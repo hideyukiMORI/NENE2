@@ -233,4 +233,4 @@ $disableCode = $gen->computeCode($secret, $gen->currentTimeStep() + 2); // utili
 
 ## Implémentation de référence
 
-`../NENE2-FT/totplog/` — FT159 Field Trial (21 tests + 12 contrôles de vulnérabilité = 32 tests)
+`../NENE2-FT/totplog/` — FT159 Field Trial (20 tests + 12 contrôles de vulnérabilité = 32 tests)

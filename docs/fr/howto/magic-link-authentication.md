@@ -160,7 +160,7 @@ if (!str_starts_with($authHeader, 'Bearer ')) {
 
 ### V-01 — Token expiré rejeté avant vérification used ✅ SAFE
 
-**Risque** : Token à la fois expiré et utilisé ; un attaquant qui l'essaie obtient l'erreur "already used" révélant qu'il a été utilisé.
+**Risque** : Token à la fois expiré et utilisé ; un attaquant qui l'essaie obtient l'erreur "already been used" révélant qu'il a été utilisé.
 **Constat** : SAFE — l'expiration est vérifiée en premier. Les tokens à la fois expirés et utilisés retournent "expired".
 
 ---

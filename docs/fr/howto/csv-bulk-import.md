@@ -74,7 +74,7 @@ class CsvImporter
 
         foreach ($lines as $i => $line) {
             // PHP 8.4 : le paramètre $escape doit être explicite sinon deprecation
-            $fields = str_getcsv($line, ',', '"', '\\');
+            $fields = str_getcsv($line, ',', '"', '');
             $fields = array_map(static fn(?string $f): string => trim((string) ($f ?? '')), $fields);
 
             if ($i === 0) {
@@ -92,7 +92,7 @@ class CsvImporter
         }
         $headers = array_map(
             static fn(?string $h): string => trim((string) ($h ?? '')),
-            str_getcsv($firstLine, ',', '"', '\\'),
+            str_getcsv($firstLine, ',', '"', ''),
         );
         return array_map('strtolower', $headers) === self::REQUIRED_HEADERS;
     }
@@ -145,19 +145,19 @@ private function handleCreateImport(ServerRequestInterface $request): ResponseIn
 
 ## Notes de conception
 
-### PHP 8.4 : obligation du paramètre $escape dans str_getcsv()
+### PHP 8.4 : passer `$escape` explicitement à str_getcsv()
 
-En PHP 8.4, le paramètre `$escape` de `str_getcsv()` est devenu obligatoire (période de transition vers un changement de valeur par défaut). Ne pas le spécifier génère un avertissement de dépréciation.
+PHP 8.4 déprécie le recours à la valeur par défaut de `$escape`, car cette valeur changera dans une version future. Omettre l'argument fonctionne encore, mais génère un avertissement de dépréciation.
 
 ```php
 // Incorrect : deprecation PHP 8.4
 $fields = str_getcsv($line);
 
-// Correct : spécifier $escape explicitement (compatible RFC 4180)
-$fields = str_getcsv($line, ',', '"', '\\');
+// Correct : spécifier $escape explicitement ; '' désactive l'échappement propre à PHP (RFC 4180)
+$fields = str_getcsv($line, ',', '"', '');
 ```
 
-De plus, `str_getcsv()` peut retourner `null` pour les champs vides. En PHP 8.4, `trim(null)` génère aussi un avertissement de dépréciation ; il faut donc traiter ce cas explicitement :
+Pour une ligne vide, `str_getcsv()` retourne `[null]`. Passer `null` à `trim()` est déprécié depuis PHP 8.1 ; il faut donc traiter ce cas explicitement :
 
 ```php
 $fields = array_map(static fn(?string $f): string => trim((string) ($f ?? '')), $fields);

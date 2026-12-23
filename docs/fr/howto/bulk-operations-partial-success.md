@@ -15,7 +15,7 @@ Ce guide montre comment gérer les opérations d'API en lot où certains éléme
 | `POST` | `/items/bulk` | Créer des éléments en lot (succès partiel) |
 | `DELETE` | `/items/bulk` | Supprimer des éléments en lot par ID (succès partiel) |
 
-> **Ordre des routes** : `/items/bulk` doit être enregistrée avant `/items/{id}` pour que le segment littéral `bulk` ne soit pas capturé comme paramètre de chemin.
+> **Ordre des routes** : `/items/bulk` et `/items/{id}` peuvent être enregistrées dans n'importe quel ordre. Le routeur essaie d'abord les routes ayant le moins de paramètres de chemin ; `POST /items/bulk` et `DELETE /items/bulk` atteignent donc toujours leurs propres handlers.
 
 ---
 

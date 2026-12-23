@@ -18,7 +18,7 @@ Ce guide présente une file de jobs persistante s'appuyant sur SQLite. Les jobs 
 | `POST`  | `/jobs/{id}/complete`     | Le worker marque un job comme terminé           |
 | `POST`  | `/jobs/{id}/fail`         | Le worker marque un job comme échoué (avec nouvelle tentative) |
 
-> **Ordre des routes** : `/jobs/claim` doit être enregistré avant `/jobs/{id}` pour que le segment littéral `claim` ne soit pas capturé comme paramètre de chemin.
+> **Ordre des routes** : `/jobs/claim` et `/jobs/{id}` peuvent être enregistrées dans n'importe quel ordre. Le routeur essaie d'abord les routes ayant le moins de paramètres de chemin ; `POST /jobs/claim` atteint donc toujours son propre handler.
 
 ---
 

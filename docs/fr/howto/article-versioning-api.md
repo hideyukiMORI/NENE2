@@ -170,7 +170,7 @@ un contenu potentiellement volumineux dans la réponse de liste.
 
 ## Évaluation des vulnérabilités (FT249)
 
-### V-01 — Pas d'authentification : n'importe quel appelant peut mettre à jour ou supprimer n'importe quel article
+### V-01 — Pas d'authentification : n'importe quel appelant peut mettre à jour ou ramener à une version antérieure n'importe quel article
 
 **Risque** : Aucun endpoint n'est authentifié.
 

@@ -51,7 +51,7 @@ $occurredAt = isset($body['occurred_at']) && is_string($body['occurred_at'])
 
 ## Ordre des routes : statiques avant paramétrées
 
-Le routeur évalue les routes dans l'ordre d'enregistrement. Un chemin statique comme `/events/by-property` doit être enregistré **avant** la route paramétrée `/events/{id}`, sinon le segment `by-property` serait capturé comme `{id}` :
+Le routeur essaie d'abord les routes ayant le moins de paramètres de chemin, quel que soit l'ordre d'enregistrement. Un chemin statique comme `/events/by-property` est donc essayé **avant** la route paramétrée `/events/{id}`, et le segment `by-property` n'est jamais capturé comme `{id}` :
 
 ```php
 public function register(Router $router): void
@@ -59,7 +59,7 @@ public function register(Router $router): void
     $router->post('/events', $this->createEvent(...));
     $router->get('/events', $this->listEvents(...));
 
-    // ✓ Route statique en premier — sinon "by-property" est avalé par {id}
+    // Route statique : toujours essayée avant {id}
     $router->get('/events/by-property', $this->eventsByProperty(...));
     $router->get('/events/{id}', $this->showEvent(...));
 
@@ -69,7 +69,7 @@ public function register(Router $router): void
 }
 ```
 
-**Règle** : toujours enregistrer les routes à segments de chemin concrets avant les routes à segments joker au même niveau de profondeur.
+**Règle** : l'ordre d'enregistrement ne compte qu'entre des routes ayant le même nombre de paramètres de chemin ; la première enregistrée l'emporte.
 
 ---
 
