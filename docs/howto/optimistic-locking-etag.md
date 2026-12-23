@@ -154,10 +154,10 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ---
 
-### ATK-03 — Wildcard If-Match: * to Bypass Version Check 🚫 BLOCKED
+### ATK-03 — Wildcard If-Match: * to Bypass Version Check ✅ ALLOWED (by design)
 
 **Attack**: Attacker sends `If-Match: *` to unconditionally overwrite, ignoring concurrency.
-**Result**: BLOCKED — Wildcard is accepted by design (matches any existing version) but the document must exist (404 if not). This follows the HTTP spec: `*` means "exists"; it is acceptable for admin operations. For user-facing mutations, restrict the wildcard to admin roles.
+**Result**: ALLOWED (by design) — Wildcard is accepted by design (matches any existing version) but the document must exist (404 if not). This follows the HTTP spec: `*` means "exists"; it is acceptable for admin operations. For user-facing mutations, restrict the wildcard to admin roles.
 
 ---
 
@@ -230,7 +230,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 |----|--------|--------|
 | ATK-01 | ETag brute force | ✅ SAFE (sequential, but see note) |
 | ATK-02 | Omit If-Match | 🚫 BLOCKED |
-| ATK-03 | Wildcard If-Match bypass | 🚫 BLOCKED |
+| ATK-03 | Wildcard If-Match bypass | ✅ ALLOWED (by design) |
 | ATK-04 | Concurrent write race | 🚫 BLOCKED |
 | ATK-05 | Inject arbitrary ETag | 🚫 BLOCKED |
 | ATK-06 | Header injection via If-Match | 🚫 BLOCKED |
@@ -241,7 +241,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 | ATK-11 | ETag spoofing in response | 🚫 BLOCKED |
 | ATK-12 | Delete without If-Match | 🚫 BLOCKED |
 
-**10 BLOCKED, 2 SAFE, 0 EXPOSED** — No critical findings.
+**9 BLOCKED, 2 SAFE, 1 ALLOWED (by design), 0 EXPOSED** — No critical findings.
 
 ---
 

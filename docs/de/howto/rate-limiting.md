@@ -196,7 +196,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 
 ---
 
-### ATK-02 — Per-IP-Limit durch Verwendung verschiedener IP-Adressen umgehen 🚫 BLOCKED (mitigated)
+### ATK-02 — Per-IP-Limit durch Verwendung verschiedener IP-Adressen umgehen ⚠️ MITIGATED
 
 **Angriff**: Angreifer verwendet mehrere IPs (Botnet, VPN-Rotation), um Anfragen unter dem Limit pro IP zu senden.
 **Ergebnis**: MITIGATED — jede IP hat ihren eigenen Bucket; einzelne IPs werden rate-limitiert. Verteilte Angriffe von vielen IPs lassen sich durch Rate-Limiting auf einem einzelnen Knoten nicht stoppen. Gegenmaßnahmen in Produktion: CAPTCHA, WAF, Rate-Limiting auf CDN-Ebene oder Limits für authentifizierte Benutzer.
@@ -238,10 +238,10 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 
 ---
 
-### ATK-08 — Rate-Limit-Timing sondieren, um die Systemlast abzuleiten 🚫 BLOCKED (irrelevant)
+### ATK-08 — Rate-Limit-Timing sondieren, um die Systemlast abzuleiten ✅ SAFE
 
 **Angriff**: `Retry-After` messen, um Serverlast oder Anfragemuster zu bestimmen.
-**Ergebnis**: IRRELEVANT — `Retry-After` gibt die verbleibende Zeit im festen Fenster zurück, nicht die Systemlast. Der Wert verrät, wann das Fenster zurückgesetzt wird, aber keine internen Metriken.
+**Ergebnis**: SAFE — `Retry-After` gibt die verbleibende Zeit im festen Fenster zurück, nicht die Systemlast. Der Wert verrät, wann das Fenster zurückgesetzt wird, aber keine internen Metriken.
 
 ---
 
@@ -278,19 +278,19 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 | ID | Angriff | Ergebnis |
 |----|---------|----------|
 | ATK-01 | Limit erschöpfen, um legitime Benutzer zu blockieren (DoS) | 🚫 BLOCKED (by design) |
-| ATK-02 | Mehrere IPs, um Per-IP-Limit zu umgehen | 🚫 BLOCKED (mitigated) |
+| ATK-02 | Mehrere IPs, um Per-IP-Limit zu umgehen | ⚠️ MITIGATED |
 | ATK-03 | X-Forwarded-For fälschen | 🚫 BLOCKED (Designhinweis) |
 | ATK-04 | Burst an der Fenstergrenze | 🚫 BLOCKED (Designbeschränkung) |
 | ATK-05 | X-RateLimit-*-Request-Header manipulieren | 🚫 BLOCKED |
 | ATK-06 | Anderen Pfad verwenden, um Limit zu umgehen | 🚫 BLOCKED |
 | ATK-07 | Race-Condition, um Limit zu überschreiten | 🚫 BLOCKED |
-| ATK-08 | Systemlast aus Retry-After ableiten | 🚫 BLOCKED (irrelevant) |
+| ATK-08 | Systemlast aus Retry-After ableiten | ✅ SAFE |
 | ATK-09 | Fehlender Retry-After verursacht Retry-Schleifen | 🚫 BLOCKED |
 | ATK-10 | Gefälschter API-Schlüssel für unbegrenzten Bucket | 🚫 BLOCKED (by design) |
 | ATK-11 | Leerer Schlüssel vereint den gesamten Traffic | 🚫 BLOCKED |
 | ATK-12 | InMemoryStorage multipliziert Limit in Produktion | 🚫 BLOCKED (dokumentiert) |
 
-**12 BLOCKED / MITIGATED, 0 EXPOSED**
+**11 BLOCKED / MITIGATED, 1 SAFE, 0 EXPOSED**
 Getrennte Buckets pro IP, ein auf REMOTE_ADDR basierender Standardschlüssel und ein obligatorischer `Retry-After`-Header verhindern alle getesteten Angriffsvektoren.
 
 ---

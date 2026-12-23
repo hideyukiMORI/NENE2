@@ -182,7 +182,7 @@ enum ReleaseResult
 
 ---
 
-### ATK-12 — DoS を引き起こす極端に長いリソース名 ⚠️ PARTIALLY BLOCKED（設計上の注意）
+### ATK-12 — DoS を引き起こす極端に長いリソース名 ⚠️ PARTIALLY BLOCKED
 
 **攻撃**: `{resource}` パスパラメーターとして 10 MB の文字列を送信する。
 **結果**: PARTIALLY BLOCKED — リソース名は URL パスから取得されるため、その長さは Web サーバーの URL 長の上限（通常 8KB）で制限されます。この FT には明示的なアプリケーションレベルの長さバリデーションはありません。本番環境では `if (strlen($resource) > 255)` → 422 を追加してください。DB はアプリケーションが渡すものを何でも保存します。
@@ -204,9 +204,9 @@ enum ReleaseResult
 | ATK-09 | 同じ所有者の再取得 | ✅ ALLOWED（設計上） |
 | ATK-10 | 並行取得の競合状態 | 🚫 BLOCKED |
 | ATK-11 | 期限切れ/存在しないロックの GET | 🚫 BLOCKED |
-| ATK-12 | 極端に長いリソース名 | ⚠️ DESIGN NOTE |
+| ATK-12 | 極端に長いリソース名 | ⚠️ PARTIALLY BLOCKED |
 
-**10 BLOCKED、1 ALLOWED（設計上）、1 DESIGN NOTE、0 EXPOSED**
+**10 BLOCKED、1 ALLOWED（設計上）、1 PARTIALLY BLOCKED、0 EXPOSED**
 所有者検証、`UNIQUE(resource)` 競合保護、TTL バリデーション、パラメーター化クエリがすべての重大な攻撃ベクターを防止します。
 
 ---

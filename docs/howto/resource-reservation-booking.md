@@ -233,7 +233,7 @@ Admins receive `user_id` in the response; user-facing endpoints never return `us
 |---|---|
 | Overlap check: `new.starts_at <= existing.ends_at AND new.ends_at >= existing.starts_at` (closed intervals) | Adjacent slots (end of A = start of B) are rejected as overlapping |
 | Return `user_id` in public booking responses | Exposes who owns each booking, enabling user enumeration |
-| Return 404 for wrong-user cancel | Hides the ownership mismatch from the client; use 403 to acknowledge it |
+| Return 404 for wrong-user cancel without documenting it | Clients cannot tell a wrong ID from a missing permission; use 403 unless you need to hide that the booking exists |
 | Accept `starts_at >= ends_at` | Zero- or negative-duration bookings corrupt availability calculations |
 | No resource_id scoping in overlap query | User A's booking on Resource 1 blocks Resource 2 (false conflict) |
 | Trust `user_id` from request body | Attacker makes bookings on behalf of any user; always read identity from `X-User-Id` header |

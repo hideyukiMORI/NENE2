@@ -190,7 +190,7 @@ Using an enum (not magic strings) ensures exhaustive handling in `match`.
 
 ---
 
-### ATK-12 — Extremely long resource name to cause DoS ⚠️ PARTIALLY BLOCKED (design note)
+### ATK-12 — Extremely long resource name to cause DoS ⚠️ PARTIALLY BLOCKED
 
 **Attack**: Send a 10 MB string as the `{resource}` path parameter.
 **Result**: PARTIALLY BLOCKED — the resource comes from the URL path, so its length is capped by the web server's URL length limit (typically 8 KB). No explicit application-level length validation is present in this FT. In production, add `if (strlen($resource) > 255)` → 422. The DB stores whatever the application passes.
@@ -212,9 +212,9 @@ Using an enum (not magic strings) ensures exhaustive handling in `match`.
 | ATK-09 | Same-owner re-acquisition | ✅ ALLOWED (by design) |
 | ATK-10 | Race condition on concurrent acquire | 🚫 BLOCKED |
 | ATK-11 | GET expired/nonexistent lock | 🚫 BLOCKED |
-| ATK-12 | Extremely long resource name | ⚠️ DESIGN NOTE |
+| ATK-12 | Extremely long resource name | ⚠️ PARTIALLY BLOCKED |
 
-**10 BLOCKED, 1 ALLOWED (by design), 1 DESIGN NOTE, 0 EXPOSED**
+**10 BLOCKED, 1 ALLOWED (by design), 1 PARTIALLY BLOCKED, 0 EXPOSED**
 Owner verification, `UNIQUE(resource)` race protection, TTL validation, and parameterized queries prevent all critical attack vectors.
 
 ---

@@ -162,7 +162,7 @@ $yearsElapsed = (int) floor(
 $currentValue = max($salvageValue, $purchasePrice - $annualDepr * $yearsElapsed);
 ```
 
-`intdiv` 截断年折旧额，这意味着资产每年的折旧额略少，余数必须加到最后一年的折旧额中（上面的代码没有这样做）。这是日本直线折旧的标准行为。
+`intdiv` 截断年折旧额，这意味着资产每年的折旧额略少，余数必须加到最后一年的折旧额中（上面的代码没有这样做）。
 
 ---
 

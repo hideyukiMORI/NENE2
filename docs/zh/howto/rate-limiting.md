@@ -196,7 +196,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 
 ---
 
-### ATK-02 — 使用不同 IP 地址绕过按 IP 限制 🚫 BLOCKED（已缓解）
+### ATK-02 — 使用不同 IP 地址绕过按 IP 限制 ⚠️ MITIGATED
 
 **攻击**：攻击者使用多个 IP（僵尸网络、VPN 轮换）从每个 IP 发送低于限制的请求。
 **结果**：MITIGATED——每个 IP 有自己的桶；单个 IP 受到限流。单节点限流无法阻止来自多个 IP 的分布式攻击。生产环境中的缓解措施：CAPTCHA、WAF、CDN 层限流或基于认证身份的限流。
@@ -238,10 +238,10 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 
 ---
 
-### ATK-08 — 探测限流时序推断系统负载 🚫 BLOCKED（无关）
+### ATK-08 — 探测限流时序推断系统负载 ✅ SAFE
 
 **攻击**：测量 `Retry-After` 以确定服务器负载或请求模式。
-**结果**：IRRELEVANT（无关）——`Retry-After` 返回的是固定窗口的剩余时间，而非系统负载。它揭示窗口何时重置，但不泄露内部指标。
+**结果**：SAFE——`Retry-After` 返回的是固定窗口的剩余时间，而非系统负载。它揭示窗口何时重置，但不泄露内部指标。
 
 ---
 
@@ -278,19 +278,19 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 | ID | 攻击 | 结果 |
 |----|--------|--------|
 | ATK-01 | 耗尽限制以阻塞合法用户（DoS） | 🚫 BLOCKED（设计如此） |
-| ATK-02 | 多个 IP 绕过按 IP 限制 | 🚫 BLOCKED（已缓解） |
+| ATK-02 | 多个 IP 绕过按 IP 限制 | ⚠️ MITIGATED |
 | ATK-03 | 伪造 X-Forwarded-For | 🚫 BLOCKED（设计说明） |
 | ATK-04 | 窗口边界突发 | 🚫 BLOCKED（设计限制） |
 | ATK-05 | 操纵 X-RateLimit-* 请求头 | 🚫 BLOCKED |
 | ATK-06 | 不同路径绕过限制 | 🚫 BLOCKED |
 | ATK-07 | 竞态条件超出限制 | 🚫 BLOCKED |
-| ATK-08 | 从 Retry-After 推断系统负载 | 🚫 BLOCKED（无关） |
+| ATK-08 | 从 Retry-After 推断系统负载 | ✅ SAFE |
 | ATK-09 | 缺少 Retry-After 导致重试循环 | 🚫 BLOCKED |
 | ATK-10 | 伪造 API 密钥获取无限桶 | 🚫 BLOCKED（设计如此） |
 | ATK-11 | 空键合并所有流量 | 🚫 BLOCKED |
 | ATK-12 | InMemoryStorage 在生产中使限制成倍放大 | 🚫 BLOCKED（已记录） |
 
-**12 BLOCKED / MITIGATED，0 EXPOSED**
+**11 BLOCKED / MITIGATED，1 SAFE，0 EXPOSED**
 独立的按 IP 桶、基于 REMOTE_ADDR 的默认键以及强制返回的 `Retry-After` 头，抵御了所有已测试的攻击向量。
 
 ---

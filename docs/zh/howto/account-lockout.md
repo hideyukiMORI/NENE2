@@ -251,10 +251,10 @@ MYSQL_HOST=127.0.0.1 MYSQL_PORT=3308 MYSQL_DATABASE=ft_test \
 
 ---
 
-### ATK-05 — 状态端点泄露锁定状态 🚫 BLOCKED（设计如此）
+### ATK-05 — 状态端点泄露锁定状态 ⚠️ EXPOSED
 
 **攻击**：通过 `GET /auth/status/{email}` 发现某个邮箱是否已被锁定。
-**结果**：BY DESIGN——状态端点是为客户端 UX 设计的（“请在 15 分钟后重试”）。生产环境中应对此端点进行限流或要求认证。它会泄露锁定时间信息，但不会泄露密码信息。
+**结果**：EXPOSED——本 FT 的状态端点没有认证，任何人都能得知某个邮箱是否已被锁定。状态端点是为客户端 UX 设计的（“请在 15 分钟后重试”）。生产环境中应对此端点进行限流或要求认证。它会泄露锁定时间信息，但不会泄露密码信息。
 
 ---
 
@@ -300,7 +300,7 @@ MYSQL_HOST=127.0.0.1 MYSQL_PORT=3308 MYSQL_DATABASE=ft_test \
 
 ---
 
-### ATK-12 — 持续锁定受害者（可用性攻击） 🚫 BLOCKED（已缓解）
+### ATK-12 — 持续锁定受害者（可用性攻击） ⚠️ MITIGATED
 
 **攻击**：恶意用户反复对受害者邮箱提交错误密码，使账户无限期处于锁定状态。
 **结果**：MITIGATED——锁定是基于时间的（15 分钟）。它会自动解除；没有永久封禁。持续攻击可以让这 15 分钟的锁定不断续期，但无法永久禁用账户。生产环境加固措施：CAPTCHA、基于 IP 的限流、通过邮件通知用户。
@@ -315,16 +315,16 @@ MYSQL_HOST=127.0.0.1 MYSQL_PORT=3308 MYSQL_DATABASE=ft_test \
 | ATK-02 | 锁定后提交正确密码 | 🚫 BLOCKED |
 | ATK-03 | 用不存在的邮箱探测 | 🚫 BLOCKED（设计如此） |
 | ATK-04 | 失败计数的竞态条件 | 🚫 BLOCKED |
-| ATK-05 | 状态端点泄露锁定状态 | 🚫 BLOCKED（设计如此） |
+| ATK-05 | 状态端点泄露锁定状态 | ⚠️ EXPOSED |
 | ATK-06 | 通过邮箱进行 SQL 注入 | 🚫 BLOCKED |
 | ATK-07 | 超大邮箱 DoS | 🚫 BLOCKED |
 | ATK-08 | 缺少必填字段 | 🚫 BLOCKED |
 | ATK-09 | 通过其他账户重置计数器 | 🚫 BLOCKED |
 | ATK-10 | 仅含空白字符的邮箱 | 🚫 BLOCKED |
 | ATK-11 | 非字符串邮箱类型 | 🚫 BLOCKED |
-| ATK-12 | 持续锁定受害者 | 🚫 BLOCKED（已缓解） |
+| ATK-12 | 持续锁定受害者 | ⚠️ MITIGATED |
 
-**12 BLOCKED / MITIGATED，0 EXPOSED**  
+**11 BLOCKED / MITIGATED，1 EXPOSED**  
 在密码验证之前检查锁定状态、参数化查询、输入长度验证和基于时间的过期机制，阻止或缓解了其他测试过的攻击向量。
 
 ---

@@ -196,7 +196,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 
 ---
 
-### ATK-02 — 異なる IP アドレスを使用して IP ごとの制限を回避する 🚫 BLOCKED（緩和済み）
+### ATK-02 — 異なる IP アドレスを使用して IP ごとの制限を回避する ⚠️ MITIGATED
 
 **攻撃**: 攻撃者が複数の IP（ボットネット、VPN ローテーション）を使用し、各 IP からは制限を下回る数のリクエストを送信する。
 **結果**: MITIGATED — 各 IP は独自のバケットを持ち、IP ごとにレート制限されます。多くの IP からの分散攻撃は単一ノードのレート制限では阻止できません。本番での緩和: CAPTCHA、WAF、CDN レベルのレート制限、または認証済みレート制限。
@@ -238,10 +238,10 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 
 ---
 
-### ATK-08 — レート制限タイミングを調査してシステム負荷を推測する 🚫 BLOCKED（無関係）
+### ATK-08 — レート制限タイミングを調査してシステム負荷を推測する ✅ SAFE
 
 **攻撃**: `Retry-After` を測定してサーバー負荷またはリクエストパターンを判断する。
-**結果**: IRRELEVANT — `Retry-After` は固定ウィンドウの残り時間を返し、システム負荷は返しません。ウィンドウがいつリセットされるかを明かしますが、内部メトリクスは含みません。
+**結果**: SAFE — `Retry-After` は固定ウィンドウの残り時間を返し、システム負荷は返しません。ウィンドウがいつリセットされるかを明かしますが、内部メトリクスは含みません。
 
 ---
 
@@ -278,19 +278,19 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 | ID | 攻撃 | 結果 |
 |----|--------|--------|
 | ATK-01 | 制限を枯渇させて正規ユーザーをブロック（DoS） | 🚫 BLOCKED（設計上） |
-| ATK-02 | 複数 IP で IP ごとの制限を回避 | 🚫 BLOCKED（緩和済み） |
+| ATK-02 | 複数 IP で IP ごとの制限を回避 | ⚠️ MITIGATED |
 | ATK-03 | X-Forwarded-For の偽装 | 🚫 BLOCKED（設計上の注意） |
 | ATK-04 | ウィンドウ境界バースト | 🚫 BLOCKED（設計上の制限） |
 | ATK-05 | X-RateLimit-* リクエストヘッダーの操作 | 🚫 BLOCKED |
 | ATK-06 | 異なるパスで制限を回避 | 🚫 BLOCKED |
 | ATK-07 | 制限を超える競合状態 | 🚫 BLOCKED |
-| ATK-08 | Retry-After からシステム負荷を推測 | 🚫 BLOCKED（無関係） |
+| ATK-08 | Retry-After からシステム負荷を推測 | ✅ SAFE |
 | ATK-09 | Retry-After の欠如によるリトライループ | 🚫 BLOCKED |
 | ATK-10 | 無制限バケットのための偽 API キー | 🚫 BLOCKED（設計上） |
 | ATK-11 | 空のキーがすべてのトラフィックをマージ | 🚫 BLOCKED |
 | ATK-12 | 本番で InMemoryStorage により制限が数倍に緩む | 🚫 BLOCKED（文書化済み） |
 
-**12 BLOCKED / MITIGATED, 0 EXPOSED**
+**11 BLOCKED / MITIGATED, 1 SAFE, 0 EXPOSED**
 IP ごとの別々のバケット、デフォルトの REMOTE_ADDR キー、必須の `Retry-After` ヘッダーにより、テストしたすべての攻撃ベクターを防ぎます。
 
 ---

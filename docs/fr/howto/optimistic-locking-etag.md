@@ -146,10 +146,10 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ---
 
-### ATK-03 — Joker If-Match: * pour contourner la vérification de version 🚫 BLOCKED
+### ATK-03 — Joker If-Match: * pour contourner la vérification de version ✅ ALLOWED (par conception)
 
 **Attaque** : L'attaquant envoie `If-Match: *` pour écraser inconditionnellement, ignorant la concurrence.
-**Résultat** : BLOCKED — Le joker est accepté par conception (correspond à toute version existante) mais le document doit exister (404 sinon). C'est conforme à la spec HTTP : `*` signifie « existe » ; acceptable pour les opérations admin. Pour les mutations utilisateur, restreindre le joker aux rôles admin.
+**Résultat** : ALLOWED (par conception) — Le joker est accepté par conception (correspond à toute version existante) mais le document doit exister (404 sinon). C'est conforme à la spec HTTP : `*` signifie « existe » ; acceptable pour les opérations admin. Pour les mutations utilisateur, restreindre le joker aux rôles admin.
 
 ---
 
@@ -222,7 +222,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 |----|---------|----------|
 | ATK-01 | Force brute d'ETag | ✅ SAFE (séquentiel, voir note) |
 | ATK-02 | Omission de If-Match | 🚫 BLOCKED |
-| ATK-03 | Contournement joker If-Match | 🚫 BLOCKED |
+| ATK-03 | Contournement joker If-Match | ✅ ALLOWED (par conception) |
 | ATK-04 | Condition de course entre écritures concurrentes | 🚫 BLOCKED |
 | ATK-05 | ETag arbitraire injecté | 🚫 BLOCKED |
 | ATK-06 | Injection d'en-tête via If-Match | 🚫 BLOCKED |
@@ -233,7 +233,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 | ATK-11 | Usurpation d'ETag dans la réponse | 🚫 BLOCKED |
 | ATK-12 | DELETE sans If-Match | 🚫 BLOCKED |
 
-**10 BLOCKED, 2 SAFE, 0 EXPOSED** — Aucune vulnérabilité critique.
+**9 BLOCKED, 2 SAFE, 1 ALLOWED (par conception), 0 EXPOSED** — Aucune vulnérabilité critique.
 
 ---
 

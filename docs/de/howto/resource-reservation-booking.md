@@ -225,7 +225,7 @@ Admins erhalten `user_id` in der Antwort; die Endpunkte für Benutzer geben `use
 |---|---|
 | Überlappungsprüfung: `new.starts_at <= existing.ends_at AND new.ends_at >= existing.starts_at` (geschlossene Intervalle) | Angrenzende Slots (Ende von A = Start von B) werden fälschlicherweise als überlappend abgelehnt |
 | `user_id` in öffentlichen Buchungsantworten zurückgeben | Gibt preis, wem welche Buchung gehört, und ermöglicht so Benutzer-Enumeration |
-| 404 bei Stornierung durch den falschen Benutzer zurückgeben | Verbirgt die fehlende Eigentümerschaft vor dem Client; 403 verwenden, um sie anzuzeigen |
+| 404 bei Stornierung durch den falschen Benutzer zurückgeben, ohne es zu dokumentieren | Clients können eine falsche ID nicht von einer fehlenden Berechtigung unterscheiden; 403 verwenden, sofern die Existenz der Buchung nicht verborgen werden muss |
 | `starts_at >= ends_at` akzeptieren | Buchungen mit einer Dauer von 0 oder mit negativer Dauer verfälschen Verfügbarkeitsberechnungen |
 | Kein resource_id-Scoping in Überlappungsabfrage | Buchung von Benutzer A auf Ressource 1 blockiert Ressource 2 (vermeintlicher Konflikt) |
 | `user_id` aus dem Request-Body vertrauen | Angreifer bucht im Namen beliebiger Benutzer; Identität immer aus dem `X-User-Id`-Header lesen |
